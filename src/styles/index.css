@@ -68,6 +68,12 @@ body,
 #root {
   height: 100%;
 }
+/* index.html asks for viewport-fit=cover, so on a phone the page runs under the notch, the rounded corners and the
+   home indicator. These insets are 0 on a computer. The map canvas is inside #root, so it keeps clear of them too. */
+#root {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 body {
   margin: 0;
   background: var(--bg);

@@ -64,10 +64,28 @@ The two configurations set these. If you use another server or a CDN, set them t
 - **Cache-Control.** `immutable` for `/assets/*` (the file names contain a hash). `no-cache` for all other files, so a new deploy shows on the next visit.
 - **Strict-Transport-Security**, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `frame-ancestors 'none'` (in the policy) so that no other site can put the app in a frame.
 
+## Install as an app and offline start
+
+The web version is a PWA. On a phone, a tablet or a computer the user can install it, and it then opens in its own window and starts with no network.
+
+- **Service worker** (`public/sw.js`). `scripts/web-layout.mjs` fills in the list of files to keep (the app page, the icons, every file under `/assets/`) and a `BUILD` id that changes with the files, so each deploy gives a new cache and the old one is deleted. `/assets/*` is cache first (the names hold a hash). The app page is network first with a 4 second limit, then the kept copy. Other sites and `/api/*` are never touched. The first visit downloads about 4.5 MB (all files, so the app also works offline for features the user has not opened yet).
+- **Registered only on the release build of the web version** (`src/io/pwa.ts`). The desktop app and `pnpm dev` do not register it.
+- **Install button.** Chrome, Edge and Samsung Internet send an install event; the notice on the dashboard then shows an **Install** button. Safari on iPhone and iPad has no such event, so the notice shows the steps: Share, then Add to Home Screen. An installed app shows nothing. Install matters for data safety: iOS deletes the data of a site after 7 days without a visit, but not the data of an installed app.
+- **Safe areas.** `#root` has padding from `env(safe-area-inset-*)`, so the app keeps clear of the notch and the home indicator. On a computer these are 0.
+
+Check a build, or the live site, with a real browser (service worker, kept files, offline start):
+
+```bash
+pnpm build:web && pnpm preview          # in one terminal
+node scripts/check-pwa.mjs              # in another; or: node scripts/check-pwa.mjs https://mindroot.app
+```
+
+A new service worker replaces the old one at once and the page uses it from the next visit. A tab that was open during a deploy may fail to load a file that the deploy removed; a reload fixes it.
+
 ## Not built yet
 
-- A service worker, so the web version also starts without a network connection.
-- Hosted sync with accounts.
+- Native iOS and Android apps (Tauri mobile). The desktop Rust code first needs desktop-only guards for `global-shortcut`, `updater`, `process` and `keyring`.
+- Hosted sync with accounts. Git sync cannot run on a phone, because it calls the `git` program.
 
 ## The landing page
 
