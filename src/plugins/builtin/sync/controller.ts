@@ -79,6 +79,8 @@ export class SyncController {
     const br = branch.trim() || 'main'
     if (!isValidRemote(clean)) throw new Error('Enter a Git address like git@github.com:you/vault.git or https://github.com/you/vault.git')
     if (!/^[\w./-]+$/.test(br) || br.startsWith('-')) throw new Error('The branch name has characters Git does not allow.')
+    // A vault uses one sync provider: cloud sync goes off (its account stays signed in).
+    await (await import('../cloud/controller')).disableCloudSync()
     await this.invoke('git_ensure_repo', { branch: br })
     await connectRemote(await this.deps(), clean)
     await this.saveSettings({ remoteUrl: clean, branch: br, enabled: true })
