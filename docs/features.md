@@ -40,6 +40,7 @@ How to use the features added after the first release. Everything works in the d
 |---|---|
 | **Templates** | ⌘K → "Save this map as a template". Your templates show first on the maps page and sync with the vault. |
 | **Quick capture** (desktop) | Settings → General → Quick capture. Default shortcut `Alt+Shift+Space` works anywhere. Type, `Enter`. The thought is added to the map named "Inbox" (made on first use; change the name in Settings). |
+| **Cloud sync** | Settings → Cloud sync. Sign in with an email link or a passkey and the same maps are on every device, also offline: changes merge when you reconnect. Free plan and paid plan. The server can read the maps. [sync-cloud.md](sync-cloud.md) |
 | **History** (desktop, needs Git sync) | ⌘K → "History of this map…". See [sync.md](sync.md#map-history). |
 
 ## Import and export

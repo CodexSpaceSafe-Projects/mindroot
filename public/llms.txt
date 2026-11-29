@@ -1,13 +1,13 @@
 # Mindroot
 
-> Mindroot is a free, open-source mind-mapping app for the desktop (macOS, Windows, Linux) and the browser. It is local-first and keyboard-first: maps are plain files on the user's disk, there is no account and no cloud, and a user's own Git repository can sync maps between computers. MIT license.
+> Mindroot is a free, open-source mind-mapping app for the desktop (macOS, Windows, Linux) and the browser. It is local-first and keyboard-first: maps are plain files on the user's disk and the app needs no account. Maps can be synced between devices with the user's own Git repository, with the optional Cloud sync (an account; the Mindroot server can read the maps; there is a free plan and a paid plan), MIT license.
 
 Key facts:
 
 - Website: https://mindroot.app
 - Use it in the browser with no install and no sign-up: https://mindroot.app/app/
 - Desktop installers for macOS (Apple Silicon and Intel), Windows and Linux: https://github.com/falhad/mindroot/releases/latest
-- Price: free. No subscription, no account, no telemetry in the desktop app.
+- Price: the app is free and needs no account. Syncing with Git is free; the optional hosted Cloud sync has a free plan and a paid plan. No telemetry in the desktop app.
 - Each map is one readable JSON Lines file. The app works fully offline.
 - Sync is done with the user's own Git repository. Two computers can edit the same map; changes merge idea by idea.
 - Full right-to-left support for Persian, Arabic and Hebrew maps.

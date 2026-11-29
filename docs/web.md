@@ -1,6 +1,6 @@
 # The web version
 
-Mindroot also runs in a browser. The web version is the same app as the desktop app, built to static files. There is no server program and no account: each map is saved in the browser of the user (IndexedDB).
+Mindroot also runs in a browser. The web version is the same app as the desktop app, built to static files. The app itself needs no server program and no account: each map is saved in the browser of the user (IndexedDB). The optional Cloud sync adds an account and a sync server (see [sync-cloud.md](sync-cloud.md)).
 
 The public copy is at <https://mindroot.app>.
 
@@ -10,6 +10,7 @@ The public copy is at <https://mindroot.app>.
 |---|---|---|
 | Where maps are kept | Files in the vault folder | The browser (IndexedDB), for each browser and device apart |
 | Git sync, version history | Yes | No (needs Git on the computer) |
+| Cloud sync (account, any device) | Yes (not in the desktop app: the email link is pasted) | Yes, with passkeys |
 | Quick capture shortcut | Yes | No |
 | Secrets (AI key) | A private file or the operating system keychain | The browser session only; type the key again after you close the tab |
 | Automatic update | Signed updater | A reload gets the newest version |
@@ -84,8 +85,11 @@ A new service worker replaces the old one at once and the page uses it from the 
 
 ## Not built yet
 
-- Native iOS and Android apps (Tauri mobile). The desktop Rust code first needs desktop-only guards for `global-shortcut`, `updater`, `process` and `keyring`.
-- Hosted sync with accounts. Git sync cannot run on a phone, because it calls the `git` program.
+- Native iOS and Android apps (Tauri mobile). The desktop Rust code first needs desktop-only guards for `global-shortcut`, `updater`, `process` and `keyring`. The sync they will use is built: [sync-cloud.md](sync-cloud.md).
+
+## Cloud sync in the web version
+
+Settings → Cloud sync keeps the maps of this browser in step with the sync server, so the same maps are on a phone, a tablet and other computers. It needs an account (an email link or a passkey) and is off until the user turns it on. See [sync-cloud.md](sync-cloud.md). On the website the app and the API share one address (`mindroot.app/api/*`), so the session is an HttpOnly cookie that lasts 90 days. For a server on another address the web version keeps a token for the tab only. The service worker never keeps `/api/*`.
 
 ## The landing page
 
