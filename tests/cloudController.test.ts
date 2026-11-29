@@ -587,6 +587,67 @@ describe('passkeys', () => {
   })
 })
 
+describe('the merge bases belong to one account', () => {
+  const as = (id: string, email: string) => ({ token: 'tok' as string | null, user: { id, email, plan: 'free' } })
+
+  it('signing in as a different account clears the bases and the cursor of the old one', async () => {
+    // The cursor of account A would skip changes of account B, and the revisions of A mean nothing to B.
+    const t = setup({ enabled: true, accountId: 'user-a' })
+    t.api.verifyLink.mockResolvedValueOnce(as('user-b', 'b@example.com'))
+    await t.controller.init()
+    t.clearBase.mockClear()
+    await t.controller.verifyLink(TOKEN)
+    expect(t.clearBase).toHaveBeenCalledTimes(1)
+    expect(t.state.settings.accountId).toBe('user-b')
+    t.controller.dispose()
+  })
+
+  it('signing in again as the same account keeps the bases (the session only expired)', async () => {
+    const t = setup({ enabled: true, accountId: 'user-a' })
+    t.api.verifyLink.mockResolvedValueOnce(as('user-a', 'a@example.com'))
+    await t.controller.init()
+    t.clearBase.mockClear()
+    await t.controller.verifyLink(TOKEN)
+    expect(t.clearBase).not.toHaveBeenCalled()
+    expect(t.state.settings.accountId).toBe('user-a')
+    t.controller.dispose()
+  })
+
+  it('the first sign-in on a device starts from empty bases', async () => {
+    const t = setup()
+    await t.controller.init()
+    t.clearBase.mockClear()
+    await t.controller.verifyLink(TOKEN)
+    expect(t.clearBase).toHaveBeenCalledTimes(1)
+    expect(t.state.settings.accountId).toBe('u1')
+    t.controller.dispose()
+  })
+
+  it('a passkey sign-in as another account clears them too', async () => {
+    const t = setup({ enabled: true, accountId: 'user-a' })
+    t.api.passkeyLoginFinish.mockResolvedValueOnce(as('user-b', 'b@example.com'))
+    await t.controller.init()
+    t.clearBase.mockClear()
+    await t.controller.signInWithPasskey()
+    expect(t.clearBase).toHaveBeenCalledTimes(1)
+    t.controller.dispose()
+  })
+
+  it('signing out forgets the account, so the next sign-in starts clean', async () => {
+    const t = setup({ enabled: true, accountId: 'user-a' })
+    await t.controller.init()
+    await t.controller.signOut()
+    expect(t.state.settings.accountId).toBe('')
+  })
+
+  it('changing the server forgets the account', async () => {
+    const t = setup({ enabled: true, serverUrl: 'https://one.example', accountId: 'user-a' })
+    await t.controller.init()
+    await t.controller.saveSettings({ serverUrl: 'https://two.example' })
+    expect(t.state.settings.accountId).toBe('')
+  })
+})
+
 describe('one sync provider at a time', () => {
   it('enabling_cloud_disables_git_sync', async () => {
     const disconnect = vi.fn(async () => {})
@@ -681,6 +742,6 @@ describe('parseLinkToken', () => {
 
 describe('defaults', () => {
   it('start off, with the public server and the same timing as Git sync', () => {
-    expect(DEFAULTS).toEqual({ enabled: false, serverUrl: 'https://mindroot.app', intervalMin: 5, onChange: true, onQuit: true })
+    expect(DEFAULTS).toEqual({ enabled: false, serverUrl: 'https://mindroot.app', intervalMin: 5, onChange: true, onQuit: true, accountId: '' })
   })
 })

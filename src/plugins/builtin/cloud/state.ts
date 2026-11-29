@@ -13,10 +13,12 @@ export interface CloudSettings {
   onChange: boolean
   /** Sync when the app closes. */
   onQuit: boolean
+  /** The account the merge bases and the cursor on this device belong to. '' = none yet. */
+  accountId: string
 }
 
 export const DEFAULT_SERVER = 'https://mindroot.app'
-export const DEFAULTS: CloudSettings = { enabled: false, serverUrl: DEFAULT_SERVER, intervalMin: 5, onChange: true, onQuit: true }
+export const DEFAULTS: CloudSettings = { enabled: false, serverUrl: DEFAULT_SERVER, intervalMin: 5, onChange: true, onQuit: true, accountId: '' }
 
 /** `off`: not turned on. `signed-out`: on, but the session ended (or never started): sign in again. */
 export type Phase = 'off' | 'signed-out' | 'idle' | 'syncing' | 'error'

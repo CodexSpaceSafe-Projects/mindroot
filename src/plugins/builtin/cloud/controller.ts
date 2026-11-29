@@ -114,7 +114,7 @@ export class CloudController {
       await this.ctx.secrets?.remove(tokenKey(current.serverUrl))
       await (this.opts.clearBase ?? clearSyncBase)()
       this.clearTimers()
-      next = { ...next, enabled: false }
+      next = { ...next, enabled: false, accountId: '' }
       useCloud.setState({ phase: 'off', user: null, linkSentTo: null, authError: null, error: null, errorCode: null, lastResult: null })
     }
     await this.ctx.settings.set(next)
@@ -265,10 +265,13 @@ export class CloudController {
   }
 
   /** The server accepted who this is (a link, a passkey): keep the session, turn sync on, and run the first sync. */
-  private async completeSignIn(res: { token: string | null; user: { email: string } }) {
+  private async completeSignIn(res: { token: string | null; user: { id: string; email: string } }) {
     if (res.token) await this.ctx.secrets?.set(tokenKey(useCloud.getState().settings.serverUrl), res.token)
     await disableGitSync() // a vault uses one sync provider
-    await this.saveSettings({ enabled: true })
+    // The merge bases and the cursor belong to one account. Another account would find the wrong revisions, and the cursor
+    // of the old one would skip changes of the new one (maps that never download). The same account again keeps them.
+    if (useCloud.getState().settings.accountId !== res.user.id) await (this.opts.clearBase ?? clearSyncBase)()
+    await this.saveSettings({ enabled: true, accountId: res.user.id })
     const user = await (await this.api()).me().catch(() => null)
     forgetRequest()
     useCloud.setState({ user, phase: 'idle', linkSentTo: null, error: null, errorCode: null })
@@ -338,7 +341,7 @@ export class CloudController {
       await (await this.api()).logout().catch(() => {}) // the server cannot be reached: this device signs out all the same
       await this.ctx.secrets?.remove(tokenKey(useCloud.getState().settings.serverUrl))
       await (this.opts.clearBase ?? clearSyncBase)()
-      await this.saveSettings({ enabled: false })
+      await this.saveSettings({ enabled: false, accountId: '' })
       this.clearTimers()
       useCloud.setState({ phase: 'off', user: null, linkSentTo: null, authError: null, error: null, errorCode: null, lastResult: null, passkeys: [] })
     } finally {
