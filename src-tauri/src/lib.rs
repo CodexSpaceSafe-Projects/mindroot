@@ -1,6 +1,7 @@
 //! Mindroot backend: file storage for maps, the Git runner used by sync, and plugin files.
 
 mod attachments;
+mod cloud;
 mod gallery;
 mod git;
 mod net;
@@ -40,6 +41,7 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
             git::git_ensure_repo,
             attachments::open_attachment,
             net::net_request,
+            cloud::cloud_request,
             secrets::secret_get,
             secrets::secret_set,
             secrets::secret_remove,

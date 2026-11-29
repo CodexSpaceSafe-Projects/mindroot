@@ -88,7 +88,7 @@ pub async fn net_request(req: NetRequest) -> CmdResult<NetResponse> {
     Ok(NetResponse { status, body: String::from_utf8_lossy(&buf).into_owned() })
 }
 
-fn describe(e: reqwest::Error) -> String {
+pub(crate) fn describe(e: reqwest::Error) -> String {
     if e.is_timeout() {
         "The request timed out".into()
     } else if e.is_connect() {
