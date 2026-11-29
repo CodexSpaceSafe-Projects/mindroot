@@ -267,3 +267,33 @@ describe('merge: v3 data', () => {
     expect([d.font, d.dir]).toEqual(['mono', 'rtl'])
   })
 })
+
+describe('merge: derived meta fields are not conflicts', () => {
+  it('a different number of new ideas on each side is no conflict, and the count is right', () => {
+    const b = base()
+    // the app refreshes the derived fields before every save (prepareForSave -> syncMeta)
+    const o = edit(b, 2000, (x) => {
+      for (let i = 0; i < 5; i++) T.addChild(x, id(x, 'A'), `ours ${i}`)
+      T.syncMeta(x)
+    })
+    const t = edit(b, 3000, (x) => {
+      T.addChild(x, id(x, 'B'), 'theirs')
+      T.syncMeta(x)
+    })
+    expect([o.meta.nodeCount, t.meta.nodeCount]).toEqual([12, 8]) // the two files really differ in this field
+    const r = merge(b, o, t)
+    expect(r.conflicts).toBe(0)
+    const m = load(r.text)
+    expect(m.meta.nodeCount).toBe(Object.keys(m.nodes).length)
+    expect(Object.keys(m.nodes)).toHaveLength(Object.keys(b.nodes).length + 6)
+  })
+
+  it('renaming the central idea on both sides is one conflict, not two', () => {
+    const b = base()
+    const o = edit(b, 2000, (x) => { T.setText(x, x.root, 'Ours'); T.syncMeta(x) })
+    const t = edit(b, 3000, (x) => { T.setText(x, x.root, 'Theirs'); T.syncMeta(x) })
+    const r = merge(b, o, t)
+    expect(r.conflicts).toBe(1) // the text of the node; the title follows from it
+    expect(load(r.text).meta.title).toBe('Theirs')
+  })
+})
