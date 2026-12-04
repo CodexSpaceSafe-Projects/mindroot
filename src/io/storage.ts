@@ -74,12 +74,14 @@ let idb: Promise<IDBDatabase> | null = null
 
 function openIdb(): Promise<IDBDatabase> {
   idb ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('mindroot', 3)
+    // version 4 adds `syncbase` (src/sync/baseStore.ts): what Cloud sync last agreed on. It is never synced itself.
+    const req = indexedDB.open('mindroot', 4)
     req.onupgradeneeded = () => {
       const db = req.result
       if (!db.objectStoreNames.contains('maps')) db.createObjectStore('maps')
       if (!db.objectStoreNames.contains('assets')) db.createObjectStore('assets')
       if (!db.objectStoreNames.contains('templates')) db.createObjectStore('templates')
+      if (!db.objectStoreNames.contains('syncbase')) db.createObjectStore('syncbase')
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
@@ -89,7 +91,7 @@ function openIdb(): Promise<IDBDatabase> {
   return idb
 }
 
-async function idbTx<T>(storeName: 'maps' | 'assets' | 'templates', mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export async function idbTx<T>(storeName: 'maps' | 'assets' | 'templates' | 'syncbase', mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openIdb()
   return new Promise((resolve, reject) => {
     const req = fn(db.transaction(storeName, mode).objectStore(storeName))

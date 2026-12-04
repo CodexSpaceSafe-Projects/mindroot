@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { autoCheckEnabled, setAutoCheck, updater, useUpdater } from '../io/updater'
 import { askConfirm, toast } from '../state/ui'
 import { PluginGallery } from './PluginGallery'
@@ -23,11 +23,16 @@ function Inner() {
   const active = tab === 'general' || tab === 'plugins' || panels.some((p) => p.pluginId === tab) ? tab : 'general'
   const nav = (id: string, label: string, icon: React.ReactNode) => (
     <button key={id} onClick={() => ui.setSettings(true, id)} aria-current={active === id ? 'page' : undefined}
-      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] ${active === id ? 'bg-active text-accent' : 'hover:bg-hover'}`}>
+      className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-[13px] sm:w-full ${active === id ? 'bg-active text-accent' : 'hover:bg-hover'}`}>
       {icon} <span className="truncate">{label}</span>
     </button>
   )
   const panel = panels.find((p) => p.pluginId === active)
+  // on a phone the sections are a row that scrolls sideways: keep the open one in view
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
+  }, [active])
 
   return (
     <Modal onClose={() => ui.setSettings(false)} label="Settings" width={860} top="7vh">
@@ -36,10 +41,11 @@ function Inner() {
         <button className="btn icon" aria-label="Close" onClick={() => ui.setSettings(false)}><X size={16} /></button>
       </div>
       <div className="grid min-h-[420px] max-h-[74vh] sm:grid-cols-[210px_1fr]">
-        <nav className="space-y-0.5 overflow-y-auto border-line p-2.5 sm:border-r" aria-label="Settings sections">
+        {/* a phone: one row of tabs that scrolls sideways, so the panel gets the screen; wider: a column */}
+        <nav ref={navRef} className="flex gap-1 overflow-x-auto border-b border-line p-2 sm:block sm:space-y-0.5 sm:overflow-x-visible sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-2.5" aria-label="Settings sections">
           {nav('general', 'General', <Settings2 size={15} />)}
           {nav('plugins', 'Plugins', <Blocks size={15} />)}
-          {panels.length > 0 && <div className="label px-2.5 pb-1 pt-3">Plugin settings</div>}
+          {panels.length > 0 && <div className="label hidden px-2.5 pb-1 pt-3 sm:block">Plugin settings</div>}
           {panels.map((p) => nav(p.pluginId, p.title, <Puzzle size={15} />))}
         </nav>
         <div className="overflow-y-auto p-5">

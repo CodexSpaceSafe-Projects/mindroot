@@ -1,6 +1,6 @@
 # Mindroot
 
-Mindroot is a free, open-source mind-mapping app. It runs as a desktop app on macOS, Windows and Linux, and as a web app at https://mindroot.app/app/. It is local-first: maps are plain files on the user's disk, and the app needs no account and no cloud service. It is keyboard-first: a user can build a full map without the mouse. The license is MIT.
+Mindroot is a free, open-source mind-mapping app. It runs as a desktop app on macOS, Windows and Linux, and as a web app at https://mindroot.app/app/. It is local-first: maps are plain files on the user's disk, and the app needs no account. An optional Cloud sync service exists for using the same maps on several devices. It is keyboard-first: a user can build a full map without the mouse. The license is MIT.
 
 - Website: https://mindroot.app
 - Web version (the app in the browser): https://mindroot.app/app/
@@ -31,7 +31,7 @@ Mindroot is a free, open-source mind-mapping app. It runs as a desktop app on ma
 
 ## Data and privacy
 
-- No account, no sign-up, no cloud storage.
+- No account needed. Nothing leaves the device unless the user turns on sync: with their own Git repository, with the optional Cloud sync (an account; the sync server can read the maps).
 - Desktop: each map is one JSON Lines file in a local folder ("vault"). Files are written atomically.
 - Web version: maps are stored in the browser (IndexedDB) and are not sent to a server. The website counts visits with Cloudflare Web Analytics, which sets no cookies.
 - The desktop app sends no data unless the user turns on Git sync, live collaboration, the AI assistant or the update check.

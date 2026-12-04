@@ -23,7 +23,7 @@ Local-first. Your maps are plain files on your disk. Sync them with your own Git
 
 ## Why Mindroot
 
-- **Your data stays yours.** No account and no cloud. Each map is one readable JSON Lines file. The app works fully offline.
+- **Your data stays yours.** No account is needed and nothing leaves your device unless you choose to sync. Each map is one readable JSON Lines file. The app works fully offline. To sync, use your own Git repository, or the optional Cloud sync (an account; the server can read your maps).
 - **Made for the keyboard.** `Tab` adds a child, `Enter` adds a sibling, the arrow keys move. You can build a full map and never touch the mouse.
 - **Git is the sync engine.** Point the app at a private Git repository. Two computers can edit the same map; Mindroot merges them idea by idea, not line by line.
 - **Right-to-left is a first-class citizen.** Persian, Arabic and Hebrew maps mirror the whole layout. The Vazirmatn font is bundled and embedded in exports.
@@ -50,7 +50,7 @@ The builds are not code-signed yet. Your system shows a warning the first time:
 
 ### Web version
 
-Use Mindroot without an install at **[mindroot.app/app](https://mindroot.app/app/)**. Your maps stay in your browser and are not sent to a server. The site counts visits with Cloudflare Web Analytics, which sets no cookies. Git sync and quick capture need the desktop app: the **Download** button in the web version offers the installer for your system and shows the install steps. To host it yourself, see [docs/web.md](docs/web.md). A plain-text description for AI assistants is at [mindroot.app/llms.txt](https://mindroot.app/llms.txt).
+Use Mindroot without an install at **[mindroot.app/app](https://mindroot.app/app/)**. Your maps stay in your browser and are not sent to a server, unless you turn on Cloud sync. The site counts visits with Cloudflare Web Analytics, which sets no cookies. Git sync and quick capture need the desktop app: the **Download** button in the web version offers the installer for your system and shows the install steps. To host it yourself, see [docs/web.md](docs/web.md). A plain-text description for AI assistants is at [mindroot.app/llms.txt](https://mindroot.app/llms.txt).
 
 ## Features
 

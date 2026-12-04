@@ -1,5 +1,7 @@
 # Git sync and the vault
 
+> Git sync is one of two ways to sync. The other, **Cloud sync**, needs no Git and works on phones and in the browser: see [sync-cloud.md](sync-cloud.md). A vault uses one of them at a time.
+
 Mindroot keeps all maps in one folder, the **vault**. Git sync (a built-in plugin) turns that folder into a Git repository and keeps it in step with a private repo, like the Obsidian Git plugin does for a notes vault.
 
 ```

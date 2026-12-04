@@ -136,6 +136,7 @@ function repairTree(nodes: Record<string, Rec>, root: string): number {
   return rescued
 }
 
+const DERIVED_META = new Set(['title', 'nodeCount'])
 const HEADER_KEYS = ['root', 'layout', 'edge', 'themeId', 'bg', 'font', 'dir', 'customTheme']
 
 export function mergeDocs(base: RawDoc | null, ours: RawDoc, theirs: RawDoc): MergeResult {
@@ -154,6 +155,9 @@ export function mergeDocs(base: RawDoc | null, ours: RawDoc, theirs: RawDoc): Me
   for (const k of new Set([...Object.keys(O.header.meta ?? {}), ...Object.keys(T.header.meta ?? {})])) {
     if (k === 'updatedAt') meta[k] = Math.max(O.header.meta?.[k] ?? 0, T.header.meta?.[k] ?? 0)
     else if (k === 'createdAt') meta[k] = Math.min(O.header.meta?.[k] ?? Infinity, T.header.meta?.[k] ?? Infinity)
+    // Derived from the nodes. `syncMeta` rebuilds them below, so comparing them would only report a conflict
+    // that is no conflict (two devices that add a different number of ideas have a different count).
+    else if (DERIVED_META.has(k)) continue
     else {
       const v = m.scalar(k, B.header.meta?.[k], O.header.meta?.[k], T.header.meta?.[k])
       if (v !== undefined) meta[k] = v

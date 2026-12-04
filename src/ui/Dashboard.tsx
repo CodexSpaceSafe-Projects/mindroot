@@ -5,6 +5,7 @@ import {
 import { TEMPLATES } from '../core/templates'
 import type { MapMeta } from '../core/types'
 import { isMac, isTauri } from '../io/env'
+import { promptInstall, useInstallMode } from '../io/pwa'
 import { visitorOs } from '../io/release'
 import { pickFile } from '../io/files'
 import { importAccept } from '../io/importers'
@@ -407,11 +408,26 @@ function WebNotice() {
   }
   return (
     <div role="note" className="flex shrink-0 items-center gap-3 border-b border-line bg-hover px-4 py-2 text-[12.5px] text-muted">
-      <p className="min-w-0 flex-1">
-        Your maps are saved in this browser only. Export a map to keep a backup. Git sync and quick capture are in the{' '}
-        <button className="font-medium text-accent hover:underline" onClick={() => ui.setDownload(true)}>desktop app</button>.
-      </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+        <p className="min-w-0 flex-1">
+          Your maps are saved in this browser only. Export a map to keep a backup. Git sync and quick capture are in the{' '}
+          <button className="font-medium text-accent hover:underline" onClick={() => ui.setDownload(true)}>desktop app</button>.
+        </p>
+        <InstallHint />
+      </div>
       <button className="btn icon shrink-0" style={{ width: 26, height: 26 }} aria-label="Close notice" onClick={close}><X size={14} /></button>
     </div>
   )
+}
+
+/** Install the web version as an app. An installed app keeps its maps (iOS deletes the data of a site after 7 days without a visit). */
+function InstallHint() {
+  const mode = useInstallMode()
+  if (mode === 'prompt') {
+    return <button className="btn bordered self-start sm:shrink-0" style={{ height: 26 }} onClick={() => void promptInstall()}><Download size={13} /> Install</button>
+  }
+  if (mode === 'ios') {
+    return <span className="text-[12px] sm:shrink-0">Install: tap <b>Share</b>, then <b>Add to Home Screen</b></span>
+  }
+  return null
 }
