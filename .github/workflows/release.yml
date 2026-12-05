@@ -63,6 +63,10 @@ jobs:
             echo '::error::版本标签格式无效，应使用 v0.3.0 这样的格式。'
             exit 1
           fi
+          if ! git merge-base --is-ancestor "$commit" refs/remotes/origin/main; then
+            echo '::error::只能发布 main 历史中的提交。'
+            exit 1
+          fi
           node scripts/version.mjs check "$tag"
           if git show-ref --verify --quiet "refs/tags/$tag" && [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$commit" ]]; then
             echo '::error::版本标签已指向其他提交，请使用新的版本号。'
@@ -70,65 +74,22 @@ jobs:
           fi
           printf 'tag=%s\ncommit=%s\n' "$tag" "$commit" >> "$GITHUB_OUTPUT"
 
-  draft:
-    name: 准备发布草稿
-    needs: verify
-    if: needs.verify.outputs.tag != ''
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    concurrency:
-      group: release-draft-${{ needs.verify.outputs.tag }}
-    outputs:
-      id: ${{ steps.release.outputs.id }}
-    steps:
-      - name: 创建或复用发布草稿
-        id: release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.verify.outputs.tag }}
-          COMMIT: ${{ needs.verify.outputs.commit }}
-        run: |
-          set -euo pipefail
-          endpoint="repos/$GITHUB_REPOSITORY/releases"
-          existing=$(gh api --paginate --method GET "$endpoint" -f per_page=100 |
-            jq -cs --arg tag "$TAG" 'map(.[]) | map(select(.tag_name == $tag)) | .[0] // empty')
-          if [[ -n "$existing" ]]; then
-            if [[ "$(jq -r '.draft' <<< "$existing")" != true ]]; then
-              echo '此版本已经发布，跳过构建。'
-              exit 0
-            fi
-            if [[ "$(jq -r '.target_commitish' <<< "$existing")" != "$COMMIT" ]]; then
-              echo '::error::同名发布草稿指向其他提交，请使用新的版本号。'
-              exit 1
-            fi
-            id=$(jq -r '.id' <<< "$existing")
-          else
-            prerelease=false
-            if [[ "$TAG" == *-* ]]; then prerelease=true; fi
-            id=$(gh api --method POST "$endpoint" \
-              -f tag_name="$TAG" -f target_commitish="$COMMIT" -f name="Mindroot $TAG" \
-              -f body='提供 Apple 芯片和 Intel 芯片的 macOS DMG。安装说明见 docs/releasing.md。' \
-              -F draft=true -F prerelease="$prerelease" --jq '.id')
-          fi
-          printf 'id=%s\n' "$id" >> "$GITHUB_OUTPUT"
-
   build:
     name: Build ${{ matrix.name }}
-    needs: [verify, draft]
-    if: needs.draft.outputs.id != ''
+    needs: verify
+    if: needs.verify.outputs.tag != ''
     permissions:
-      contents: write
-    concurrency:
-      group: release-macos-${{ needs.verify.outputs.tag }}-${{ matrix.target }}
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: macOS (Apple Silicon)
             target: aarch64-apple-darwin
+            architecture: aarch64
           - name: macOS (Intel)
             target: x86_64-apple-darwin
+            architecture: x64
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -158,11 +119,11 @@ jobs:
         run: |
           if [[ -n "$CERT" ]]; then echo 'apple=true' >> "$GITHUB_OUTPUT"; fi
 
-      - name: 构建并上传（macOS 签名及公证）
+      - name: 构建 macOS 签名安装包并公证
+        id: signed
         if: steps.signing.outputs.apple == 'true'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -172,18 +133,134 @@ jobs:
         with:
           tauriScript: pnpm tauri
           args: --target ${{ matrix.target }} --bundles dmg
-          releaseId: ${{ needs.draft.outputs.id }}
           uploadUpdaterJson: false
           uploadUpdaterSignatures: false
 
-      - name: 构建并上传（未签名安装包）
+      - name: 构建 macOS 未签名安装包
+        id: unsigned
         if: steps.signing.outputs.apple != 'true'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tauriScript: pnpm tauri
           args: --target ${{ matrix.target }} --bundles dmg
-          releaseId: ${{ needs.draft.outputs.id }}
           uploadUpdaterJson: false
           uploadUpdaterSignatures: false
+
+      - name: 选择 DMG 安装包
+        id: installer
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+          ARCHITECTURE: ${{ matrix.architecture }}
+          ARTIFACT_PATHS: ${{ steps.signed.outputs.artifactPaths || steps.unsigned.outputs.artifactPaths }}
+        run: |
+          set -euo pipefail
+          name="Mindroot_${TAG#v}_$ARCHITECTURE.dmg"
+          path=$(jq -er --arg name "$name" '
+            map(select(split("/")[-1] == $name))
+            | if length == 1 then .[0] else error("Expected one " + $name) end
+          ' <<< "$ARTIFACT_PATHS")
+          test -s "$path"
+          printf 'path=%s\n' "$path" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mindroot-macos-${{ matrix.architecture }}
+          path: ${{ steps.installer.outputs.path }}
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  publish:
+    name: 发布 GitHub Release
+    needs: [verify, build]
+    if: needs.verify.outputs.tag != '' && needs.build.result == 'success'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release-publish-${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: mindroot-macos-*
+          path: release-assets
+          merge-multiple: true
+      - name: 核对安装包并公开发布
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+        run: |
+          set -euo pipefail
+          apple="release-assets/Mindroot_${TAG#v}_aarch64.dmg"
+          intel="release-assets/Mindroot_${TAG#v}_x64.dmg"
+          for installer in "$apple" "$intel"; do
+            if [[ "$(tail -c 512 "$installer" | head -c 4)" != koly ]]; then
+              echo "::error::无效的 DMG 安装包 $installer"
+              exit 1
+            fi
+          done
+
+          releases="repos/$GITHUB_REPOSITORY/releases"
+          existing=$(gh api --paginate --method GET "$releases" -f per_page=100 |
+            jq -cs --arg tag "$TAG" 'map(.[]) | map(select(.tag_name == $tag)) | .[0] // empty')
+          if [[ -n "$existing" ]]; then
+            if [[ "$(jq -r '.draft' <<< "$existing")" != true ]]; then
+              echo '此版本已有公开发行版。'
+              exit 0
+            fi
+            if [[ "$(jq -r '.target_commitish' <<< "$existing")" != "$COMMIT" ]]; then
+              echo '::error::同名发行草稿指向其他提交，请使用新的版本号。'
+              exit 1
+            fi
+          fi
+
+          tag_ref="refs/tags/$TAG"
+          if git show-ref --verify --quiet "$tag_ref"; then
+            if [[ "$(git rev-parse "$tag_ref^{commit}")" != "$COMMIT" ]]; then
+              echo '::error::版本标签已指向其他提交。'
+              exit 1
+            fi
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$tag_ref" -f sha="$COMMIT" >/dev/null
+          fi
+
+          prerelease=false
+          latest=legacy
+          if [[ "$TAG" == *-* ]]; then
+            prerelease=true
+            latest=false
+          fi
+          if [[ -n "$existing" ]]; then
+            id=$(jq -er '.id' <<< "$existing")
+          else
+            notes=$(git log -1 --format=%b "$COMMIT")
+            guide="https://github.com/$GITHUB_REPOSITORY/blob/$COMMIT/docs/releasing.md"
+            body=$(printf '%s\n\n提供 Apple 芯片和 Intel 芯片的 macOS DMG。安装说明见 [发布指南](%s)。' "$notes" "$guide")
+            id=$(gh api --method POST "$releases" \
+              -f tag_name="$TAG" -f target_commitish="$COMMIT" -f name="Mindroot $TAG" -f body="$body" \
+              -F draft=true -F prerelease="$prerelease" --jq '.id')
+          fi
+
+          for installer in "$apple" "$intel"; do
+            name=${installer##*/}
+            asset_id=$(gh api "$releases/$id" | jq -r --arg name "$name" '.assets[] | select(.name == $name) | .id')
+            if [[ -n "$asset_id" ]]; then
+              gh api --method DELETE "$releases/assets/$asset_id"
+            fi
+            gh api --method POST "https://uploads.github.com/$releases/$id/assets?name=$name" \
+              -H 'Content-Type: application/x-apple-diskimage' --input "$installer" --jq '.name'
+          done
+          gh api "$releases/$id" | jq -e --arg tag "$TAG" --arg commit "$COMMIT" \
+            --arg apple "${apple##*/}" --arg intel "${intel##*/}" \
+            --argjson apple_size "$(wc -c < "$apple")" --argjson intel_size "$(wc -c < "$intel")" '
+            .draft and .tag_name == $tag and .target_commitish == $commit
+            and ([.assets[] | select(.state == "uploaded") | {name, size}] | sort_by(.name))
+              == [{name: $apple, size: $apple_size}, {name: $intel, size: $intel_size}]
+            and (.assets | length) == 2
+          ' >/dev/null
+          gh api --method PATCH "$releases/$id" -F draft=false -f make_latest="$latest" --jq '.html_url'

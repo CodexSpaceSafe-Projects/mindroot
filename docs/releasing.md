@@ -5,42 +5,42 @@
 | 工作流 | 触发条件 | 工作内容 |
 |---|---|---|
 | `ci.yml` | 每次推送到 `main`，以及每个拉取请求 | 类型检查、前端和 Rust 测试、网页版构建、浏览器端到端测试 |
-| `release.yml` | 向 `main` 推送新的应用版本，推送 `v0.4.0` 等版本标签，或选择已有标签手动运行 | 仅构建 macOS 安装包（Apple 芯片和 Intel 芯片），并将两个 DMG 附到 GitHub 发行版草稿 |
+| `release.yml` | 向 `main` 推送新的应用版本，推送版本标签，或选择已有标签手动运行 | 构建适用于 Apple 芯片和 Intel 芯片的 macOS DMG，待两项构建成功后验证并自动发布 |
 
 ## 工作流安全
 
 - 第三方 Action 均固定到完整提交 SHA，旁边的注释记录对应版本。即使标签被移动，也不会改变使用令牌或签名密钥运行的代码。
 - Dependabot（`.github/dependabot.yml`）每周检查固定的 Action 是否有新发行版，并在有更新时创建拉取请求。合并前会运行 CI。
-- 各任务只获得必要权限。CI 和版本检查只读。准备草稿和构建上传任务可以写入发行版。签名密钥只传递给实际使用它们的步骤，代码检出后不会保留令牌。
+- CI、版本检查和构建任务只读仓库。两个构建任务分别上传工作流产物。只有串行运行的发布任务拥有仓库写权限。签名密钥只传递给使用它们的步骤，代码检出后不会保留令牌。
 - 新添 Action 时也应固定提交 SHA。可用 `gh api repos/OWNER/REPO/git/ref/tags/TAG` 获取 SHA。如果是附注标签，再查询 `git/tags/<sha>`。
 
 ## 创建发行版
 
-更新版本号后，将提交推送到 `main`。
+修复提升补丁版本，新增功能提升次版本。以下以修复版 `0.5.1` 为例。更新版本并检查锁文件后，将版本文件和本次已验证的改动一起提交，再推送到 `main`。
 
 ```bash
-node scripts/version.mjs set 0.4.0                       # 更新三个文件中的版本号
+node scripts/version.mjs set 0.5.1                       # 更新三个文件中的版本号
 cargo check --manifest-path src-tauri/Cargo.toml          # 刷新 Cargo.lock
+node scripts/version.mjs check v0.5.1                     # 核对版本一致
+pnpm install --frozen-lockfile                           # 核对前端锁文件
 git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
-git commit -m "发布 0.4.0"
-git push origin main
+# 将本次已验证的其他改动一并暂存，再提交。
+git commit -m "发布 0.5.1"
+git push origin HEAD:main
 ```
 
-1. 工作流检查 `package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 的版本是否一致。由标签触发时，标签也须匹配该版本。运行 `node scripts/version.mjs` 可查看三个文件中的版本。
-2. Apple 芯片和 Intel 芯片的 macOS 目标并行构建。
-3. 在仓库的「Releases」中找到对应版本的草稿，检查两个安装包后单击「Publish release」。
+1. 工作流检查 `package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 的版本是否一致，并确认提交属于 `main` 的历史。由标签触发时，标签须匹配该版本。
+2. Apple 芯片和 Intel 芯片的 macOS 构建分别上传工作流产物。
 
    - Apple 芯片：`Mindroot_<version>_aarch64.dmg`
    - Intel 芯片：`Mindroot_<version>_x64.dmg`
 
-也可以为版本号已经更新一致的提交手动推送标签。推送前请确认远端尚无该标签。
+3. 两个构建均成功后，工作流创建或复用草稿，校验并上传两个安装包。确认草稿中恰好有这两个已上传的 DMG 后，工作流自动发布。若版本标签尚未创建，工作流会为已验证的提交创建标签。
+4. 在 GitHub 的「Releases」页确认对应版本已公开，两个安装包均可下载。
 
-```bash
-git tag v0.4.0
-git push origin v0.4.0
-```
+构建失败时，工作流在创建草稿前停止。若发布阶段中断，草稿会保留，并可在重试时复用。已公开的版本会跳过发布。
 
-要为已有标签重新构建未发布的草稿，打开「Actions → Release → Run workflow」，并在 `tag` 字段输入标签，例如 `v0.4.0`。已公开发布的版本会跳过构建。
+如果推送没有触发工作流，先确认对应版本标签是否已指向刚推送的提交。若标签尚不存在，创建并推送该版本标签。标签推送也没有触发时，打开「Actions → Release → Run workflow」，在 `tag` 字段输入已存在的标签，例如 `v0.5.1`。因临时故障失败的工作流可以重试失败的任务。
 
 仓库可以保持私有。此时只有具备仓库访问权限的人可以看到安装包。日后将仓库公开也无需更改工作流。
 

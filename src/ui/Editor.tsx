@@ -235,8 +235,9 @@ function TopBar({ aiMenu }: { aiMenu: Ref<AiMenuHandle> }) {
   const modeLabel = { light: '浅色', dark: '深色', system: '跟随系统' }[mode]
   const ThemeIcon = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor
 
+  // The header is a stacking context. Its menus sit above the side panels and below search and dialogs.
   return (
-    <header data-tauri-drag-region className={`drag-region glass absolute left-3 right-3 top-3 z-20 flex h-11 items-center gap-1 rounded-2xl px-2 max-[399px]:inset-x-2 max-[399px]:px-1 ${isMac && '__TAURI_INTERNALS__' in window ? 'mac-inset' : ''}`}>
+    <header data-tauri-drag-region className={`drag-region glass absolute left-3 right-3 top-3 z-25 flex h-11 items-center gap-1 rounded-2xl px-2 max-[399px]:inset-x-2 max-[399px]:px-1 ${isMac && '__TAURI_INTERNALS__' in window ? 'mac-inset' : ''}`}>
       <button className="btn icon no-drag max-[359px]:w-7 max-[359px]:min-w-7" aria-label="全部导图" title="全部导图" onClick={() => void goHome()}><ArrowLeft size={17} /></button>
       <input
         className="no-drag h-8 min-w-0 max-w-[320px] flex-1 rounded-lg bg-transparent px-2 text-[14px] font-semibold outline-none hover:bg-hover focus:bg-hover"

@@ -46,6 +46,7 @@ export function Modal({ onClose, children, width = 520, top = '12vh', label }: {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
+  // Center the dialog through layout so the entrance animation can own its transform.
   return (
     <div className="fixed inset-0 z-50 fade" style={{ background: 'rgba(8,10,16,0.42)', backdropFilter: 'blur(3px)' }} onMouseDown={onClose}>
       <div
@@ -54,8 +55,8 @@ export function Modal({ onClose, children, width = 520, top = '12vh', label }: {
         role="dialog"
         aria-label={label}
         aria-modal="true"
-        className="glass rise absolute left-1/2 overflow-hidden rounded-2xl"
-        style={{ top, width: `min(${width}px, calc(100vw - 24px))`, transform: 'translateX(-50%)', background: 'var(--panel-solid)', boxShadow: 'var(--shadow-lg)' }}
+        className="glass rise absolute inset-x-0 mx-auto overflow-hidden rounded-2xl"
+        style={{ top, width: `min(${width}px, calc(100vw - 24px))`, background: 'var(--panel-solid)', boxShadow: 'var(--shadow-lg)' }}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || e.keyCode === 229) return
