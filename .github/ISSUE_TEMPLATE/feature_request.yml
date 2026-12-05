@@ -13,7 +13,7 @@ body:
     id: idea
     attributes:
       label: 你的建议
-      description: 你希望它如何工作？能否通过插件实现？请参阅 docs/plugins.md。
+      description: 请描述你希望这项功能如何工作。
   - type: checkboxes
     id: help
     attributes:

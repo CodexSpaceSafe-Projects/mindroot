@@ -1,4 +1,3 @@
-import { uid } from './ids'
 import { orderedIds } from './tree'
 import type { MapDoc, MindNode } from './types'
 
@@ -77,28 +76,4 @@ export function diffDocs(a: MapDoc, b: MapDoc): DocDiff {
     if ((na.parentId ?? null) !== null && nb.parentId !== null && pa !== nb.parentId) out.moved.push(id)
   }
   return out
-}
-
-/**
- * Copy the branch of `nodeId` from the older version `old` into `doc` (which is edited in place),
- * with new ids, under its old parent if that still exists, else under the root. Returns the new id.
- */
-export function restoreSubtree(doc: MapDoc, old: MapDoc, nodeId: string): string | null {
-  const src = old.nodes[nodeId]
-  if (!src || nodeId === old.root) return null
-  const parentId = src.parentId && doc.nodes[src.parentId] ? src.parentId : doc.root
-  const copy = (id: string, parent: string): string => {
-    const n = old.nodes[id]
-    const nid = uid()
-    const { id: _i, parentId: _p, children: _c, ...rest } = structuredClone(n)
-    doc.nodes[nid] = { ...rest, id: nid, parentId: parent, children: [] }
-    doc.nodes[parent].children.push(nid)
-    for (const c of n.children) copy(c, nid)
-    return nid
-  }
-  const restored = copy(nodeId, parentId)
-  delete doc.nodes[restored].side
-  delete doc.nodes[restored].pos
-  doc.nodes[parentId].collapsed = false
-  return restored
 }

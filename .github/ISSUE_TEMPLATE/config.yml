@@ -3,6 +3,3 @@ contact_links:
   - name: 安全问题
     url: https://github.com/falhad/mindroot/security/advisories/new
     about: 请通过私密渠道报告漏洞，避免在公开议题中披露。
-  - name: 编写插件
-    url: https://github.com/falhad/mindroot/blob/main/docs/plugins.md
-    about: 许多功能都可以通过插件实现，无需修改应用。

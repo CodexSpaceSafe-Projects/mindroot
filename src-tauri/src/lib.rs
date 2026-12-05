@@ -1,19 +1,11 @@
-//! Mindroot backend: file storage for maps, the Git runner used by sync, and plugin files.
+//! Mindroot backend: local map storage, cloud sync, and built-in feature support.
 
 mod attachments;
 mod cloud;
-mod gallery;
-mod git;
 mod net;
-mod plugins;
 mod secrets;
 mod storage;
 mod templates;
-
-/// Exposed for the contract test in `tests/git_contract.rs`.
-pub use git::check_args as check_git_args;
-/// Tests keep secrets in memory instead of the OS keychain.
-pub use secrets::use_memory_secrets;
 
 /// Adds the plugins and every command the frontend can call. Shared by the app and the tests.
 pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
@@ -34,11 +26,6 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
             storage::save_bytes,
             storage::plugin_settings_get,
             storage::plugin_settings_set,
-            storage::vault_path,
-            storage::device_name,
-            git::git_run,
-            git::git_available,
-            git::git_ensure_repo,
             attachments::open_attachment,
             net::net_request,
             cloud::cloud_request,
@@ -50,11 +37,6 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
             templates::template_list,
             templates::template_save,
             templates::template_delete,
-            gallery::plugin_install,
-            gallery::plugin_uninstall,
-            plugins::plugins_list,
-            plugins::plugin_read,
-            plugins::plugins_path,
         ])
 }
 

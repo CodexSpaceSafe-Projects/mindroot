@@ -230,11 +230,8 @@ test.describe('cloud sync (two browsers, the real server)', () => {
       expect(t!.x).toBeGreaterThanOrEqual(d!.x - 1)
       expect(t!.x + t!.width).toBeLessThanOrEqual(d!.x + d!.width + 1)
     }).toPass({ timeout: 3000 })
-    // the strip scrolls sideways; it does not stretch past the screen
-    await expect(async () => {
-      const strip = await nav.evaluate((el) => ({ right: el.getBoundingClientRect().right, inner: innerWidth, sw: el.scrollWidth, cw: el.clientWidth }))
-      expect(strip.right <= strip.inner + 1 && strip.sw > strip.cw, JSON.stringify(strip)).toBe(true)
-    }).toPass({ timeout: 3000 })
+    // The shorter settings strip may fit without scrolling. Its bounds must still fit the screen.
+    await expect(nav).toBeInViewport({ ratio: 1 })
     await expect(a.getByRole('progressbar', { name: '存储空间' })).toBeInViewport()
   })
 

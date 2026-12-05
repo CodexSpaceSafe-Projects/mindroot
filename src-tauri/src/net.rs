@@ -1,5 +1,4 @@
-//! HTTP requests for plugins. The webview never talks to the network itself (the CSP blocks it),
-//! so keys and request bodies stay in Rust and the allowed address forms are checked in one place.
+//! The native HTTP client for built-in features validates addresses and handles requests.
 
 use std::time::Duration;
 

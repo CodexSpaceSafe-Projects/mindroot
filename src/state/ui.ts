@@ -52,7 +52,6 @@ interface UiState {
   /** The compare view: two versions side by side. */
   compare: { a: MapDoc; b: MapDoc; labelA: string; labelB: string } | null
   comparePicker: boolean
-  historyOpen: boolean
   /** Tags selected in the tag filter (empty = no filter). Not saved with the map. */
   tagFilter: string[]
   toasts: Toast[]
@@ -97,7 +96,6 @@ export const useUi = create<UiState>(() => ({
   pendingSelect: null,
   compare: null,
   comparePicker: false,
-  historyOpen: false,
   tagFilter: [],
   toasts: [],
   confirm: null,
@@ -141,7 +139,6 @@ export const ui = {
   setInspector: (inspectorOpen: boolean) => set({ inspectorOpen }),
   setCompare: (compare: UiState['compare']) => set({ compare }),
   setComparePicker: (comparePicker: boolean) => set({ comparePicker }),
-  setHistory: (historyOpen: boolean) => set({ historyOpen }),
   toggleOutline: () => set((s) => ({ outlineOpen: !s.outlineOpen })),
   setOutline: (outlineOpen: boolean) => set({ outlineOpen }),
   setPalette: (paletteOpen: boolean) => set({ paletteOpen }),

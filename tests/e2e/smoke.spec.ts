@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { newMap, node } from './helpers'
+import { newMap, node, openApp } from './helpers'
 
 test('create a map, add a child with Tab, rename it, reload, the text persists', async ({ page }) => {
   await newMap(page)
@@ -39,4 +39,15 @@ test('the dashboard keeps Chinese input open while choosing an IME candidate', a
 
   await input.press('Enter')
   await expect(page.getByRole('button', { name: '打开“项目进度”' })).toBeVisible()
+})
+
+test('settings expose the built-in cloud sync and AI controls', async ({ page }) => {
+  await openApp(page)
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('button', { name: '内置功能' }).click()
+  await expect(settings.getByRole('switch')).toHaveCount(2)
+  await expect(settings.getByRole('switch', { name: '启用 云同步' })).toBeChecked()
+  await expect(settings.getByRole('switch', { name: '启用 AI 助手' })).toBeChecked()
+  await expect(settings.getByRole('region', { name: '插件库' })).toHaveCount(0)
 })

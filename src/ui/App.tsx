@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import { isTauri } from '../io/env'
 import { builtinPlugins } from '../plugins/builtin'
-import { discoverPlugins, importFromBlob, tauriPluginFiles } from '../plugins/external'
 import { emitAndWait, startPlugins } from '../plugins/host'
-import type { Plugin } from '../plugins/types'
 import { flushSave, startAutosave } from '../state/persist'
 import { applyTheme, parseRoute, toast, ui, useUi } from '../state/ui'
 import { Dashboard } from './Dashboard'
@@ -19,18 +17,13 @@ import { appendToInbox, getShortcut } from '../state/capture'
 
 let started = false
 
-/** The capture window only shows its own small page: no plugins, no autosave, no second Git sync. */
+/** The capture window only shows its own small page. The main window handles autosave and sync. */
 const isCaptureWindow = () => typeof location !== 'undefined' && location.hash.startsWith('#/capture')
 
 async function boot() {
   if (isCaptureWindow()) return
   startAutosave()
-  const list: { plugin: Plugin; builtin: boolean; error?: string }[] = builtinPlugins.map((plugin) => ({ plugin, builtin: true }))
-  if (isTauri) {
-    const external = await discoverPlugins(await tauriPluginFiles(), importFromBlob, new Set(builtinPlugins.map((p) => p.manifest.id)))
-    list.push(...external)
-  }
-  await startPlugins(list)
+  await startPlugins(builtinPlugins)
   if (isTauri) {
     await installCloseHandler()
     await installCapture()
@@ -60,7 +53,7 @@ function installUpdateCheck() {
   }, 8000)
 }
 
-/** On close: save, let plugins finish (the Git sync pushes), then really quit. */
+/** On close, finish saving and syncing before quitting. */
 async function installCloseHandler() {
   const { getCurrentWindow } = await import('@tauri-apps/api/window')
   const win = getCurrentWindow()

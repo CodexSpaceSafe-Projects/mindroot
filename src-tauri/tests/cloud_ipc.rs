@@ -78,7 +78,6 @@ fn cloud_request_carries_binary_bodies_both_ways() {
     std::env::set_var("HOME", &home);
     std::env::set_var("XDG_DATA_HOME", home.join("data"));
     std::env::set_var("APPDATA", &home);
-    mindroot_lib::use_memory_secrets();
     let app = mindroot_lib::configure(mock_builder()).build(mock_context(noop_assets())).unwrap();
     let w = WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap();
 

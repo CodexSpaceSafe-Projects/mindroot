@@ -114,8 +114,7 @@ export async function createFromOutline(outline: { text: string; notes?: string;
 
 export async function importFile(file: File): Promise<string | null> {
   try {
-    const { useRegistry } = await import('../plugins/host') // loaded on use: the host imports this module
-    const doc = await docFromFile(file, useRegistry.getState().importers)
+    const doc = await docFromFile(file)
     await persistNew(doc)
     void refreshLibrary()
     return doc.meta.id

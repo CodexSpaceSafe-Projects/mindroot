@@ -234,7 +234,7 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
 [data-spot]:hover::before { opacity: 1; }
 [data-spot] > * { position: relative; }
 .card-art { position: relative; height: 150px; margin: -4px -4px 20px; border-radius: 16px; overflow: hidden; background: var(--bg-alt); border: 1px solid var(--line); display: grid; place-items: center; }
-@media (max-width: 900px) { .bento { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .bento { grid-template-columns: repeat(2, 1fr); } .bento > :last-child { grid-column: 1 / -1; } }
 @media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .card.span-2 { grid-column: auto; } }
 
 /* Card art: keys */
@@ -250,19 +250,6 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
 .file code i { display: block; font-style: normal; white-space: nowrap; overflow: hidden; width: 0; animation: type 6s steps(30) infinite; }
 .file code i:nth-child(2) { animation-delay: 1.1s; } .file code i:nth-child(3) { animation-delay: 2.2s; }
 @keyframes type { 0% { width: 0; } 22%, 88% { width: 100%; } 100% { width: 100%; opacity: 0; } }
-
-/* Card art: git */
-.art-git svg { width: 86%; height: auto; }
-.art-git path { fill: none; stroke-width: 3; stroke-linecap: round; }
-.g-base { stroke: var(--line-strong); }
-.g-a { stroke: var(--b1); } .g-b { stroke: var(--b2); }
-.g-a, .g-b { stroke-dasharray: 190; stroke-dashoffset: 190; animation: draw 5s var(--ease) infinite; }
-.g-b { animation-delay: 0.35s; }
-.g-dot { fill: var(--panel); stroke: var(--line-strong); stroke-width: 3; }
-.g-dot.a { stroke: var(--b1); } .g-dot.b { stroke: var(--b2); }
-.g-dot.m { stroke: var(--accent); fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: merge 5s var(--ease) infinite; }
-@keyframes draw { 0% { stroke-dashoffset: 190; } 40%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes merge { 0%, 38% { transform: scale(0.5); opacity: 0.3; } 48% { transform: scale(1.5); opacity: 1; } 58%, 90% { transform: scale(1); opacity: 1; } 100% { opacity: 0.3; } }
 
 /* Card art: right-to-left */
 .art-rtl { font-family: 'Vazirmatn Variable', 'Inter Variable', system-ui, sans-serif; }
@@ -283,7 +270,7 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
 .chips span:nth-child(1) { animation-delay: 2.3s; } .chips span:nth-child(2) { animation-delay: 2.5s; } .chips span:nth-child(3) { animation-delay: 2.7s; } .chips span:nth-child(4) { animation-delay: 2.9s; } .chips span:nth-child(5) { animation-delay: 3.1s; } .chips span:nth-child(6) { animation-delay: 3.3s; }
 @keyframes chip { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 8%, 60% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; } }
 
-/* Card art: notes, import/export, plugins */
+/* Card art: notes and import/export */
 .md { width: 80%; display: grid; gap: 6px; font-size: 13px; text-align: left; }
 .md b { font-size: 15px; } .md span { color: var(--muted); }
 .md mark { background: var(--accent-soft); color: var(--accent); padding: 0 4px; border-radius: 4px; }
@@ -293,12 +280,6 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
 .marquee span { padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--panel); border: 1px solid var(--line-strong); }
 @keyframes slide { to { transform: translateX(-50%); } }
 .card:hover .marquee > div { animation-play-state: paused; }
-.art-plug { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: center; padding: 0 18px; }
-.plug { padding: 7px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--panel); border: 1px solid var(--line-strong); animation: float 5s ease-in-out infinite alternate; }
-.plug.p2 { animation-delay: -1.2s; } .plug.p3 { animation-delay: -2.4s; }
-.plug.p4 { animation-delay: -3.6s; border-style: dashed; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-@keyframes float { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
-
 /* Card art: views */
 .art-views { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 20px; }
 .view { flex: 1; max-width: 170px; height: 104px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-strong); display: grid; gap: 6px; align-content: start; text-align: left; animation: lift 6s var(--ease) infinite; }
@@ -418,6 +399,6 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
   .window { transform: none; }
   .file code i, .typed { width: auto; border: 0; }
   .chips span { opacity: 1; }
-  .g-a, .g-b, .art-rtl path { stroke-dashoffset: 0; }
+  .art-rtl path { stroke-dashoffset: 0; }
   .keys { display: none; }
 }

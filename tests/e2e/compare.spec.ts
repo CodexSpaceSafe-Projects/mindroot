@@ -46,10 +46,10 @@ test('compare a map with its copy: changed and added ideas are outlined, and bot
   await expect(dialog).toHaveCount(0)
 })
 
-test('history needs Git sync: the browser build says so instead of failing', async ({ page }) => {
+test('the command palette no longer offers Git version history', async ({ page }) => {
   await newMap(page, '# One\n- A')
   await page.keyboard.press('Control+k')
-  await page.getByRole('dialog', { name: '命令面板' }).getByRole('textbox').fill('查看此导图的历史记录')
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: '导图历史' })).toContainText('请在桌面应用的设置中启用 Git 同步')
+  const palette = page.getByRole('dialog', { name: '命令面板' })
+  await palette.getByRole('textbox').fill('查看此导图的历史记录')
+  await expect(palette.getByText('没有匹配的命令')).toBeVisible()
 })

@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { autoCheckEnabled, setAutoCheck, updater, useUpdater } from '../io/updater'
-import { askConfirm, toast } from '../state/ui'
-import { PluginGallery } from './PluginGallery'
 import { registerCaptureShortcut } from '../io/captureShortcut'
 import { DEFAULT_SHORTCUT, getInboxName, getShortcut, setInboxName, setShortcut } from '../state/capture'
-import { Blocks, FolderOpen, Moon, Puzzle, Settings2, Sun, Monitor, X } from 'lucide-react'
-import { isMac, isTauri } from '../io/env'
-import { getSecretStore, setSecretStore, type SecretStore } from '../io/secretStore'
-import { forgetPluginEnabled, setPluginEnabled, useRegistry, type PluginRecord } from '../plugins/host'
+import { Blocks, Moon, Puzzle, Settings2, Sun, Monitor, X } from 'lucide-react'
+import { isTauri } from '../io/env'
+import { setPluginEnabled, useRegistry, type PluginRecord } from '../plugins/host'
 import { applyTheme, ui, useUi } from '../state/ui'
 import { Modal } from './Overlays'
 
@@ -44,8 +41,8 @@ function Inner() {
         {/* a phone: one row of tabs that scrolls sideways, so the panel gets the screen; wider: a column */}
         <nav ref={navRef} className="flex gap-1 overflow-x-auto border-b border-line p-2 sm:block sm:space-y-0.5 sm:overflow-x-visible sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-2.5" aria-label="设置分类">
           {nav('general', '常规', <Settings2 size={15} />)}
-          {nav('plugins', '插件', <Blocks size={15} />)}
-          {panels.length > 0 && <div className="label hidden px-2.5 pb-1 pt-3 sm:block">插件设置</div>}
+          {nav('plugins', '内置功能', <Blocks size={15} />)}
+          {panels.length > 0 && <div className="label hidden px-2.5 pb-1 pt-3 sm:block">功能设置</div>}
           {panels.map((p) => nav(p.pluginId, p.title, <Puzzle size={15} />))}
         </nav>
         <div className="overflow-y-auto p-5">
@@ -128,44 +125,15 @@ function UpdateSettings() {
   )
 }
 
-/** Where API keys and relay secrets are kept: a private file (no password dialog) or the system keychain. */
 function SecretSettings() {
-  const [mode, setMode] = useState<SecretStore | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    void getSecretStore().then(setMode).catch((e) => setError(String(e instanceof Error ? e.message : e)))
-  }, [])
-  const change = async (next: SecretStore) => {
-    if (next === mode || busy) return
-    setBusy(true)
-    setError('')
-    try {
-      await setSecretStore(next)
-      setMode(next)
-    } catch (e) {
-      setError(String(e instanceof Error ? e.message : e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const opts: [SecretStore, string][] = [['file', '应用文件'], ['keychain', '系统钥匙串']]
   return (
     <section>
       <div className="label mb-2">密钥</div>
-      <p className="mb-2.5 text-[12.5px] text-muted">设置 Mindroot 保存 API 密钥和中继密钥的位置。密钥存储与导图和 Git 仓库隔离。</p>
-      <div className="seg" role="radiogroup" aria-label="密钥存储位置">
-        {opts.map(([id, label]) => (
-          <button key={id} role="radio" aria-checked={mode === id} disabled={busy || mode === null} className={mode === id ? 'on' : ''} onClick={() => void change(id)}>{label}</button>
-        ))}
-      </div>
-      <p className="mt-2.5 text-[12.5px] text-muted" role="status" aria-live="polite" data-testid="secret-store-status">
-        {error ? <span style={{ color: 'var(--danger)' }}>{error}</span>
-          : mode === 'file' ? '存入应用数据目录中的文件，仅你的用户账户可读取，无需输入密码。'
-          : mode === 'keychain' ? (isMac
-            ? '存入 macOS 钥匙串。由于 Mindroot 暂无 Apple 签名，每次更新后 macOS 都会要求输入密码。'
-            : '存入系统钥匙串。')
-          : '…'}
+      <p className="text-[12.5px] text-muted">
+        API 密钥和登录凭据保存在本机应用数据目录下的未加密文件中，与导图分开存储。
+      </p>
+      <p className="mt-2.5 text-[12.5px] text-muted">
+        如果旧版将凭据保存在系统钥匙串中，请重新输入 API 密钥或重新登录云同步。
       </p>
     </section>
   )
@@ -208,67 +176,33 @@ function CaptureSettings() {
 
 function Plugins() {
   const plugins = useRegistry((s) => s.plugins)
-  const [path, setPath] = useState('')
-  useEffect(() => {
-    if (!isTauri) return
-    void import('@tauri-apps/api/core').then(({ invoke }) => invoke<string>('plugins_path').then(setPath).catch(() => {}))
-  }, [])
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-muted">插件可以添加命令、状态指示和设置项。内置插件和手动安装的插件使用同一套插件 API。</p>
+      <p className="text-[13px] text-muted">在此启用或停用内置功能。</p>
       <ul className="space-y-2">
         {plugins.map((p) => <PluginRow key={p.manifest.id} p={p} />)}
       </ul>
-      <PluginGallery />
-      {isTauri && (
-        <div className="rounded-xl border border-dashed border-[var(--line-strong)] p-3.5 text-[12.5px] text-muted">
-          <div className="mb-1 flex items-center gap-1.5 font-medium text-ink"><FolderOpen size={14} /> 安装插件</div>
-          将插件文件夹（包含 <code>manifest.json</code> 和 <code>index.js</code>）放到以下位置，再重启 Mindroot。
-          <code className="mt-1 block break-all text-ink">{path || '…'}</code>
-          安装后的插件默认关闭。插件可以完整访问应用，所以请仅启用你信任的代码。
-        </div>
-      )}
     </div>
   )
 }
 
 function PluginRow({ p }: { p: PluginRecord }) {
   const on = p.state === 'active'
-  const hasNative = p.manifest.permissions?.includes('native')
   return (
     <li className="flex items-start gap-3 rounded-xl border border-line p-3.5">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13.5px] font-semibold">{p.manifest.name}</span>
           <span className="text-[11.5px] text-muted">v{p.manifest.version}</span>
-          {p.builtin ? <Tag>内置</Tag> : <Tag>已安装</Tag>}
-          {hasNative && <Tag title="可调用应用的原生命令，例如文件和 Git 操作">原生访问</Tag>}
         </div>
         {p.manifest.description && <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{p.manifest.description}</p>}
         {p.state === 'error' && <p className="mt-1 text-[12.5px] text-danger" role="alert">无法启动：{p.error}</p>}
-        {!p.builtin && isTauri && (
-          <button className="mt-1.5 text-[12px] text-muted hover:text-ink" onClick={async () => {
-            if (!(await askConfirm({ title: `移除 ${p.manifest.name}？`, body: '插件文件夹将被删除。请重启 Mindroot 以完成移除。', confirmLabel: '移除', danger: true }))) return
-            try {
-              const { invoke } = await import('@tauri-apps/api/core')
-              await invoke('plugin_uninstall', { id: p.manifest.id })
-              await forgetPluginEnabled(p.manifest.id) // a plugin installed again later starts switched off
-              toast(`已移除 ${p.manifest.name}。请重启 Mindroot 以完成操作。`, 'success')
-            } catch (e) {
-              toast(`无法移除插件：${e instanceof Error ? e.message : e}`, 'error')
-            }
-          }}>移除</button>
-        )}
       </div>
       <label className="relative mt-0.5 inline-flex shrink-0 cursor-pointer items-center" title={on ? '停用' : '启用'}>
-        <input type="checkbox" role="switch" className="peer sr-only" checked={on} disabled={p.state === 'error' && !p.builtin} onChange={(e) => void setPluginEnabled(p.manifest.id, e.target.checked)} aria-label={`启用 ${p.manifest.name}`} />
+        <input type="checkbox" role="switch" className="peer sr-only" checked={on} onChange={(e) => void setPluginEnabled(p.manifest.id, e.target.checked)} aria-label={`启用 ${p.manifest.name}`} />
         <span className="h-5 w-9 rounded-full bg-[var(--line-strong)] transition-colors peer-checked:bg-[var(--accent)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--accent)]" />
         <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
       </label>
     </li>
   )
 }
-
-const Tag = ({ children, title }: { children: React.ReactNode; title?: string }) => (
-  <span title={title} className="rounded-md bg-hover px-1.5 py-0.5 text-[11px] text-muted">{children}</span>
-)

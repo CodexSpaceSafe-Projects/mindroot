@@ -1,16 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CloudError } from '../src/sync/cloudApi'
 import type { CloudSyncResult } from '../src/sync/cloud'
-import { CloudController, disableCloudSync, getCloudController, setCloudController } from '../src/plugins/builtin/cloud/controller'
+import { CloudController } from '../src/plugins/builtin/cloud/controller'
 import { DEFAULTS, DEFAULT_SERVER, parseLinkToken, receiveLoginLink, rememberRequest, tokenKey, useCloud, wasRequestedHere } from '../src/plugins/builtin/cloud/state'
-import { DEFAULTS as GIT_DEFAULTS, useSync } from '../src/plugins/builtin/sync/state'
-import { getController as getGit, setController as setGit } from '../src/plugins/builtin/sync/controller'
 import type { PluginContext } from '../src/plugins/types'
 
 const TOKEN = 'A'.repeat(43)
 const user = { id: 'u1', email: 'a@example.com', plan: 'free', usage: { bytes: 10, storageBytes: 100, maps: 1, maxMaps: 2 } }
 
-const ok = (extra: Partial<CloudSyncResult> = {}): CloudSyncResult => ({ ok: true, committed: false, pulled: false, pushed: false, merged: 0, conflicts: 0, rescued: 0, copies: 0, changedMapIds: [], ...extra })
+const ok = (extra: Partial<CloudSyncResult> = {}): CloudSyncResult => ({ ok: true, pulled: false, pushed: false, merged: 0, conflicts: 0, rescued: 0, changedMapIds: [], ...extra })
 
 function fakeCtx(saved: object = {}) {
   const confirm = vi.fn(async (_o: unknown) => true)
@@ -69,9 +67,6 @@ function setup(saved: object = {}, runSync = vi.fn(async (): Promise<CloudSyncRe
 beforeEach(() => {
   vi.useFakeTimers()
   useCloud.setState({ ...useCloud.getInitialState() })
-  useSync.setState({ settings: GIT_DEFAULTS })
-  setGit(null)
-  setCloudController(null)
 })
 afterEach(() => {
   for (const c of created.splice(0)) c.dispose()
@@ -648,42 +643,6 @@ describe('the merge bases belong to one account', () => {
   })
 })
 
-describe('one sync provider at a time', () => {
-  it('enabling_cloud_disables_git_sync', async () => {
-    const disconnect = vi.fn(async () => {})
-    setGit({ disconnect } as never)
-    useSync.setState({ settings: { ...GIT_DEFAULTS, enabled: true, remoteUrl: 'git@example.com:v.git' } })
-    const t = setup()
-    await t.controller.init()
-    await t.controller.verifyLink(TOKEN)
-    expect(disconnect).toHaveBeenCalledTimes(1)
-    expect(getGit()).not.toBeNull()
-    t.controller.dispose()
-  })
-
-  it('does not touch Git sync when it is off', async () => {
-    const disconnect = vi.fn(async () => {})
-    setGit({ disconnect } as never)
-    const t = setup()
-    await t.controller.init()
-    await t.controller.verifyLink(TOKEN)
-    expect(disconnect).not.toHaveBeenCalled()
-    t.controller.dispose()
-  })
-
-  it('disableCloudSync turns the running controller off and leaves the account signed in', async () => {
-    const t = setup({ enabled: true })
-    setCloudController(t.controller)
-    await t.controller.init()
-    await disableCloudSync()
-    expect(t.state.settings.enabled).toBe(false)
-    expect(useCloud.getState().phase).toBe('off')
-    await vi.advanceTimersByTimeAsync(60_000)
-    expect(t.runSync).not.toHaveBeenCalled()
-    expect(getCloudController()).toBe(t.controller)
-  })
-})
-
 describe('what the user is told after a run', () => {
   it('refreshes the library and reloads the open map when it changed', async () => {
     const t = setup({ enabled: true }, vi.fn(async () => ok({ pulled: true, changedMapIds: ['open1', 'other'] })))
@@ -706,7 +665,7 @@ describe('what the user is told after a run', () => {
     t.controller.dispose()
   })
 
-  it('tells about merged conflicts like Git sync does', async () => {
+  it('tells about merged conflicts', async () => {
     const t = setup({ enabled: true }, vi.fn(async () => ok({ merged: 1, conflicts: 2, changedMapIds: ['x'] })))
     await t.controller.init()
     await vi.advanceTimersByTimeAsync(3000)
@@ -741,7 +700,7 @@ describe('parseLinkToken', () => {
 })
 
 describe('defaults', () => {
-  it('start off, with the public server and the same timing as Git sync', () => {
+  it('starts off, with the public server and automatic sync defaults', () => {
     expect(DEFAULTS).toEqual({ enabled: false, serverUrl: 'https://mindroot.app', intervalMin: 5, onChange: true, onQuit: true, accountId: '' })
   })
 })

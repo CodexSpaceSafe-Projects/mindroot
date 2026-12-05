@@ -1,18 +1,16 @@
-import * as React from 'react'
 import { create } from 'zustand'
 import { mergeDocs } from '../sync/merge'
 import { isTauri } from '../io/env'
 import { store } from '../io/storage'
-import { applyRemoteDoc, commit, markSaved, replaceDoc, undoHandlers, useDoc } from '../state/doc'
+import { commit, markSaved, replaceDoc, useDoc } from '../state/doc'
 import { createFromOutline, refreshLibrary } from '../state/library'
 import { flushSave, pauseSaves, saveListeners } from '../state/persist'
 import { askConfirm, askPrompt, goTo, toast, ui } from '../state/ui'
 import type { Command } from '../ui/commands'
-import type { AppEvent, Disposable, ExporterSpec, ImporterSpec, NewMapAction, NetRequest, NetResponse, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
+import type { AppEvent, Disposable, NewMapAction, NetRequest, NetResponse, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
 
 export interface PluginRecord {
   manifest: PluginManifest
-  builtin: boolean
   state: 'active' | 'disabled' | 'error'
   error?: string
 }
@@ -24,14 +22,12 @@ interface RegistryState {
   commands: Contributed<Command>[]
   status: Contributed<StatusItem>[]
   panels: Contributed<SettingsPanel>[]
-  importers: Contributed<ImporterSpec>[]
-  exporters: Contributed<ExporterSpec>[]
-  /** Buttons that plugins add to the "new map" area of the dashboard. */
+  /** Actions available from the new map area of the dashboard. */
   newMap: Contributed<NewMapAction>[]
   ready: boolean
 }
 
-export const useRegistry = create<RegistryState>(() => ({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], ready: false }))
+export const useRegistry = create<RegistryState>(() => ({ plugins: [], commands: [], status: [], panels: [], newMap: [], ready: false }))
 const set = useRegistry.setState
 
 interface Loaded {
@@ -81,7 +77,7 @@ function checkUrl(raw: string): URL {
   return u
 }
 
-export async function netRequest(req: NetRequest): Promise<NetResponse> {
+async function netRequest(req: NetRequest): Promise<NetResponse> {
   checkUrl(req.url)
   if (isTauri) {
     const { invoke } = await import('@tauri-apps/api/core')
@@ -110,7 +106,7 @@ function makeSecrets(pid: string): NonNullable<PluginContext['secrets']> {
       remove: (key) => call<void>('secret_remove', { key }),
     }
   }
-  // Browser build: kept for this tab only (sessionStorage); the desktop app uses a private file or the OS keychain.
+  // In the browser, secrets stay in this tab's sessionStorage.
   return {
     get: async (key) => sessionStorage.getItem(secretKey(pid, key)),
     set: async (key, value) => void sessionStorage.setItem(secretKey(pid, key), value),
@@ -125,13 +121,12 @@ function track<T extends Disposable>(l: Loaded, d: T): T {
   return d
 }
 
-function createContext(plugin: Plugin, l: Loaded, isBuiltin: boolean): PluginContext {
+function createContext(plugin: Plugin, l: Loaded): PluginContext {
   const m = plugin.manifest
   const pid = m.id
-  const ctx: PluginContext = {
+  return {
     manifest: m,
     isDesktop: isTauri,
-    react: React,
     settings: {
       get: async <T extends object>(defaults: T) => ({ ...defaults, ...((await readSettings(pid)) ?? {}) }) as T,
       set: (v) => writeSettings(pid, v),
@@ -189,49 +184,16 @@ function createContext(plugin: Plugin, l: Loaded, isBuiltin: boolean): PluginCon
     docs: {
       openId: () => useDoc.getState().doc?.meta.id ?? null,
       current: () => useDoc.getState().doc,
-      subscribe(handler) {
-        const off = useDoc.subscribe((s, prev) => {
-          if (s.doc !== prev.doc) handler(s.doc)
-        })
-        return track(l, { dispose: off })
-      },
       flush: () => flushSave(),
       pauseSaves: () => pauseSaves(),
       reloadOpen: reloadOpenDoc,
       // the label is for future history UI; every call is one undo step
       edit: (_label, recipe) => commit(recipe),
       selection: () => [...useDoc.getState().selection],
-      applyRemote: (doc) => applyRemoteDoc(doc),
-      setUndoHandlers: (h) => {
-        undoHandlers.undo = h ? () => h.undo() : null
-        undoHandlers.redo = h ? () => h.redo() : null
-        if (h) track(l, { dispose: () => { undoHandlers.undo = null; undoHandlers.redo = null } })
-      },
     },
-    formats: {
-      registerImporter(spec) {
-        const entry = { ...spec, id: `${pid}:${spec.id}`, pluginId: pid }
-        set((s) => ({ importers: [...s.importers.filter((x) => x.id !== entry.id), entry] }))
-        return track(l, { dispose: () => set((s) => ({ importers: s.importers.filter((x) => x.id !== entry.id) })) })
-      },
-      registerExporter(spec) {
-        const entry = { ...spec, id: `${pid}:${spec.id}`, pluginId: pid }
-        set((s) => ({ exporters: [...s.exporters.filter((x) => x.id !== entry.id), entry] }))
-        return track(l, { dispose: () => set((s) => ({ exporters: s.exporters.filter((x) => x.id !== entry.id) })) })
-      },
-    },
+    net: { request: netRequest },
+    secrets: makeSecrets(pid),
   }
-  if (isBuiltin || m.permissions?.includes('net')) ctx.net = { request: netRequest }
-  if (isBuiltin || m.permissions?.includes('secrets')) ctx.secrets = makeSecrets(pid)
-  if (isTauri && (isBuiltin || m.permissions?.includes('native'))) {
-    ctx.native = {
-      invoke: async (command, args) => {
-        const { invoke } = await import('@tauri-apps/api/core')
-        return invoke(command, args)
-      },
-    }
-  }
-  return ctx
 }
 
 /**
@@ -259,12 +221,12 @@ export async function reloadOpenDoc() {
 
 // ---------- lifecycle ----------
 
-async function activate(plugin: Plugin, builtin: boolean) {
+async function activate(plugin: Plugin) {
   const id = plugin.manifest.id
   const l: Loaded = { plugin, disposables: [] }
   loaded.set(id, l)
   try {
-    await plugin.activate(createContext(plugin, l, builtin))
+    await plugin.activate(createContext(plugin, l))
     setRecord(id, { state: 'active', error: undefined })
   } catch (e) {
     console.error(`plugin ${id} failed to activate`, e)
@@ -298,64 +260,44 @@ function setRecord(id: string, patch: Partial<PluginRecord>) {
 const CORE = 'mindroot.core'
 
 interface CoreSettings {
-  /** Built-in plugins the user turned off. */
   disabled: string[]
-  /** Installed plugins the user turned on (they start off). */
-  enabledExternal: string[]
 }
 
 async function coreSettings(): Promise<CoreSettings> {
   const v = (await readSettings(CORE)) ?? {}
-  const arr = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : [])
-  return { disabled: arr(v.disabled), enabledExternal: arr(v.enabledExternal) }
+  return { disabled: Array.isArray(v.disabled) ? v.disabled.filter((id): id is string => typeof id === 'string' && pluginSources.has(id)) : [] }
 }
 
-const isOn = (c: CoreSettings, id: string, builtin: boolean) => (builtin ? !c.disabled.includes(id) : c.enabledExternal.includes(id))
-
-/** Register and start plugins. Plugins that are off are listed but not activated. */
-export async function startPlugins(list: { plugin: Plugin; builtin: boolean; error?: string }[]) {
-  for (const { plugin } of list) pluginSources.set(plugin.manifest.id, plugin)
+/** Register the features bundled with the app and start the enabled ones. */
+export async function startPlugins(plugins: readonly Plugin[]) {
+  pluginSources.clear()
+  for (const plugin of plugins) pluginSources.set(plugin.manifest.id, plugin)
   const core = await coreSettings()
-  saveListeners.add((id) => emit('doc:saved', { id }))
+  saveListeners.add(emitSaved)
   set({
-    plugins: list.map(({ plugin, builtin, error }) => ({
+    plugins: plugins.map((plugin) => ({
       manifest: plugin.manifest,
-      builtin,
-      state: error ? 'error' : isOn(core, plugin.manifest.id, builtin) ? 'active' : 'disabled',
-      error,
+      state: core.disabled.includes(plugin.manifest.id) ? 'disabled' : 'active',
     })),
   })
-  for (const { plugin, builtin, error } of list) if (!error && isOn(core, plugin.manifest.id, builtin)) await activate(plugin, builtin)
+  for (const plugin of plugins) if (!core.disabled.includes(plugin.manifest.id)) await activate(plugin)
   set({ ready: true })
   emit('app:ready')
 }
 
-/**
- * Forget that the user switched an installed plugin on. Used when a plugin is removed, freshly installed,
- * or updated to ask for more permissions: the user must then switch it on again on purpose.
- */
-export async function forgetPluginEnabled(id: string) {
-  const core = await coreSettings()
-  if (!core.enabledExternal.includes(id)) return
-  core.enabledExternal = core.enabledExternal.filter((x) => x !== id)
-  await writeSettings(CORE, core)
-}
+const emitSaved = (id: string) => emit('doc:saved', { id })
 
 export async function setPluginEnabled(id: string, enabled: boolean) {
-  const rec = useRegistry.getState().plugins.find((p) => p.manifest.id === id)
-  if (!rec) return
+  const plugin = pluginSources.get(id)
+  if (!plugin) return
   const core = await coreSettings()
-  const without = (a: string[]) => a.filter((x) => x !== id)
-  if (rec.builtin) core.disabled = enabled ? without(core.disabled) : [...without(core.disabled), id]
-  else core.enabledExternal = enabled ? [...without(core.enabledExternal), id] : without(core.enabledExternal)
+  core.disabled = core.disabled.filter((disabledId) => disabledId !== id)
+  if (!enabled) core.disabled.push(id)
   await writeSettings(CORE, core)
   if (!enabled) {
     await deactivate(id)
     setRecord(id, { state: 'disabled', error: undefined })
-  } else if (!loaded.has(id)) {
-    const plugin = pluginSources.get(id)
-    if (plugin) await activate(plugin, rec.builtin)
-  }
+  } else if (!loaded.has(id)) await activate(plugin)
 }
 
 // ---------- events ----------

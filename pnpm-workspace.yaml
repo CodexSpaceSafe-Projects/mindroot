@@ -3,3 +3,7 @@
 # Without this entry `pnpm install` fails in CI with ERR_PNPM_IGNORED_BUILDS.
 allowBuilds:
   core-js: false
+
+# jsPDF only needs the synchronous zlib encoder. Keep its import contract with Pako.
+overrides:
+  'jspdf@4>fflate': 'file:packages/jspdf-zlib'

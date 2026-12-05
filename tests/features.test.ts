@@ -737,8 +737,8 @@ describe('vector PDF eligibility', async () => {
   })
 })
 
-describe('diffDocs and restoring ideas', async () => {
-  const { diffDocs, restoreSubtree } = await import('../src/core/diff')
+describe('diffDocs', async () => {
+  const { diffDocs } = await import('../src/core/diff')
   const T = await import('../src/core/tree')
   const copy = (d: MapDoc) => structuredClone(d)
 
@@ -814,59 +814,5 @@ describe('diffDocs and restoring ideas', async () => {
     const r = diffDocs(a, b)
     expect(performance.now() - t).toBeLessThan(100)
     expect(r.changed).toHaveLength(1)
-  })
-
-  it('restoreSubtree brings a deleted idea back under its old parent, with new ids', () => {
-    const old = sample()
-    const now = copy(old)
-    T.removeNodes(now, [id(now, 'A')])
-    const back = restoreSubtree(now, old, id(old, 'A'))!
-    expect(now.nodes[back].text).toBe('A')
-    expect(now.nodes[back].parentId).toBe(now.root)
-    expect(now.nodes[back].children.map((c) => now.nodes[c].text)).toEqual(['A1', 'A2'])
-    expect(back).not.toBe(id(old, 'A'))
-    expect(Object.keys(now.nodes)).toHaveLength(Object.keys(old.nodes).length)
-  })
-
-  it('restoreSubtree puts the idea under the root when its old parent is gone, and refuses unknown ids and the root', () => {
-    const old = sample()
-    const now = copy(old)
-    T.removeNodes(now, [id(now, 'A')]) // removes A1 and A2 too
-    const back = restoreSubtree(now, old, id(old, 'A1'))!
-    expect(now.nodes[back].parentId).toBe(now.root)
-    expect(restoreSubtree(now, old, 'nope')).toBeNull()
-    expect(restoreSubtree(now, old, old.root)).toBeNull()
-  })
-})
-
-describe('restoring a whole version into the open map', async () => {
-  const store = await import('../src/state/doc')
-  const { restoreWholeMap } = await import('../src/state/history')
-  const T = await import('../src/core/tree')
-
-  it('replaces the content as one undo step and keeps the map id; undo brings the current version back', () => {
-    const current = sample()
-    const old = structuredClone(current)
-    old.nodes[id(old, 'A')].text = 'A (old text)'
-    T.removeNodes(old, [id(old, 'C')])
-    store.openDoc(current)
-    const before = store.useDoc.getState().past.length
-    restoreWholeMap(old)
-    const s = store.useDoc.getState()
-    expect(s.past.length).toBe(before + 1)
-    expect(s.doc!.meta.id).toBe(current.meta.id)
-    expect(Object.values(s.doc!.nodes).map((n) => n.text)).toContain('A (old text)')
-    expect(Object.values(s.doc!.nodes).map((n) => n.text)).not.toContain('C')
-    expect(s.saveState).toBe('dirty')
-    store.undo()
-    expect(Object.values(store.useDoc.getState().doc!.nodes).map((n) => n.text)).toContain('C')
-  })
-
-  it('does not change the map when the version is damaged (no root)', () => {
-    const current = sample()
-    store.openDoc(current)
-    const broken = { ...structuredClone(current), root: 'nope' }
-    expect(restoreWholeMap(broken)).toBe(false)
-    expect(store.useDoc.getState().doc).toBe(current)
   })
 })

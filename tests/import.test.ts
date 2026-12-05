@@ -1,4 +1,4 @@
-import { zipSync, strToU8 } from 'fflate'
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js'
 import { describe, expect, it } from 'vitest'
 import { fromFreeMind } from '../src/core/import/freemind'
 import { fromObsidianCanvas } from '../src/core/import/obsidian'
@@ -91,10 +91,17 @@ describe('XMind', () => {
       },
     },
   ]
-  const zip = (files: Record<string, string>) => zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])))
+  async function zip(files: Record<string, string>) {
+    const writer = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false })
+    const encoder = new TextEncoder()
+    for (const [name, value] of Object.entries(files)) {
+      await writer.add(name, new Uint8ArrayReader(encoder.encode(value)))
+    }
+    return writer.close()
+  }
 
   it('reads the topic tree from content.json, with notes, links and labels as tags', async () => {
-    const d = await fromXmind(zip({ 'content.json': JSON.stringify(content) }))
+    const d = await fromXmind(await zip({ 'content.json': JSON.stringify(content) }))
     expect(texts(d)).toEqual(['Launch', 'Marketing', 'Ads', 'Email', 'Product'])
     expect(byText(d, 'Marketing').notes).toBe('Budget first')
     expect(byText(d, 'Email').link).toBe('https://mail.example')
@@ -104,12 +111,12 @@ describe('XMind', () => {
 
   it('reads the older content.xml format', async () => {
     const xml = `<xmap-content><sheet><topic><title>Old root</title><children><topics type="attached"><topic><title>Old child</title></topic></topics></children></topic></sheet></xmap-content>`
-    const d = await fromXmind(zip({ 'content.xml': xml }))
+    const d = await fromXmind(await zip({ 'content.xml': xml }))
     expect(texts(d)).toEqual(['Old root', 'Old child'])
   })
 
   it('rejects a zip with no map and bytes that are not a zip', async () => {
-    await expect(fromXmind(zip({ 'readme.txt': 'x' }))).rejects.toThrow(/XMind/)
+    await expect(fromXmind(await zip({ 'readme.txt': 'x' }))).rejects.toThrow(/XMind/)
     await expect(fromXmind(new Uint8Array([1, 2, 3, 4]))).rejects.toThrow(/XMind|zip/i)
   })
 })

@@ -33,7 +33,7 @@ test('the landing page says what Mindroot is and leads to the app', async ({ pag
   const errors = await open(page)
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
   await expect(page).toHaveTitle(/Mindroot · 快捷键优先的思维导图/)
-  for (const name of ['用思维导图整理思路', '用自己的 Git 仓库同步导图', '下载 Mindroot 桌面版', '使用与安装常见问题']) {
+  for (const name of ['用思维导图整理思路', '在多台设备之间同步导图', '下载 Mindroot 桌面版', '使用与安装常见问题']) {
     await expect(page.getByRole('heading', { name })).toBeAttached()
   }
   const cta = page.getByRole('link', { name: '在浏览器中打开' })

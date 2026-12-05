@@ -9,12 +9,12 @@
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#07090d" media="(prefers-color-scheme: dark)" />
     <title>Mindroot · 快捷键优先的思维导图，免费开源</title>
-    <meta name="description" content="Mindroot 是一款免费开源的思维导图应用，支持 macOS、Windows、Linux 和浏览器。它以本地存储和键盘操作为主，无需账号。你可以通过自己的 Git 仓库或可选的云同步在多台设备间使用导图。" />
+    <meta name="description" content="Mindroot 是一款免费开源的思维导图应用，支持 macOS、Windows、Linux 和浏览器。它以本地存储和键盘操作为主，无需账号。可选的云同步让你在多台设备上使用导图。" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content="Mindroot" />
     <meta property="og:title" content="Mindroot · 快捷键优先的思维导图" />
-    <meta property="og:description" content="免费开源、以本地存储为主的思维导图应用，支持 Markdown 笔记、六种布局、从右到左排版和 Git 同步。" />
+    <meta property="og:description" content="免费开源、以本地存储为主的思维导图应用，支持 Markdown 笔记、六种布局、从右到左排版和可选的云同步。" />
     <meta property="og:url" content="https://mindroot.app/" />
     <meta property="og:image" content="https://mindroot.app/og.png" />
     <meta property="og:image:alt" content="Mindroot 思维导图应用" />
@@ -27,7 +27,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Mindroot",
-        "description": "一款免费开源的桌面端和网页版思维导图应用。以本地存储和键盘操作为主，桌面端将导图保存为普通文件，无需账号。你可以通过自己的 Git 仓库或可选的云同步功能同步导图。",
+        "description": "一款免费开源的桌面端和网页版思维导图应用。以本地存储和键盘操作为主，桌面端将导图保存为普通文件，无需账号。也可以启用云同步，在多台设备间同步导图。",
         "url": "https://mindroot.app/",
         "image": "https://mindroot.app/og.png",
         "applicationCategory": "ProductivityApplication",
@@ -43,15 +43,14 @@
         "featureList": [
           "快捷键优先的编辑方式",
           "本地优先：使用普通文件，无需账号，支持离线使用",
-          "通过自己的 Git 仓库同步，逐个节点合并变更",
+          "可选的云同步，支持在多台设备上使用导图",
           "六种布局：思维导图、树状图、组织结构图和放射布局",
           "Markdown 笔记支持代码和 LaTeX",
           "支持波斯语、阿拉伯语和希伯来语导图从右到左排版",
           "使用自有 API 密钥的 AI 助手",
           "导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布",
           "导出 PNG、SVG、PDF、Markdown、OPML 和单文件网页",
-          "大纲视图、专注模式和演示模式",
-          "插件"
+          "大纲视图、专注模式和演示模式"
         ]
       }
     </script>
@@ -62,9 +61,9 @@
         "inLanguage": "zh-CN",
         "mainEntity": [
           { "@type": "Question", "name": "Mindroot 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "应用本身免费，使用 MIT 许可证开源，无需订阅。可选的云同步服务提供免费和付费方案。" } },
-          { "@type": "Question", "name": "需要注册账号吗？", "acceptedAnswer": { "@type": "Answer", "text": "打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。你也可以用自己的 Git 仓库进行同步。" } },
+          { "@type": "Question", "name": "需要注册账号吗？", "acceptedAnswer": { "@type": "Answer", "text": "打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。" } },
           { "@type": "Question", "name": "我的导图保存在什么地方？", "acceptedAnswer": { "@type": "Answer", "text": "桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。开启云同步后，导图也会保存在同步服务器上，服务器可以读取内容。" } },
-          { "@type": "Question", "name": "怎样在两台电脑间同步导图？", "acceptedAnswer": { "@type": "Answer", "text": "在桌面版中启用 Git 同步，并填入你自己的私有 Git 仓库。两台电脑修改同一张导图时，Mindroot 会逐个节点合并变更。" } },
+          { "@type": "Question", "name": "怎样在两台电脑间同步导图？", "acceptedAnswer": { "@type": "Answer", "text": "在两台电脑上打开「设置 → 云同步」，使用同一邮箱登录。每台设备都保留本地副本，联网后同步改动。" } },
           { "@type": "Question", "name": "可以打开 XMind 或 FreeMind 导图吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。Mindroot 支持导入 XMind、FreeMind、OPML、Markdown 大纲和 Obsidian 画布文件。" } },
           { "@type": "Question", "name": "支持波斯语、阿拉伯语和希伯来语吗？", "acceptedAnswer": { "@type": "Answer", "text": "支持。从右到左的导图会镜像整个布局，导出时会嵌入字体。" } },
           { "@type": "Question", "name": "为什么安装时会出现系统警告？", "acceptedAnswer": { "@type": "Answer", "text": "代码签名证书需要每年付费，当前的安装包尚未签名。每个安装包都由 GitHub 从公开的源代码构建。下载对话框中提供了对应系统的安装步骤。" } },
@@ -88,7 +87,7 @@
         <nav class="nav-links" aria-label="页面导航">
           <a href="#features">功能</a>
           <a href="#tour">功能演示</a>
-          <a href="#sync">同步</a>
+          <a href="#sync">云同步</a>
           <a href="#download">下载</a>
           <a href="#faq">常见问题</a>
         </nav>
@@ -121,7 +120,7 @@
           </h1>
           <p class="lede" data-reveal>
             Mindroot 是一款支持桌面和浏览器的思维导图应用。桌面版将导图保存为本地普通文件。
-            无需账号即可使用，也可以通过自己的 Git 仓库或可选的云同步功能同步导图。
+            无需账号即可使用。也可以启用云同步，在多台设备上使用同一批导图。
           </p>
           <div class="cta" data-reveal>
             <a class="btn primary lg" href="/app/" data-open-app>
@@ -194,19 +193,6 @@
             </article>
 
             <article class="card" data-reveal data-spot>
-              <div class="card-art art-git" aria-hidden="true">
-                <svg viewBox="0 0 240 110">
-                  <path class="g-base" d="M16 55h208" />
-                  <path class="g-a" d="M60 55c22 0 22-30 44-30h28c22 0 22 30 44 30" />
-                  <path class="g-b" d="M60 55c22 0 22 30 44 30h28c22 0 22-30 44-30" />
-                  <circle class="g-dot" cx="60" cy="55" r="6" /><circle class="g-dot a" cx="118" cy="25" r="6" /><circle class="g-dot b" cx="118" cy="85" r="6" /><circle class="g-dot m" cx="176" cy="55" r="7" />
-                </svg>
-              </div>
-              <h3>通过 Git 同步</h3>
-              <p>连接你自己的私有仓库。两台电脑编辑同一张导图时，Mindroot 会逐个节点合并变更。</p>
-            </article>
-
-            <article class="card" data-reveal data-spot>
               <div class="card-art art-rtl" aria-hidden="true" dir="rtl" lang="fa">
                 <span class="n root">نقشهٔ ذهنی</span>
                 <span class="n c1">پژوهش</span><span class="n c2">طراحی</span><span class="n c3">انتشار</span>
@@ -224,6 +210,14 @@
               <p>在每个节点中使用 Markdown、代码高亮和 LaTeX。还可以添加标签、任务、截止日期、文件和导图间链接。</p>
             </article>
 
+            <article class="card" data-reveal data-spot>
+              <div class="card-art art-io" aria-hidden="true">
+                <div class="marquee"><div><span>XMind</span><span>FreeMind</span><span>OPML</span><span>Markdown</span><span>Obsidian</span><span>PDF</span><span>SVG</span><span>PNG</span><span>JSON</span><span>XMind</span><span>FreeMind</span><span>OPML</span><span>Markdown</span><span>Obsidian</span><span>PDF</span><span>SVG</span><span>PNG</span><span>JSON</span></div></div>
+              </div>
+              <h3>导入和导出</h3>
+              <p>支持导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布，导出 PDF、SVG、PNG、Markdown 或单文件网页。</p>
+            </article>
+
             <article class="card span-2" data-reveal data-spot>
               <div class="card-art art-ai" aria-hidden="true">
                 <div class="prompt"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" fill="currentColor"/></svg><span class="typed">制定移动应用的发布计划</span></div>
@@ -234,22 +228,6 @@
             </article>
 
             <article class="card" data-reveal data-spot>
-              <div class="card-art art-io" aria-hidden="true">
-                <div class="marquee"><div><span>XMind</span><span>FreeMind</span><span>OPML</span><span>Markdown</span><span>Obsidian</span><span>PDF</span><span>SVG</span><span>PNG</span><span>JSON</span><span>XMind</span><span>FreeMind</span><span>OPML</span><span>Markdown</span><span>Obsidian</span><span>PDF</span><span>SVG</span><span>PNG</span><span>JSON</span></div></div>
-              </div>
-              <h3>导入和导出</h3>
-              <p>支持导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布，导出 PDF、SVG、PNG、Markdown 或单文件网页。</p>
-            </article>
-
-            <article class="card" data-reveal data-spot>
-              <div class="card-art art-plug" aria-hidden="true">
-                <span class="plug p1">Git 同步</span><span class="plug p2">AI</span><span class="plug p3">实时协作</span><span class="plug p4">＋自定义插件</span>
-              </div>
-              <h3>插件扩展</h3>
-              <p>Git 同步、AI 助手和实时协作都是基于公开 API 的插件，你也可以用这套 API 开发插件。</p>
-            </article>
-
-            <article class="card span-2" data-reveal data-spot>
               <div class="card-art art-views" aria-hidden="true">
                 <div class="view v1"><b>专注</b><i></i><i></i><i></i></div>
                 <div class="view v2"><b>大纲</b><i></i><i></i><i></i><i></i></div>
@@ -297,15 +275,15 @@
       <!-- Sync -->
       <section class="section" id="sync">
         <div class="wrap">
-          <p class="eyebrow" data-reveal>自有仓库同步</p>
-          <h2 data-reveal>用自己的 Git 仓库同步导图</h2>
-          <p class="sub" data-reveal>Git 同步通过你在 GitHub、GitLab 或自有服务器上的仓库完成。导图保存在你指定的仓库中。</p>
+          <p class="eyebrow" data-reveal>可选的云同步</p>
+          <h2 data-reveal>在多台设备之间同步导图</h2>
+          <p class="sub" data-reveal>开启云同步后，可在手机、平板和电脑上访问同一批导图。每台设备仍保留本地副本。</p>
           <ol class="steps" data-steps>
-            <li data-reveal><span class="num">1</span><h3>连接仓库</h3><p>在设置中粘贴私有 Git 仓库的地址。Mindroot 会使用你电脑上安装的 Git。</p></li>
-            <li data-reveal><span class="num">2</span><h3>在不同电脑上编辑</h3><p>每张导图保存在一个文件里，每行记录一个节点。每次变更都作为简洁、可读的提交同步。</p></li>
-            <li data-reveal><span class="num">3</span><h3>逐个节点合并</h3><p>两个人修改同一张导图时，双方的编辑都会保留。你也可以恢复整张导图的旧版本或其中的单个节点。</p></li>
+            <li data-reveal><span class="num">1</span><h3>用邮箱登录</h3><p>在「设置 → 云同步」中输入邮箱，使用收到的登录链接。</p></li>
+            <li data-reveal><span class="num">2</span><h3>连接其他设备</h3><p>在想要同步的设备上使用同一邮箱登录。</p></li>
+            <li data-reveal><span class="num">3</span><h3>离线时继续编辑</h3><p>可以随时编辑本地导图。设备重新联网后，应用会同步改动。</p></li>
           </ol>
-          <p class="note" data-reveal>需要同时编辑时，可以自行部署轻量的中继服务器来使用实时协作。<a href="https://github.com/falhad/mindroot/blob/main/docs/collab.md">查看配置方法</a>。</p>
+          <p class="note" data-reveal>云同步会将导图保存到同步服务器，服务器可以读取导图内容。</p>
         </div>
       </section>
 
@@ -315,7 +293,7 @@
           <div class="dl-head">
             <p class="eyebrow" data-reveal>下载</p>
             <h2 data-reveal>下载 Mindroot 桌面版</h2>
-            <p class="sub" data-reveal>桌面版将导图保存为本地文件，支持 Git 同步、跨应用快速记录，并可让 AI 助手连接更多服务。</p>
+            <p class="sub" data-reveal>桌面版将导图保存为本地文件，支持跨应用快速记录，并可让 AI 助手连接更多服务。</p>
             <div class="cta left" data-reveal>
               <a class="btn primary lg" href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases" data-download-main>
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -352,18 +330,17 @@
           <div>
             <p class="eyebrow">开源</p>
             <h2>查看源代码并参与贡献</h2>
-            <p class="sub">Mindroot 使用 MIT 许可证公开开发。欢迎报告问题、提出建议、开发插件或提交拉取请求。</p>
+            <p class="sub">Mindroot 使用 MIT 许可证公开开发。欢迎报告问题、提出建议或提交拉取请求。</p>
             <div class="cta left">
               <a class="btn primary" href="https://github.com/falhad/mindroot">
                 <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
                 在 GitHub 上加星
               </a>
               <a class="btn outline" href="https://github.com/falhad/mindroot/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">查找适合新手的议题</a>
-              <a class="btn outline" href="https://github.com/falhad/mindroot/blob/main/docs/plugins.md">编写插件</a>
             </div>
           </div>
           <ul class="stack" aria-label="开源开发与发布">
-            <li>MIT 许可证</li><li>公开的开发路线图</li><li>开放的插件 API</li><li>每次变更均经过测试</li><li>更新包签名验证</li><li>无需账号</li>
+            <li>MIT 许可证</li><li>公开的开发路线图</li><li>每次变更均经过测试</li><li>更新包签名验证</li><li>无需账号</li>
           </ul>
         </div>
       </section>
@@ -375,9 +352,9 @@
           <h2 data-reveal>使用与安装常见问题</h2>
           <div class="faq">
             <details data-reveal><summary>Mindroot 免费吗？</summary><div><p>应用本身免费，使用 MIT 许可证开源，无需订阅。可选的云同步服务提供免费和付费方案。</p></div></details>
-            <details data-reveal><summary>需要注册账号吗？</summary><div><p>打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。你也可以用自己的 Git 仓库进行同步。</p></div></details>
+            <details data-reveal><summary>需要注册账号吗？</summary><div><p>打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。</p></div></details>
             <details data-reveal><summary>我的导图保存在什么地方？</summary><div><p>桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。开启云同步后，导图也会保存在同步服务器上，服务器可以读取内容。</p></div></details>
-            <details data-reveal><summary>怎样在两台电脑间同步导图？</summary><div><p>在桌面版中启用 Git 同步，并填入你自己的私有 Git 仓库。两台电脑修改同一张导图时，Mindroot 会逐个节点合并变更。</p></div></details>
+            <details data-reveal><summary>怎样在两台电脑间同步导图？</summary><div><p>在两台电脑上打开「设置 → 云同步」，使用同一邮箱登录。每台设备都保留本地副本，联网后同步改动。</p></div></details>
             <details data-reveal><summary>可以打开 XMind 或 FreeMind 导图吗？</summary><div><p>可以。Mindroot 支持导入 XMind、FreeMind、OPML、Markdown 大纲和 Obsidian 画布文件。</p></div></details>
             <details data-reveal><summary>支持波斯语、阿拉伯语和希伯来语吗？</summary><div><p>支持。从右到左的导图会镜像整个布局，导出时会嵌入字体。</p></div></details>
             <details data-reveal><summary>为什么安装时会出现系统警告？</summary><div><p>代码签名证书需要每年付费，当前的安装包尚未签名。每个安装包都由 GitHub 从公开的源代码构建。上方的下载区提供了对应系统的安装步骤。</p></div></details>

@@ -7,7 +7,7 @@ import { renderSvg } from '../core/svg'
 import type { MapDoc } from '../core/types'
 import { safeFileName, saveFile } from './files'
 
-export type ExportFormat = 'json' | 'md' | 'png' | 'svg' | 'pdf' | 'pdfimage' | 'opml' | 'html' | `plugin:${string}`
+export type ExportFormat = 'json' | 'md' | 'png' | 'svg' | 'pdf' | 'pdfimage' | 'opml' | 'html'
 
 export interface ExportOptions {
   dark: boolean
@@ -146,14 +146,6 @@ export async function buildHtmlPage(doc: MapDoc): Promise<string> {
 /** Build and save one export. Resolves false when the user cancels the save dialog. */
 export async function exportMap(doc: MapDoc, format: ExportFormat, o: ExportOptions): Promise<boolean> {
   const name = safeFileName(doc.meta.title)
-  if (format.startsWith('plugin:')) {
-    const { useRegistry } = await import('../plugins/host') // loaded on use: the host imports the library
-    const spec = useRegistry.getState().exporters.find((e) => `plugin:${e.id}` === format)
-    if (!spec) throw new Error('该导出格式已不可用')
-    const data = await spec.build(doc)
-    const ext = spec.extension.replace(/^\./, '')
-    return saveFile(typeof data === 'string' ? data : new Blob([data as BlobPart], { type: spec.mime }), { defaultName: `${name}.${ext}`, extensions: [ext], label: spec.title })
-  }
   switch (format) {
     case 'opml':
       return saveFile(toOpml(doc), { defaultName: `${name}.opml`, extensions: ['opml'], label: 'OPML 大纲' })

@@ -21,7 +21,7 @@ export function CloudPanel() {
       <StatusCard />
       {signedIn ? <Account /> : <SignIn />}
       <p className={hint}>
-        云同步会将思维导图保存在 Mindroot 服务器上，方便你在各台设备上使用。服务器可以读取导图内容。如果希望导图只保存在自己的电脑上，可以使用 Git 同步或仅保存在本机。
+        云同步会将思维导图保存在 Mindroot 服务器上，方便你在各台设备上使用。服务器可以读取导图内容。你也可以只在本机保存导图。
       </p>
     </div>
   )

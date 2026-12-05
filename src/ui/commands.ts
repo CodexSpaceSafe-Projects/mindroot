@@ -156,7 +156,6 @@ export function buildCommands(): Command[] {
     c('导图', 'dir-ltr', '方向：从左到右', () => setDirection('ltr')),
     c('导图', 'search', '在导图中查找', () => ui.setSearch(true), `${modKey} F`),
     c('导图', 'export', '导出…', () => ui.setExport(true), `${modKey} E`),
-    c('导图', 'history', '查看此导图的历史记录…', () => ui.setHistory(true)),
     c('导图', 'compare', '与另一个导图比较…', () => { if (!useLibrary.getState().loaded) void refreshLibrary(); ui.setComparePicker(true) }),
     c('导图', 'save-template', '将此导图另存为模板', () => {
       void saveAsTemplate().then(() => toast('已保存为模板，可在导图库中找到。', 'success')).catch((e) => toast(String(e instanceof Error ? e.message : e), 'error'))
@@ -165,7 +164,7 @@ export function buildCommands(): Command[] {
     c('导图', 'home', '全部导图', () => void goHome()),
     { ...c('帮助', 'help', '键盘快捷键', () => ui.setHelp(true), '?'), keywords: '帮助 ? ？ help shortcut keys hotkeys cheat sheet' },
     { ...c('帮助', 'tour', '查看快速入门', () => startTour(true)), keywords: '教程 指南 tutorial guide intro start' },
-    c('帮助', 'settings', '设置与插件…', () => ui.setSettings(true, 'general'), `${modKey} ,`),
+    c('帮助', 'settings', '设置…', () => ui.setSettings(true, 'general'), `${modKey} ,`),
   ]
   if (!isTauri) list.push({ ...c('帮助', 'download', '下载桌面应用', () => ui.setDownload(true)), keywords: '安装 install installer mac windows linux dmg exe app' })
   for (const l of LAYOUTS) list.push(c('布局', `layout-${l.id}`, `布局：${l.name}`, () => setLayout(l.id)))

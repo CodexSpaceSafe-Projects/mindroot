@@ -159,8 +159,8 @@ describe('AI plugin in the app', async () => {
   const reply = (content: string, status = 200) => vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status }))
   const setup = async (fetchMock: ReturnType<typeof reply>, key = 'sk-test-key') => {
     vi.stubGlobal('fetch', fetchMock)
-    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], ready: false })
-    await startPlugins([{ builtin: true, plugin: aiPlugin }])
+    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], ready: false })
+    await startPlugins([aiPlugin])
     const d = docFromOutline(parseOutline('# Root\n- Topic\n- Other'))
     store.openDoc(d)
     const topic = Object.values(d.nodes).find((n) => n.text === 'Topic')!.id
@@ -328,8 +328,8 @@ describe('AI activity for the header chip', async () => {
     const { aiPlugin } = await import('../src/plugins/builtin/ai')
     const store = await import('../src/state/doc')
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"no"}', { status: 500 })))
-    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], ready: false })
-    await startPlugins([{ builtin: true, plugin: aiPlugin }])
+    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], ready: false })
+    await startPlugins([aiPlugin])
     const d = docFromOutline(parseOutline('# Root\n- Topic'))
     store.openDoc(d)
     store.select([Object.values(d.nodes).find((n) => n.text === 'Topic')!.id])

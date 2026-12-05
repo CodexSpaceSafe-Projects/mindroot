@@ -10,7 +10,6 @@ export const cloudPlugin: Plugin = {
     name: '云同步',
     version: '1.0.0',
     description: '使用 Mindroot 账号在手机、平板和电脑间同步思维导图。离线编辑的更改会在重新联网后合并。',
-    permissions: ['secrets'],
   },
   async activate(ctx) {
     const c = new CloudController(ctx)

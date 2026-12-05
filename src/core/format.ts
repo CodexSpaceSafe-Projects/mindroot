@@ -6,8 +6,8 @@
  *   {"t":"node","id":"a1","parentId":null,"children":["b2"],"text":"Root"}
  *   {"t":"rel","id":"r1","from":"a1","to":"b2"}
  *
- * Why: Git merges by line. With one record per line, two people editing different nodes
- * never touch the same line. Records are sorted by id (not by tree position) and keys have a
+ * With one record per line, edits to different nodes appear on different lines.
+ * Records are sorted by id (not by tree position) and keys have a
  * fixed order, so an edit changes exactly the lines of the nodes that changed.
  * Derived data (thumbnail, search text) is not stored here, and images are references to
  * files in `assets/` (`{"asset":"<sha256>.png","w":..,"h":..}`) instead of inline data.

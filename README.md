@@ -5,14 +5,14 @@
 # Mindroot
 
 **一款轻快的思维导图应用，支持桌面端和浏览器，专为键盘操作设计。**<br />
-采用本地优先设计。导图以普通文件保存在磁盘上，也可以通过你自己的 Git 仓库同步。
+采用本地优先设计。桌面版将导图保存为普通文件，也可开启云同步，在不同设备上使用同一批导图。
 
 [![持续集成](https://github.com/CodexSpaceSafe-Projects/mindroot/actions/workflows/ci.yml/badge.svg)](https://github.com/CodexSpaceSafe-Projects/mindroot/actions/workflows/ci.yml)
 [![下载](https://img.shields.io/github/v/release/CodexSpaceSafe-Projects/mindroot?label=%E4%B8%8B%E8%BD%BD)](https://github.com/CodexSpaceSafe-Projects/mindroot/releases)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-14b8a6.svg)](LICENSE)
 [![欢迎提交拉取请求](https://img.shields.io/badge/PRs-welcome-14b8a6.svg)](CONTRIBUTING.md)
 
-[官网](https://mindroot.app) · [在浏览器中试用](https://mindroot.app/app/) · [下载](#download) · [功能](#features) · [从源码构建](#build-from-source) · [编写插件](docs/plugins.md) · [参与贡献](CONTRIBUTING.md)
+[官网](https://mindroot.app) · [在浏览器中试用](https://mindroot.app/app/) · [下载](#download) · [功能](#features) · [从源码构建](#build-from-source) · [参与贡献](CONTRIBUTING.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/map-dark.png" />
@@ -25,11 +25,10 @@
 
 ## 为什么选择 Mindroot
 
-- **数据由你掌控。** 无需注册，应用可完全离线运行。每张导图都是一个可读的 JSON Lines 文件。启用同步后才会上传导图。你可以使用自己的 Git 仓库，也可以选择需要账号的云同步服务，其服务器可读取导图。
+- **本地存储。** 无需注册即可离线编辑导图。桌面版将每张导图保存为可读的 JSON Lines 文件。启用云同步后才会向同步服务器上传导图。
 - **专为键盘设计。** 按 `Tab` 添加子节点，按 `Enter` 添加同级节点，用方向键移动。你可以只用键盘完成整张导图。
-- **用 Git 同步。** 将应用连接到私有 Git 仓库后，可以在两台电脑上编辑同一张导图。Mindroot 以节点为单位合并修改。
+- **可选的云同步。** 登录后可在不同设备上编辑导图，重新联网时应用以节点为单位合并修改。同步服务器可以读取导图。
 - **支持从右到左的导图。** 波斯语、阿拉伯语和希伯来语导图可镜像整个布局。应用内置 Vazirmatn 字体，并将它嵌入导出文件。
-- **支持插件扩展。** Git 同步、AI 助手和实时协作都是插件，开发者可以使用同一套公开 API。
 
 基于 Tauri 2（Rust）、React 19、TypeScript、Vite、Tailwind 4 和 Zustand 构建。Tauri 使用系统 WebView，安装包体积小，应用启动快。
 
@@ -50,7 +49,7 @@
 
 ### 网页版
 
-访问 **[mindroot.app/app](https://mindroot.app/app/)**，无需安装即可使用。导图保存在浏览器中，启用云同步后才会上传至服务器。网站通过不设置 Cookie 的 Cloudflare Web Analytics 统计访问量。Git 同步和快速记录需要桌面版。网页版的「下载」按钮提供当前系统的安装包和安装步骤。自行托管的方法见[网页版指南](docs/web.md)。供 AI 助手读取的纯文本介绍见 [mindroot.app/llms.txt](https://mindroot.app/llms.txt)。
+访问 **[mindroot.app/app](https://mindroot.app/app/)**，无需安装即可使用。导图保存在浏览器中，启用云同步后才会上传至服务器。网站通过不设置 Cookie 的 Cloudflare Web Analytics 统计访问量。全局快捷键快速记录需要桌面版。网页版的「下载」按钮提供当前系统的安装包和安装步骤。自行托管的方法见[网页版指南](docs/web.md)。供 AI 助手读取的纯文本介绍见 [mindroot.app/llms.txt](https://mindroot.app/llms.txt)。
 
 <a name="features"></a>
 
@@ -105,15 +104,13 @@
 
 <a name="sync-teamwork-and-ai"></a>
 
-### 同步、协作和 AI
+### 同步和 AI
 
 | 功能 | 说明 |
 |---|---|
-| **Git 同步** | 将导图保存在私有 Git 仓库中，在电脑之间同步，并以节点为单位合并修改。可以恢复导图的旧版本，也能只恢复其中一个节点。见 [Git 同步指南](docs/sync.md)。 |
-| **实时协作** | 通过自行运行的小型中继服务器，多人可实时编辑同一张导图。可以查看在线成员，撤销时只撤销自己的编辑。见[实时协作指南](docs/collab.md)。 |
+| **云同步** | 登录后可在不同设备间同步导图，支持离线编辑和重新联网后合并修改。同步服务器可以读取导图。见[云同步指南](docs/sync-cloud.md)。 |
 | **AI 助手** | 根据主题或粘贴的文本生成整张导图，也可以扩展节点、补充遗漏内容、总结或改写。使用自己的密钥接入兼容 OpenAI 或 Anthropic 的服务。见 [AI 助手指南](docs/ai.md)。 |
-| **插件** | 添加命令、顶栏状态标签、设置面板或事件监听器，也可从插件库安装插件。见[插件开发指南](docs/plugins.md)。 |
-| **比较** | 查看两张导图或两个版本之间的差异。 |
+| **比较** | 查看两张导图之间的差异。 |
 | **快速记录** | 按全局快捷键（默认为 `Alt+Shift+Space`），将想法存入「收件箱」导图。 |
 
 <a name="import-and-export"></a>
@@ -154,7 +151,7 @@ Windows 和 Linux 使用 `Ctrl` 代替 `⌘`。在应用中按 `?` 查看完整�
 
 ## 从源码构建
 
-需要 Node 20+、pnpm、Rust 1.80+、Git（用于同步）以及 [Tauri 系统依赖](https://tauri.app/start/prerequisites/)。
+需要 Node 20+、pnpm、Rust 1.80+ 及 [Tauri 系统依赖](https://tauri.app/start/prerequisites/)。
 
 ```bash
 pnpm install
@@ -168,9 +165,9 @@ pnpm tauri build      # 构建适用于当前平台的安装程序（.app/.dmg�
 
 ```bash
 pnpm typecheck
-pnpm test             # Vitest 单元测试和同步测试，同步测试使用真实的 Git 仓库
+pnpm test             # Vitest 单元测试和同步测试
 pnpm e2e              # Playwright 浏览器端到端测试
-cargo test --manifest-path src-tauri/Cargo.toml   # 测试存储、Git 执行器以及各命令的 IPC
+cargo test --manifest-path src-tauri/Cargo.toml   # 测试存储及各命令的 IPC
 ```
 
 `node scripts/readme-shots.mjs` 可重新生成本页截图。`scripts/deploy-web.sh` 可将网页版部署到服务器，详见[网页版指南](docs/web.md)。
@@ -189,17 +186,16 @@ src/core     纯 TypeScript，独立于 React，均有单元测试（还包含 f
   outline.ts   导入 Markdown 或 JSON、导出 Markdown、清理文档
 src/state    Zustand 状态，包括 doc（历史记录、选区、派生布局）、view、ui、library 和 search
 src/io       存储（Tauri 命令或 IndexedDB）、图像资源、导出器和文件对话框
-src/sync     Git 同步引擎与导图三方合并，使用真实 Git 仓库测试
-src/plugins  插件 API、宿主和加载器，builtin/ 提供 Git 同步、AI 和协作
+src/sync     云同步客户端、同步引擎与导图三方合并
+src/plugins  应用内置功能的注册与生命周期，builtin/ 提供云同步和 AI 助手
 src/ui       React 组件
-src-tauri    Rust 层，负责原子文件存储、Git 执行器、网络与密钥命令以及插件安装
-server/relay 用于实时协作的小型中继服务器（Node、Docker）
+src-tauri    Rust 层，负责原子文件存储、网络与密钥命令
 ```
 
 设计细节如下。
 
-- **每张导图一个文件，每行一条记录。** 导图路径为 `<app-data>/vault/maps/<id>.jsonl`（JSON Lines），先写临时文件再重命名，确保原子写入。首行包含 `meta` 块，导图库读取每个文件的首行即可列出导图。图片按内容寻址，存储于 `vault/assets/`。缩略图和搜索文本保存在本地缓存中。`sanitizeDoc` 在加载时修复悬空 ID、循环引用和无效枚举值。格式细节见 [Git 同步指南](docs/sync.md)。
-- **按节点合并。** 每行一条记录能让 Git 识别小范围修改。发生冲突时，应用按节点做三方合并。两人分别修改同一张导图的不同节点时，两处修改都能保留。
+- **每张导图一个文件，每行一条记录。** 导图路径为 `<app-data>/vault/maps/<id>.jsonl`（JSON Lines），先写临时文件再重命名，确保原子写入。首行包含 `meta` 块，导图库读取每个文件的首行即可列出导图。图片按内容寻址，存储于 `vault/assets/`。缩略图和搜索文本保存在本地缓存中。`sanitizeDoc` 在加载时修复悬空 ID、循环引用和无效枚举值。详见[资料库与导图文件格式](docs/sync.md)。
+- **按节点合并。** 云同步用上次同步的版本、本地版本和服务器版本做三方合并。在两台设备分别修改同一张导图的不同节点时，两处修改都能保留。
 - **撤销基于 Immer 快照数组。** 快照通过结构共享降低开销。短时间内对同一项的连续编辑（例如输入笔记）会归为一步。
 - **共用同一布局。** 节点尺寸由同一个函数测量。画布、缩略导航图、缩略图及导出功能都使用同一套布局，让导出结果与画布一致。
 - **网页版使用 IndexedDB 存储。** `pnpm dev` 可运行完整应用，方便开发界面。`pnpm build:web` 生成静态站点，首页（`site/`）位于 `/`，应用位于 `/app/`。
@@ -213,7 +209,6 @@ server/relay 用于实时协作的小型中继服务器（Node、Docker）
 
 - 移动应用。
 - 公开分享链接。目前可用单文件网页导出分享。
-- 可按房间撤销的协作令牌。目前更改中继密钥会撤销所有令牌。
 - 基础 PDF 字体无法正确排版的文字的矢量导出。目前波斯语和阿拉伯语使用图像 PDF。
 - macOS 和 Windows 安装包的代码签名。
 
@@ -221,7 +216,7 @@ server/relay 用于实时协作的小型中继服务器（Node、Docker）
 
 ## 参与贡献
 
-欢迎提交缺陷报告、建议、插件和拉取请求。请先阅读[贡献指南](CONTRIBUTING.md)。安全问题请参阅[安全政策](SECURITY.md)。
+欢迎提交缺陷报告、建议和拉取请求。请先阅读[贡献指南](CONTRIBUTING.md)。安全问题请参阅[安全政策](SECURITY.md)。
 
 如果 Mindroot 对你有帮助，欢迎在 GitHub 上加星标，方便更多人找到它。
 

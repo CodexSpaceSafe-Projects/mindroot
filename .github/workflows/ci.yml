@@ -51,14 +51,8 @@ jobs:
       - name: 类型检查
         run: pnpm typecheck
 
-      # The sync tests run real git against a local bare repository.
       - name: 前端测试
         run: pnpm test
-
-      # The sync tests record the git calls the engine makes. If the recorded file changed,
-      # the engine and the Rust allow-list may be out of step: commit the new file.
-      - name: 检查 Git 命令契约
-        run: git diff --exit-code -- src-tauri/tests/fixtures
 
       - name: Rust 测试
         run: cargo test --manifest-path src-tauri/Cargo.toml

@@ -3,8 +3,8 @@
  *
  * Pull: ask the server what changed since the saved cursor, and bring each changed map in. Push: save every
  * local map that differs from the text it had at the last sync (its *base*). A save names the revision it
- * started from; if the server is further, it answers 409 with its current text, and we merge (the same
- * three-way merge as Git sync, `mergeMapTexts`) and save again, up to 4 times.
+ * started from; if the server is further, it answers 409 with its current text. We merge the local and
+ * server changes with `mergeMapTexts` and save again, up to 4 times.
  *
  * Rules that never change:
  *  - no work is lost: if one side deleted a map and the other edited it, the edit wins;
@@ -14,7 +14,6 @@
  *  - the base of a map is stored only after the server accepted that version.
  */
 import { CloudApi, CloudError, type CloudErrorCode } from './cloudApi'
-import type { SyncResult } from './engine'
 import { mergeMapTexts } from './merge'
 
 /** The text and revision of each map at the last successful sync, and the change cursor. Never synced itself. */
@@ -55,8 +54,17 @@ export interface CloudFailure {
   error: string
 }
 
-export interface CloudSyncResult extends SyncResult {
+export interface CloudSyncResult {
+  ok: boolean
+  error?: string
   errorCode?: CloudErrorCode
+  pulled: boolean
+  pushed: boolean
+  merged: number
+  conflicts: number
+  rescued: number
+  /** IDs of maps whose files changed locally during this sync. */
+  changedMapIds: string[]
   /** Maps that could not sync. The run itself went on. */
   failed?: CloudFailure[]
 }
@@ -72,7 +80,7 @@ export function assetNamesOf(text: string): string[] {
 /** What stops the whole run. Anything else that fails belongs to one map. */
 const STOPS_THE_RUN = new Set<CloudErrorCode>(['unauthorized', 'network', 'rate_limited', 'server'])
 
-const blank = (): CloudSyncResult => ({ ok: true, committed: false, pulled: false, pushed: false, merged: 0, conflicts: 0, rescued: 0, copies: 0, changedMapIds: [] })
+const blank = (): CloudSyncResult => ({ ok: true, pulled: false, pushed: false, merged: 0, conflicts: 0, rescued: 0, changedMapIds: [] })
 
 function describe(e: CloudError): string {
   return e.code === 'unauthorized' ? '请重新登录以继续同步。' : e.message

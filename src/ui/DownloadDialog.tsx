@@ -48,7 +48,7 @@ function DownloadBody() {
 
       <div className="max-h-[74vh] overflow-y-auto p-5">
         <p className="mb-4 text-[13px] text-muted" style={{ textWrap: 'pretty' }}>
-          桌面版把导图以普通文件保存到磁盘，并提供 Git 同步、跨应用的快速记录以及兼容多种服务的 AI 助手。
+          桌面版把导图以普通文件保存到磁盘，并提供跨应用的快速记录、云同步以及兼容多种服务的 AI 助手。
         </p>
 
         {release === undefined && <p role="status" className="text-[12.5px] text-muted">正在查询安装包…</p>}

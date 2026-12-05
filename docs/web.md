@@ -9,13 +9,11 @@ Mindroot 可以在浏览器中运行。网页版与桌面版使用同一套应�
 | 功能 | 桌面版 | 网页版 |
 |---|---|---|
 | 导图存储 | 资料库文件夹内的文件 | 浏览器的 IndexedDB。每台设备上的各浏览器单独存储。 |
-| Git 同步和版本历史 | 支持 | 不支持，需要使用安装了 Git 的电脑。 |
 | 云同步（账号、多设备） | 支持，需将邮件里的登录链接粘贴到应用。 | 支持，也可使用通行密钥。 |
 | 快速记录快捷键 | 支持 | 不支持 |
-| 密钥（AI API 密钥） | 私有文件或系统钥匙串 | 仅保存在当前标签页。关闭后需重新输入。 |
+| AI API 密钥 | 应用数据目录中的 `secrets.json` | 仅保存在当前标签页。关闭后需重新输入。 |
 | 自动更新 | 通过签名更新程序 | 重新加载页面即可取得新版。 |
 | 导入、导出、布局、笔记、主题、演示 | 支持 | 支持 |
-| 实时协作 | 支持 | 支持，需自行运行中继服务器。 |
 | AI 助手 | 支持 | 需要允许浏览器跨域请求（CORS）的 AI 服务。 |
 
 磁盘空间不足时，浏览器可能清理网站数据。手动清除网站数据也会删除所有导图。应用会向浏览器申请持久化存储，但浏览器可以拒绝。可定期将重要导图导出为 JSON 备份。导图库会显示简短说明，用户可以关闭提示。
@@ -61,7 +59,7 @@ scripts/setup-web-docker.sh --host you@server             # 配置站点
 
 上面两种配置都已设置所需响应头。使用其他服务器或 CDN 时也应保留这些设置。
 
-- **Content-Security-Policy** 仅允许加载站点自身的脚本，`blob:` 用于已安装插件。`connect-src` 允许 `https:` 和 `wss:`，以便用户选择 AI 服务和协作中继。
+- **Content-Security-Policy** 默认只允许加载站点自身的脚本。`connect-src` 允许通过 HTTPS 查询发行版和连接用户配置的服务。
 - **Cache-Control** 将带内容哈希的 `/assets/*` 设为 `immutable`，其他文件设为 `no-cache`，使下次访问可以取得新版。
 - 另需设置 **Strict-Transport-Security**、`X-Content-Type-Options: nosniff` 和 `Referrer-Policy`。在内容安全策略中设置 `frame-ancestors 'none'`，防止其他站点将应用嵌入框架。
 
@@ -85,7 +83,7 @@ node scripts/check-pwa.mjs              # 在另一个终端运行，也可加�
 
 ## 尚未实现的功能
 
-- 基于 Tauri Mobile 的原生 iOS 和 Android 应用。桌面端 Rust 代码需要先限制 `global-shortcut`、`updater`、`process` 和 `keyring` 只在桌面端使用。移动端所需的同步功能已实现，见[云同步指南](sync-cloud.md)。
+- 基于 Tauri Mobile 的原生 iOS 和 Android 应用。桌面端 Rust 代码需要先限制 `global-shortcut`、`updater` 和 `process` 只在桌面端使用。移动端所需的同步功能已实现，见[云同步指南](sync-cloud.md)。
 
 ## 网页版云同步
 

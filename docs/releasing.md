@@ -4,7 +4,7 @@
 
 | 工作流 | 触发条件 | 工作内容 |
 |---|---|---|
-| `ci.yml` | 每次推送到 `main`，以及每个拉取请求 | 类型检查、使用真实 Git 的前端测试、Git 命令契约检查、Rust 测试和网页版构建 |
+| `ci.yml` | 每次推送到 `main`，以及每个拉取请求 | 类型检查、前端和 Rust 测试、网页版构建、浏览器端到端测试 |
 | `release.yml` | 向 `main` 推送新的应用版本，推送 `v0.4.0` 等版本标签，或选择已有标签手动运行 | 仅构建 macOS 安装包（Apple 芯片和 Intel 芯片），并将两个 DMG 附到 GitHub 发行版草稿 |
 
 ## 工作流安全
@@ -63,7 +63,6 @@ macOS 签名需要付费 Apple Developer 账户。详见 [Tauri 签名指南](ht
 
 ## 排查 CI 故障
 
-- **「检查 Git 命令契约」失败。** 同步引擎调用了之前未使用的 Git 命令。运行 `pnpm test`，检查 `src-tauri/tests/fixtures/git-calls.json` 的变更是否符合预期，确认 Rust 允许列表 `src-tauri/src/git.rs` 接受新调用后提交文件。
 - **锁文件错误。** 在本地运行 `pnpm install` 并提交 `pnpm-lock.yaml`。
 - **依赖安装失败或超时。** 如果失败的是「安装 Tauri 的 Linux 依赖」或「安装测试浏览器」等步骤，可能是运行器的系统软件包镜像未响应。步骤有重试机制，各任务均有超时限制。可运行 `gh run rerun <id> --failed` 重新执行失败的任务。
 

@@ -130,13 +130,6 @@ export class CloudController {
     if (this.active() && settings.intervalMin > 0) this.timer = setInterval(() => void this.sync('timer'), settings.intervalMin * 60_000)
   }
 
-  /** Turn cloud sync off and leave the account signed in (Git sync was turned on, or the user chose so). */
-  async disable() {
-    await this.saveSettings({ enabled: false })
-    this.clearTimers()
-    useCloud.setState({ phase: 'off', error: null })
-  }
-
   // ---- the server ----
 
   /** The API for this platform: the Rust command in the desktop app, `fetch` in a browser (a cookie on the app's own server, a token on another). */
@@ -268,7 +261,6 @@ export class CloudController {
   /** The server accepted who this is (a link, a passkey): keep the session, turn sync on, and run the first sync. */
   private async completeSignIn(res: { token: string | null; user: { id: string; email: string } }) {
     if (res.token) await this.ctx.secrets?.set(tokenKey(useCloud.getState().settings.serverUrl), res.token)
-    await disableGitSync() // a vault uses one sync provider
     // The merge bases and the cursor belong to one account. Another account would find the wrong revisions, and the cursor
     // of the old one would skip changes of the new one (maps that never download). The same account again keeps them.
     if (useCloud.getState().settings.accountId !== res.user.id) await (this.opts.clearBase ?? clearSyncBase)()
@@ -388,7 +380,7 @@ export class CloudController {
       const deps: CloudDeps = { api: await this.api(), local: storeLocal(), base: idbBaseStore(), pauseSaves: () => this.ctx.docs.pauseSaves() }
       res = await (this.opts.runSync ?? cloudSyncOnce)(deps)
     } catch (e) {
-      res = { ok: false, error: e instanceof Error ? e.message : String(e), committed: false, pulled: false, pushed: false, merged: 0, conflicts: 0, rescued: 0, copies: 0, changedMapIds: [] }
+      res = { ok: false, error: e instanceof Error ? e.message : String(e), pulled: false, pushed: false, merged: 0, conflicts: 0, rescued: 0, changedMapIds: [] }
     }
     if (res.errorCode === 'unauthorized') {
       this.signedOut(res.error ?? '请重新登录以继续同步。')
@@ -436,16 +428,3 @@ export class CloudController {
 let current: CloudController | null = null
 export const getCloudController = () => current
 export const setCloudController = (c: CloudController | null) => (current = c)
-
-/** Git sync was turned on: a vault uses one provider, so cloud sync goes off (the account stays signed in). */
-export async function disableCloudSync() {
-  if (useCloud.getState().settings.enabled) await current?.disable()
-}
-
-/** Cloud sync is being turned on: Git sync goes off. */
-async function disableGitSync() {
-  const { useSync } = await import('../sync/state')
-  if (!useSync.getState().settings.enabled) return
-  const { getController } = await import('../sync/controller')
-  await getController()?.disconnect()
-}

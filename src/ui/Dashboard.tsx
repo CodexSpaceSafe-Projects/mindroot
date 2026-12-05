@@ -8,7 +8,7 @@ import { isMac, isTauri, modKey } from '../io/env'
 import { promptInstall, useInstallMode } from '../io/pwa'
 import { visitorOs } from '../io/release'
 import { pickFile } from '../io/files'
-import { importAccept } from '../io/importers'
+import { IMPORT_ACCEPT } from '../io/importers'
 import { useRegistry } from '../plugins/host'
 import {
   createMap, deleteForever, duplicateMap, emptyTrash, importFile, libraryActions, refreshLibrary, renameMap, restoreMap, setTags, toggleStar,
@@ -132,14 +132,14 @@ export function Dashboard() {
         </div>
         <div className="no-drag flex shrink-0 items-center gap-1.5">
           <StatusSlot />
-          <button className="btn icon" aria-label="设置" title={`设置和插件（${modKey}+,）`} onClick={() => ui.setSettings(true, 'general')}><Settings size={16} /></button>
+          <button className="btn icon" aria-label="设置" title={`设置（${modKey}+,）`} onClick={() => ui.setSettings(true, 'general')}><Settings size={16} /></button>
           <button className="btn icon" aria-label={`主题：${themeLabel}`} title={`外观：${themeLabel}`} onClick={cycleTheme}><ThemeIcon size={16} /></button>
           {!isTauri && visitorOs !== 'mobile' && (
             <button className="btn bordered ml-1" aria-label="下载桌面版" title="下载桌面版" onClick={() => ui.setDownload(true)}>
               <Download size={15} /> <span className="hidden lg:inline">下载</span>
             </button>
           )}
-          <button className="btn bordered ml-1" aria-label="导入" onClick={async () => void importFiles(await pickFile(importAccept(useRegistry.getState().importers), true))}>
+          <button className="btn bordered ml-1" aria-label="导入" onClick={async () => void importFiles(await pickFile(IMPORT_ACCEPT, true))}>
             <Upload size={15} /> <span className="hidden sm:inline">导入</span>
           </button>
           <button className="btn primary" aria-label="新建导图" disabled={busy} onClick={() => void open('blank')}>
@@ -422,7 +422,7 @@ function WebNotice() {
     <div role="note" className="flex shrink-0 items-center gap-3 border-b border-line bg-hover px-4 py-2 text-[12.5px] text-muted">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
         <p className="min-w-0 flex-1">
-          导图仅保存在当前浏览器中。你可以导出导图进行备份。Git 同步和快速记录功能请使用
+          未开启云同步时，导图保存在当前浏览器中。你可以导出导图进行备份。快速记录功能请使用
           <button className="font-medium text-accent hover:underline" onClick={() => ui.setDownload(true)}>桌面版</button>。
         </p>
         <InstallHint />

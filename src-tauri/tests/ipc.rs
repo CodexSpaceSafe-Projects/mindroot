@@ -5,7 +5,7 @@
 use serde_json::{json, Value};
 use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, INVOKE_KEY};
 use tauri::webview::InvokeRequest;
-use tauri::{ipc::{CallbackFn, InvokeBody, InvokeResponseBody}, WebviewWindowBuilder};
+use tauri::{ipc::{CallbackFn, InvokeBody, InvokeResponseBody}, Manager, WebviewWindowBuilder};
 
 type App = tauri::App<tauri::test::MockRuntime>;
 
@@ -94,43 +94,22 @@ fn every_command_works_the_way_the_frontend_calls_it() {
     assert!(tl[0]["text"].as_str().unwrap().contains("Hello"));
     assert!(call(&w, "template_save", InvokeBody::Json(json!({ "id": "../x", "text": MAP })), &[]).is_err());
     assert!(call(&w, "template_save", InvokeBody::Json(json!({ "id": "t2", "text": "not a map" })), &[]).is_err());
-    let vault = json_call(&w, "vault_path", json!({})).as_str().unwrap().to_string();
-    std::fs::write(format!("{vault}/templates/broken.jsonl"), "garbage").unwrap();
+    let vault = app.path().app_data_dir().unwrap().join("vault");
+    std::fs::write(vault.join("templates/broken.jsonl"), "garbage").unwrap();
     assert_eq!(json_call(&w, "template_list", json!({})).as_array().unwrap().len(), 1); // a damaged file is skipped
     json_call(&w, "template_delete", json!({ "id": "t1" }));
     assert_eq!(json_call(&w, "template_list", json!({})), json!([]));
 
-    // plugin settings   (src/plugins/host.ts)
-    assert!(json_call(&w, "plugin_settings_get", json!({ "id": "mindroot.sync" })).is_null());
-    json_call(&w, "plugin_settings_set", json!({ "id": "mindroot.sync", "json": r#"{"enabled":true}"# }));
-    assert_eq!(json_call(&w, "plugin_settings_get", json!({ "id": "mindroot.sync" })).as_str().unwrap(), r#"{"enabled":true}"#);
+    // Built-in feature settings still use their existing IPC and on-disk format.
+    assert!(json_call(&w, "plugin_settings_get", json!({ "id": "mindroot.ai" })).is_null());
+    json_call(&w, "plugin_settings_set", json!({ "id": "mindroot.ai", "json": r#"{"model":"local-model"}"# }));
+    assert_eq!(json_call(&w, "plugin_settings_get", json!({ "id": "mindroot.ai" })).as_str().unwrap(), r#"{"model":"local-model"}"#);
     assert!(call(&w, "plugin_settings_get", InvokeBody::Json(json!({ "id": "../x" })), &[]).is_err());
 
-    // installed plugins
-    let plugin_dir = json_call(&w, "plugins_path", json!({})).as_str().unwrap().to_string();
-    std::fs::create_dir_all(format!("{plugin_dir}/demo")).unwrap();
-    std::fs::write(format!("{plugin_dir}/demo/manifest.json"), r#"{"id":"acme.demo","name":"Demo","version":"1.0.0"}"#).unwrap();
-    std::fs::write(format!("{plugin_dir}/demo/index.js"), "export default { activate() {} }").unwrap();
-    let plugins = json_call(&w, "plugins_list", json!({}));
-    assert_eq!(plugins[0]["dir"], "demo");
-    assert_eq!(plugins[0]["manifest"]["id"], "acme.demo");
-    assert!(json_call(&w, "plugin_read", json!({ "dir": "demo", "file": "index.js" })).as_str().unwrap().contains("activate"));
-    assert!(call(&w, "plugin_read", InvokeBody::Json(json!({ "dir": "..", "file": "x" })), &[]).is_err());
-
-    // git   (src/plugins/builtin/sync/controller.ts)
-    assert_eq!(json_call(&w, "git_available", json!({})), json!(true));
-    assert!(json_call(&w, "vault_path", json!({})).as_str().unwrap().ends_with("vault"));
-    assert!(!json_call(&w, "device_name", json!({})).as_str().unwrap().is_empty());
-    json_call(&w, "git_ensure_repo", json!({ "branch": "main" }));
-    let st = json_call(&w, "git_run", json!({ "args": ["status", "--porcelain"] }));
-    assert_eq!(st["code"], 0);
-    assert!(st["stdout"].as_str().unwrap().contains("maps/"), "the saved map is untracked in the vault: {st}");
-    let add = json_call(&w, "git_run", json!({ "args": ["add", "-A"] }));
-    assert_eq!(add["code"], 0);
-    let commit = json_call(&w, "git_run", json!({ "args": ["commit", "-m", "test"] }));
-    assert_eq!(commit["code"], 0, "commit needs an identity, which git_ensure_repo must provide: {commit}");
-    assert!(call(&w, "git_run", InvokeBody::Json(json!({ "args": ["config", "core.sshCommand", "x"] })), &[]).is_err());
-    assert!(call(&w, "git_ensure_repo", InvokeBody::Json(json!({ "branch": "--evil" })), &[]).is_err());
+    for command in ["git_available", "git_run", "git_ensure_repo", "vault_path", "device_name", "plugins_list", "plugins_path", "plugin_read", "plugin_install", "plugin_uninstall"] {
+        let error = call(&w, command, InvokeBody::Json(json!({})), &[]).unwrap_err();
+        assert!(error.as_str().unwrap_or_default().contains("not found"), "{command}: {error}");
+    }
 
     // delete removes the map and its cache
     json_call(&w, "delete_map", json!({ "id": "m1" }));

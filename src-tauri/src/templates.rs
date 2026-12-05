@@ -1,5 +1,4 @@
-//! User templates: maps saved as starting points. They live in `<vault>/templates/<id>.jsonl`
-//! (same file format as maps), so Git sync carries them to your other computers.
+//! User templates are saved locally as `<vault>/templates/<id>.jsonl` using the map format.
 
 use std::fs;
 

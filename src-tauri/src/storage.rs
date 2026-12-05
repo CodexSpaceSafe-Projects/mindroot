@@ -2,12 +2,12 @@
 //!
 //! ```text
 //! <app-data>/
-//!   vault/            <- the folder that is synced with Git
-//!     maps/<id>.jsonl   one record per line (see docs/format.md)
+//!   vault/
+//!     maps/<id>.jsonl   one record per line
 //!     assets/<sha256>.<ext>
-//!   cache/<id>.json   derived data (thumbnail, search text); never synced
-//!   plugin-settings/<plugin-id>.json
-//!   plugins/<name>/   user-installed plugins
+//!     templates/<id>.jsonl
+//!   cache/<id>.json    derived data (thumbnail, search text); never synced
+//!   plugin-settings/<built-in-id>.json
 //! ```
 //! Maps written by older versions (`maps/<id>.json`, one JSON document) are still read and
 //! are replaced by a `.jsonl` file on the next save. Writes are atomic (temp file + rename).
@@ -46,10 +46,6 @@ impl Paths {
     pub fn settings(&self) -> PathBuf {
         self.root.join("plugin-settings")
     }
-    pub fn plugins(&self) -> PathBuf {
-        self.root.join("plugins")
-    }
-
     /// Create the folders and move a pre-vault `maps/` folder into place (once).
     pub fn ensure(&self) -> CmdResult<()> {
         if let Some(parent) = self.root.parent() {
@@ -60,7 +56,7 @@ impl Paths {
             fs::create_dir_all(self.vault()).map_err(|e| e.to_string())?;
             fs::rename(&old, self.maps()).map_err(|e| e.to_string())?;
         }
-        for d in [self.maps(), self.templates(), self.assets(), self.cache(), self.settings(), self.plugins()] {
+        for d in [self.maps(), self.templates(), self.assets(), self.cache(), self.settings()] {
             fs::create_dir_all(d).map_err(|e| e.to_string())?;
         }
         Ok(())
@@ -83,9 +79,10 @@ pub fn adopt_legacy(root: &Path, legacy: &Path) -> CmdResult<()> {
     }
     let err = |e: std::io::Error| format!("无法从 {} 复制旧版应用的数据：{e}", legacy.display());
     fs::create_dir_all(root).map_err(err)?;
-    for name in ["plugins", "cache", "maps"] {
-        if legacy.join(name).is_dir() {
-            copy_dir(&legacy.join(name), &root.join(name)).map_err(err)?;
+    for name in ["cache", "maps"] {
+        let source = legacy.join(name);
+        if source.symlink_metadata().is_ok_and(|meta| meta.is_dir()) {
+            copy_dir(&source, &root.join(name)).map_err(err)?;
         }
     }
     let settings = legacy.join("plugin-settings");
@@ -105,10 +102,18 @@ pub fn adopt_legacy(root: &Path, legacy: &Path) -> CmdResult<()> {
             fs::write(root.join("plugin-settings").join(name), text).map_err(err)?;
         }
     }
-    if legacy.join("vault").is_dir() {
+    let legacy_vault = legacy.join("vault");
+    if legacy_vault.symlink_metadata().is_ok_and(|meta| meta.is_dir()) {
         let tmp = root.join("vault.adopting");
         let _ = fs::remove_dir_all(&tmp);
-        copy_dir(&legacy.join("vault"), &tmp).map_err(err)?;
+        fs::create_dir_all(&tmp).map_err(err)?;
+        // Carry over the actual vault data. History and retired integrations stay in the backup.
+        for name in ["maps", "assets", "templates"] {
+            let source = legacy_vault.join(name);
+            if source.symlink_metadata().is_ok_and(|meta| meta.is_dir()) {
+                copy_dir(&source, &tmp.join(name)).map_err(err)?;
+            }
+        }
         fs::rename(&tmp, root.join("vault")).map_err(err)?;
     }
     Ok(())
@@ -361,29 +366,6 @@ pub fn plugin_settings_set<R: Runtime>(app: AppHandle<R>, id: String, json: Stri
     atomic_write(&paths(&app)?.settings().join(format!("{id}.json")), json.as_bytes())
 }
 
-#[tauri::command]
-pub fn vault_path<R: Runtime>(app: AppHandle<R>) -> CmdResult<String> {
-    Ok(paths(&app)?.vault().to_string_lossy().into_owned())
-}
-
-#[tauri::command]
-pub fn device_name() -> String {
-    for var in ["HOSTNAME", "COMPUTERNAME"] {
-        if let Ok(v) = std::env::var(var) {
-            if !v.trim().is_empty() {
-                return v.trim().to_string();
-            }
-        }
-    }
-    std::process::Command::new("hostname")
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "此设备".into())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -403,7 +385,7 @@ mod tests {
         for bad in ["../etc/passwd", "", "a/b", "a.b"] {
             assert!(validate_id(bad).is_err(), "{bad}");
         }
-        assert!(validate_plugin_id("mindroot.sync").is_ok());
+        assert!(validate_plugin_id("mindroot.ai").is_ok());
         for bad in [".hidden", "a..b", "a/b", ""] {
             assert!(validate_plugin_id(bad).is_err(), "{bad}");
         }
@@ -496,23 +478,32 @@ mod tests {
         let _ = fs::remove_dir_all(&base);
         let (legacy, root) = (base.join(LEGACY_APP_DIR), base.join("app.mindroot.desktop"));
         fs::create_dir_all(legacy.join("vault/maps")).unwrap();
+        fs::create_dir_all(legacy.join("vault/assets")).unwrap();
+        fs::create_dir_all(legacy.join("vault/templates")).unwrap();
         fs::create_dir_all(legacy.join("vault/.git")).unwrap();
+        fs::create_dir_all(legacy.join("plugins/demo")).unwrap();
         fs::create_dir_all(legacy.join("plugin-settings")).unwrap();
         fs::write(legacy.join("vault/maps/abc.jsonl"), MAP).unwrap();
+        fs::write(legacy.join("vault/assets/photo.png"), b"asset").unwrap();
+        fs::write(legacy.join("vault/templates/start.jsonl"), MAP).unwrap();
         fs::write(legacy.join("vault/.git/HEAD"), "ref: refs/heads/main").unwrap();
-        fs::write(legacy.join("plugin-settings/branchmint.sync.json"), r#"{"enabled":true}"#).unwrap();
-        fs::write(legacy.join("plugin-settings/branchmint.core.json"), r#"{"disabled":["branchmint.ai"],"enabledExternal":["acme.words"]}"#).unwrap();
-        fs::write(legacy.join("plugin-settings/acme.words.json"), r#"{"n":1}"#).unwrap();
+        fs::write(legacy.join("plugins/demo/index.js"), "export default {}").unwrap();
+        fs::write(legacy.join("plugin-settings/branchmint.ai.json"), r#"{"model":"local-model"}"#).unwrap();
+        fs::write(legacy.join("plugin-settings/branchmint.core.json"), r#"{"disabled":["branchmint.ai"]}"#).unwrap();
 
         let p = Paths { root: root.clone() };
         p.ensure().unwrap();
         assert_eq!(read_metas(&p).unwrap().len(), 1);
-        assert_eq!(fs::read_to_string(p.vault().join(".git/HEAD")).unwrap(), "ref: refs/heads/main");
-        assert_eq!(fs::read_to_string(p.settings().join("mindroot.sync.json")).unwrap(), r#"{"enabled":true}"#);
-        assert_eq!(fs::read_to_string(p.settings().join("mindroot.core.json")).unwrap(), r#"{"disabled":["mindroot.ai"],"enabledExternal":["acme.words"]}"#);
-        assert!(p.settings().join("acme.words.json").exists());
-        assert!(!p.settings().join("branchmint.sync.json").exists());
+        assert_eq!(fs::read(p.assets().join("photo.png")).unwrap(), b"asset");
+        assert_eq!(fs::read_to_string(p.templates().join("start.jsonl")).unwrap(), MAP);
+        assert!(!p.vault().join(".git").exists());
+        assert!(!root.join("plugins").exists());
+        assert_eq!(fs::read_to_string(p.settings().join("mindroot.ai.json")).unwrap(), r#"{"model":"local-model"}"#);
+        assert_eq!(fs::read_to_string(p.settings().join("mindroot.core.json")).unwrap(), r#"{"disabled":["mindroot.ai"]}"#);
+        assert!(!p.settings().join("branchmint.ai.json").exists());
         assert!(legacy.join("vault/maps/abc.jsonl").exists(), "the old folder stays as a backup");
+        assert!(legacy.join("vault/.git/HEAD").is_file());
+        assert!(legacy.join("plugins/demo/index.js").is_file());
 
         // A later start must not copy again: a map deleted in the new app stays deleted.
         fs::remove_file(p.maps().join("abc.jsonl")).unwrap();

@@ -114,7 +114,6 @@ export const aiPlugin: Plugin = {
     name: 'AI 助手',
     version: '1.1.0',
     description: '根据主题或粘贴的文本新建思维导图，也可以扩展节点、总结分支、查找缺漏或改写文本。支持自选兼容 OpenAI 或 Anthropic 的模型，仅发送你提供的文本或选中的分支。',
-    permissions: ['net', 'secrets'],
   },
   activate(ctx) {
     const cmd = (id: Task, title: string) => ctx.commands.register({ id, title, group: 'AI', run: () => run(ctx, id) })

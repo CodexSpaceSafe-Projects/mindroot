@@ -27,9 +27,9 @@ describe('AI: "New map" in the app', async () => {
   const reply = (content: string, status = 200) => vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status }))
   const setup = async (fetchMock: unknown, key = 'sk-test-key') => {
     vi.stubGlobal('fetch', fetchMock)
-    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], ready: false })
+    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], newMap: [], ready: false })
     useUi.setState({ prompt: null, route: { name: 'home' } as never })
-    await startPlugins([{ builtin: true, plugin: aiPlugin }])
+    await startPlugins([aiPlugin])
     localStorage.setItem('mr.plugin.mindroot.ai', JSON.stringify({ kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'm', timeoutMs: 5000 }))
     if (key) sessionStorage.setItem('mr.secret.mindroot.ai.apikey', key)
   }

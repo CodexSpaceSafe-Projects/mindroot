@@ -44,24 +44,8 @@ fn serve(status: &str, body: Vec<u8>) -> (u16, std::thread::JoinHandle<String>) 
     (port, h)
 }
 
-fn zip_bytes() -> Vec<u8> {
-    use zip::write::SimpleFileOptions;
-    let mut w = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    w.start_file("manifest.json", SimpleFileOptions::default()).unwrap();
-    w.write_all(br#"{"id":"acme.gallery-test","name":"Gallery test","version":"1.0.0"}"#).unwrap();
-    w.start_file("index.js", SimpleFileOptions::default()).unwrap();
-    w.write_all(b"export default { activate() {} }").unwrap();
-    w.finish().unwrap().into_inner()
-}
-
-fn sha_hex(b: &[u8]) -> String {
-    use sha2::{Digest, Sha256};
-    Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
-}
-
 #[test]
 fn net_and_secrets_work_the_way_the_frontend_calls_them() {
-    mindroot_lib::use_memory_secrets();
     let home = std::env::temp_dir().join(format!("mindroot-net-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
     std::fs::create_dir_all(&home).unwrap();
@@ -115,34 +99,6 @@ fn net_and_secrets_work_the_way_the_frontend_calls_them() {
     assert!(e.as_str().unwrap().contains("超时"), "{e}");
     let _ = hold.join();
 
-    // gallery: download, check the hash, install; refuse everything else
-    let z = zip_bytes();
-    let (port, h) = serve("200 OK", z.clone());
-    let id = call(&w, "plugin_install", json!({ "url": format!("http://127.0.0.1:{port}/p.zip"), "sha256": sha_hex(&z), "id": "acme.gallery-test", "permissions": [] })).unwrap();
-    assert_eq!(id, "acme.gallery-test");
-    h.join().unwrap();
-    let listed = call(&w, "plugins_list", json!({})).unwrap();
-    assert!(listed.as_array().unwrap().iter().any(|p| p["manifest"]["id"] == "acme.gallery-test"), "{listed}");
-    // wrong hash: nothing changes, and the message says why
-    let (port, h) = serve("200 OK", z.clone());
-    let e = call(&w, "plugin_install", json!({ "url": format!("http://127.0.0.1:{port}/p.zip"), "sha256": "0".repeat(64), "id": "acme.gallery-test", "permissions": [] })).unwrap_err();
-    assert!(e.as_str().unwrap().contains("SHA-256"), "{e}");
-    h.join().unwrap();
-    // not found, and plain http to another host
-    let (port, h) = serve("404 Not Found", b"nope".to_vec());
-    assert!(call(&w, "plugin_install", json!({ "url": format!("http://127.0.0.1:{port}/p.zip"), "sha256": sha_hex(&z), "id": "acme.gallery-test", "permissions": [] })).is_err());
-    h.join().unwrap();
-    assert!(call(&w, "plugin_install", json!({ "url": "http://example.com/p.zip", "sha256": sha_hex(&z), "id": "acme.gallery-test", "permissions": [] })).is_err());
-    // the entry names a different plugin than the zip contains
-    let (port, h) = serve("200 OK", z.clone());
-    let e = call(&w, "plugin_install", json!({ "url": format!("http://127.0.0.1:{port}/p.zip"), "sha256": sha_hex(&z), "id": "acme.someone-else", "permissions": [] })).unwrap_err();
-    assert!(e.as_str().unwrap().contains("插件库条目"), "{e}");
-    h.join().unwrap();
-    // uninstall
-    call(&w, "plugin_uninstall", json!({ "id": "acme.gallery-test" })).unwrap();
-    assert!(!call(&w, "plugins_list", json!({})).unwrap().as_array().unwrap().iter().any(|p| p["manifest"]["id"] == "acme.gallery-test"));
-    assert!(call(&w, "plugin_uninstall", json!({ "id": "../x" })).is_err());
-
     // secrets: per plugin, set / get / remove
     assert!(call(&w, "secret_get", json!({ "pluginId": "mindroot.ai", "key": "k" })).unwrap().is_null());
     call(&w, "secret_set", json!({ "pluginId": "mindroot.ai", "key": "k", "value": "S3CRET" })).unwrap();
@@ -151,14 +107,13 @@ fn net_and_secrets_work_the_way_the_frontend_calls_them() {
     call(&w, "secret_remove", json!({ "pluginId": "mindroot.ai", "key": "k" })).unwrap();
     assert!(call(&w, "secret_get", json!({ "pluginId": "mindroot.ai", "key": "k" })).unwrap().is_null());
 
-    // the place for secrets: file or keychain; a change moves the secrets and keeps them readable
+    // the local file is the only store, including when an older frontend asks to change it
     call(&w, "secret_set", json!({ "pluginId": "mindroot.ai", "key": "k", "value": "S3CRET" })).unwrap();
-    for mode in ["keychain", "file", "keychain", "file"] {
-        call(&w, "secret_store_set", json!({ "mode": mode })).unwrap();
-        assert_eq!(call(&w, "secret_store_get", json!({})).unwrap(), mode);
-        assert_eq!(call(&w, "secret_get", json!({ "pluginId": "mindroot.ai", "key": "k" })).unwrap(), "S3CRET");
-    }
+    call(&w, "secret_store_set", json!({ "mode": "file" })).unwrap();
+    assert_eq!(call(&w, "secret_store_get", json!({})).unwrap(), "file");
+    assert!(call(&w, "secret_store_set", json!({ "mode": "keychain" })).is_err());
     assert!(call(&w, "secret_store_set", json!({ "mode": "cloud" })).is_err());
+    assert_eq!(call(&w, "secret_get", json!({ "pluginId": "mindroot.ai", "key": "k" })).unwrap(), "S3CRET");
     // bad plugin ids and empty keys are refused
     assert!(call(&w, "secret_set", json!({ "pluginId": "", "key": "k", "value": "v" })).is_err());
     assert!(call(&w, "secret_set", json!({ "pluginId": "../x", "key": "k", "value": "v" })).is_err());
