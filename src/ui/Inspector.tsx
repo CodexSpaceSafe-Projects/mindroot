@@ -7,6 +7,7 @@ import { normalizeTag, setNodeTags } from '../core/tags'
 import type { MindNode, Relation, ShapeKind } from '../core/types'
 import { openExternal, pickFile, readImage } from '../io/files'
 import { commit, floatSelection, groupSelection, primary, setConnectFrom, summarizeSelection, useDoc } from '../state/doc'
+import { saveMapDefaults } from '../state/mapDefaults'
 import { toast, useUi } from '../state/ui'
 import { BGS, EDGES, LAYOUTS, setBg, setDirection, setEdge, setFont, setLayout, setMapTheme } from './commands'
 import { FONT_CHOICES, PLACEHOLDER } from '../core/measure'
@@ -397,6 +398,12 @@ function MapPanel() {
   const dark = useUi((s) => s.dark)
   return (
     <>
+      <div className="border-b border-line px-4 py-3.5">
+        <button type="button" className="btn bordered w-full" onClick={() => {
+          if (saveMapDefaults(doc)) toast('已保存新导图默认配置。', 'success')
+          else toast('无法保存新导图默认配置。', 'error')
+        }}>设为新导图默认配置</button>
+      </div>
       <Section title="布局">
         <div className="grid grid-cols-3 gap-1.5">
           {LAYOUTS.map((l) => (

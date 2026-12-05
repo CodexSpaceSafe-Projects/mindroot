@@ -7,6 +7,7 @@ import type { MapDoc, MapMeta } from '../core/types'
 import { docFromFile } from '../io/importers'
 import { prepareForSave, store } from '../io/storage'
 import { refreshDigests } from './digest'
+import { applyMapDefaults } from './mapDefaults'
 import { toast } from './ui'
 
 export type Filter = 'all' | 'starred' | 'trash'
@@ -79,7 +80,7 @@ async function persistNew(doc: MapDoc): Promise<MapDoc> {
 export async function createMap(templateId = 'blank'): Promise<string> {
   const t = TEMPLATES.find((x) => x.id === templateId) ?? TEMPLATES[0]
   const doc = t.id === 'blank' ? createDoc() : docFromTemplate(t)
-  if (t.id === 'blank') doc.themeId = t.themeId
+  applyMapDefaults(doc)
   await persistNew(doc)
   void refreshLibrary()
   return doc.meta.id
@@ -106,6 +107,7 @@ export async function createFromOutline(outline: { text: string; notes?: string;
   const root = clean(outline, 0)
   if (!root || !root.text) throw new Error('新导图的中心主题需要填写文字')
   const { doc } = buildOutlineDoc([root])
+  applyMapDefaults(doc)
   await persistNew(doc)
   void refreshLibrary()
   return doc.meta.id

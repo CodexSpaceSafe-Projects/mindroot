@@ -19,6 +19,7 @@ vi.mock('../src/io/storage', async (orig) => {
 
 const { appendToInbox, getInboxName, setInboxName } = await import('../src/state/capture')
 const { closeDoc, commit, openDoc, undo, useDoc } = await import('../src/state/doc')
+const { saveMapDefaults } = await import('../src/state/mapDefaults')
 const T = await import('../src/core/tree')
 
 const texts = (d: MapDoc) => d.nodes[d.root].children.map((c) => d.nodes[c].text)
@@ -31,17 +32,23 @@ beforeEach(() => {
 })
 
 describe('quick capture', () => {
-  it('creates the Inbox map on first use', async () => {
+  it('creates the Inbox map with default styling on first use', async () => {
+    const style = { layout: 'down', edge: 'straight', themeId: 'forest', bg: 'grid', font: 'mono', dir: 'rtl' } as const
+    expect(saveMapDefaults({ ...T.createDoc(), ...style })).toBe(true)
     await appendToInbox('Call the bank')
-    expect(inbox()).toBeDefined()
+    expect(inbox()).toMatchObject(style)
     expect(texts(inbox()!)).toEqual(['Call the bank'])
   })
 
-  it('appends to the existing Inbox in order', async () => {
+  it('appends to the existing Inbox in order and preserves its style after defaults change', async () => {
+    const originalStyle = { layout: 'left', edge: 'elbow', themeId: 'sunset', bg: 'none' } as const
+    expect(saveMapDefaults({ ...T.createDoc(), ...originalStyle })).toBe(true)
     await appendToInbox('one')
+    expect(saveMapDefaults({ ...T.createDoc(), layout: 'radial', edge: 'straight', themeId: 'ocean', bg: 'grid' })).toBe(true)
     await appendToInbox('two')
     expect(mem.size).toBe(1)
     expect(texts(inbox()!)).toEqual(['one', 'two'])
+    expect(inbox()).toMatchObject(originalStyle)
   })
 
   it('keeps using an older default Inbox without changing its title', async () => {

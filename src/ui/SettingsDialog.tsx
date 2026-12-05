@@ -4,7 +4,8 @@ import { DEFAULT_SHORTCUT, getInboxName, getShortcut, setInboxName, setShortcut 
 import { Blocks, Moon, Puzzle, Settings2, Sun, Monitor, X } from 'lucide-react'
 import { isTauri } from '../io/env'
 import { setPluginEnabled, useRegistry, type PluginRecord } from '../plugins/host'
-import { applyTheme, ui, useUi } from '../state/ui'
+import { resetMapDefaults, useMapDefaults } from '../state/mapDefaults'
+import { applyTheme, toast, ui, useUi } from '../state/ui'
 import { Modal } from './Overlays'
 
 export function SettingsDialog() {
@@ -72,6 +73,7 @@ function General() {
           ))}
         </div>
       </section>
+      <MapDefaultsSettings />
       <section>
         <div className="label mb-2">键盘</div>
         <button className="btn bordered" onClick={() => { ui.setSettings(false); ui.setHelp(true) }}>查看所有快捷键</button>
@@ -79,6 +81,33 @@ function General() {
       {isTauri && <CaptureSettings />}
       {isTauri && <SecretSettings />}
     </div>
+  )
+}
+
+function MapDefaultsSettings() {
+  const customized = useMapDefaults((s) => s.defaults !== null)
+  const status = useRef<HTMLParagraphElement>(null)
+  const [failed, setFailed] = useState(false)
+
+  const reset = () => {
+    const restored = resetMapDefaults()
+    setFailed(!restored)
+    if (!restored) return
+    status.current?.focus({ preventScroll: true })
+    toast('已恢复内置默认配置。', 'success')
+  }
+
+  return (
+    <section aria-labelledby="map-defaults-title">
+      <h3 id="map-defaults-title" className="label mb-2">新导图默认配置</h3>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <p ref={status} tabIndex={-1} role="status" className="text-[12.5px] text-muted">
+          {customized ? '已使用自定义配置' : '当前使用内置配置'}
+        </p>
+        {customized && <button type="button" className="btn bordered" onClick={reset}>恢复内置默认</button>}
+      </div>
+      {failed && <p role="alert" className="mt-2 text-[12.5px] text-danger">无法恢复内置默认配置。</p>}
+    </section>
   )
 }
 

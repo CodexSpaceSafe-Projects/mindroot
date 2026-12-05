@@ -2,6 +2,7 @@ import { createDoc, addChild } from '../core/tree'
 import { prepareForSave, store } from '../io/storage'
 import { commit, useDoc } from './doc'
 import { mutate } from './library'
+import { applyMapDefaults } from './mapDefaults'
 
 const NAME_KEY = 'mr.capture.inbox'
 const SHORTCUT_KEY = 'mr.capture.shortcut'
@@ -65,6 +66,7 @@ export function appendToInbox(text: string): Promise<void> {
     const meta = findActive(name) ?? (configuredName === undefined ? findActive(LEGACY_DEFAULT_INBOX) : undefined)
     if (!meta) {
       const doc = createDoc(name)
+      applyMapDefaults(doc)
       addChild(doc, doc.root, clean)
       prepareForSave(doc)
       await store.save(doc)

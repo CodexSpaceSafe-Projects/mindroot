@@ -128,6 +128,8 @@ export interface MapDoc {
   extra?: { header?: Record<string, unknown>; records?: string[] }
 }
 
+export type MapStyle = Pick<MapDoc, 'layout' | 'edge' | 'themeId' | 'bg' | 'font' | 'dir' | 'customTheme'>
+
 export interface Box {
   x: number
   y: number

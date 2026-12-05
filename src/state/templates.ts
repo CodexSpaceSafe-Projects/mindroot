@@ -8,6 +8,7 @@ import type { MapDoc } from '../core/types'
 import { prepareForSave, store, templateStore } from '../io/storage'
 import { useDoc } from './doc'
 import { refreshLibrary } from './library'
+import { applyMapDefaults } from './mapDefaults'
 
 export interface UserTemplate {
   id: string
@@ -64,6 +65,7 @@ export async function createMapFromUserTemplate(id: string): Promise<string> {
   const t = useTemplates.getState().items.find((x) => x.id === id)
   if (!t) throw new Error('找不到该模板')
   const doc = cloneDocWithNewIds(t.doc)
+  applyMapDefaults(doc)
   const now = Date.now()
   doc.meta = { id: uid(12), title: t.name, createdAt: now, updatedAt: now, nodeCount: Object.keys(doc.nodes).length, tags: [], trashedAt: null }
   prepareForSave(doc)

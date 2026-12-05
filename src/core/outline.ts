@@ -2,7 +2,7 @@ import { uid } from './ids'
 import { isEmbeddedRasterImage } from './images'
 import { isDueDate } from './tasks'
 import { createDoc, orderedIds } from './tree'
-import { SCHEMA_VERSION, type Group, type MapDoc, type MindNode, type Summary } from './types'
+import { SCHEMA_VERSION, type Group, type MapDoc, type MapStyle, type MindNode, type Summary } from './types'
 
 export interface OutNode {
   text: string
@@ -151,6 +151,24 @@ export function toMarkdown(doc: MapDoc): string {
 const LAYOUTS = ['mindmap', 'right', 'left', 'down', 'up', 'radial']
 const EDGES = ['curve', 'elbow', 'straight']
 const BGS = ['dots', 'grid', 'none']
+const FONTS = ['inter', 'vazirmatn', 'serif', 'mono']
+const HEX = /^#[0-9a-fA-F]{6}$/
+
+export function normalizeMapStyle(raw: Partial<MapStyle>): MapStyle {
+  const style: MapStyle = {
+    layout: LAYOUTS.includes(raw.layout as string) ? raw.layout! : 'mindmap',
+    edge: EDGES.includes(raw.edge as string) ? raw.edge! : 'curve',
+    themeId: typeof raw.themeId === 'string' ? raw.themeId : 'mint',
+    bg: BGS.includes(raw.bg as string) ? raw.bg! : 'dots',
+  }
+  if (FONTS.includes(raw.font as string)) style.font = raw.font
+  if (raw.dir === 'rtl' || raw.dir === 'ltr') style.dir = raw.dir
+  if (Array.isArray(raw.customTheme) && raw.customTheme.length === 8 &&
+      raw.customTheme.every((color) => typeof color === 'string' && HEX.test(color))) {
+    style.customTheme = [...raw.customTheme]
+  }
+  return style
+}
 
 /**
  * Validate and repair a stored/imported document. Throws only when no usable tree remains.
@@ -203,10 +221,7 @@ export function sanitizeDoc(raw: unknown): MapDoc {
     relations: (Array.isArray(r.relations) ? r.relations : []).filter(
       (x) => x && nodes[x.from] && nodes[x.to] && x.from !== x.to,
     ),
-    layout: LAYOUTS.includes(r.layout as string) ? r.layout! : 'mindmap',
-    edge: EDGES.includes(r.edge as string) ? r.edge! : 'curve',
-    themeId: typeof r.themeId === 'string' ? r.themeId : 'mint',
-    bg: BGS.includes(r.bg as string) ? r.bg! : 'dots',
+    ...normalizeMapStyle(r),
   }
   for (const rel of doc.relations) {
     if (!['end', 'both', 'none'].includes(rel.arrow as string)) delete rel.arrow
@@ -216,17 +231,10 @@ export function sanitizeDoc(raw: unknown): MapDoc {
   if (groups.length) doc.groups = groups
   const summaries = cleanSummaries(nodes, (r as Partial<MapDoc>).summaries)
   if (summaries.length) doc.summaries = summaries
-  if (FONTS.includes(r.font as string)) doc.font = r.font
-  if (r.dir === 'rtl' || r.dir === 'ltr') doc.dir = r.dir
-  if (Array.isArray(r.customTheme) && r.customTheme.length === 8 && r.customTheme.every((c) => typeof c === 'string' && HEX.test(c))) {
-    doc.customTheme = [...r.customTheme]
-  }
   if (r.extra && typeof r.extra === 'object') doc.extra = r.extra
   return doc
 }
 
-const FONTS = ['inter', 'vazirmatn', 'serif', 'mono']
-const HEX = /^#[0-9a-fA-F]{6}$/
 const isPos = (p: unknown): p is { x: number; y: number } =>
   !!p && typeof p === 'object' && Number.isFinite((p as { x: unknown }).x) && Number.isFinite((p as { y: unknown }).y)
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createDoc } from '../src/core/tree'
 import type { MapDoc, MapMeta } from '../src/core/types'
 
 // an in-memory map store, so the test needs no browser database
@@ -20,6 +21,7 @@ vi.mock('../src/io/storage', async (orig) => {
 describe('AI: "New map" in the app', async () => {
   const { startPlugins, useRegistry } = await import('../src/plugins/host')
   const { aiPlugin } = await import('../src/plugins/builtin/ai')
+  const { saveMapDefaults } = await import('../src/state/mapDefaults')
   const { useUi } = await import('../src/state/ui')
   const { store: disk } = await import('../src/io/storage')
 
@@ -44,9 +46,11 @@ describe('AI: "New map" in the app', async () => {
     expect(useRegistry.getState().commands.some((c) => c.id === 'mindroot.ai:generate')).toBe(true)
   })
 
-  it('a topic becomes a new map that is saved and opened; only the topic is sent', async () => {
+  it('saves and opens the generated map with default styling and sends only the topic', async () => {
     const f = reply('Sure!\n```json\n' + MAP + '\n```')
     await setup(f)
+    const style = { layout: 'right', edge: 'elbow', themeId: 'ocean', bg: 'grid', font: 'serif', dir: 'rtl' } as const
+    expect(saveMapDefaults({ ...createDoc('Style reference'), ...style })).toBe(true)
     const before = await ids()
     useRegistry.getState().newMap[0].run()
     await settle()
@@ -65,6 +69,7 @@ describe('AI: "New map" in the app', async () => {
     expect(text(doc.root)).toBe('Trip to Japan')
     expect(doc.nodes[doc.root].children.map(text)).toEqual(['Tokyo', 'Kyoto'])
     expect(doc.nodes[doc.nodes[doc.root].children[0]].children.map(text)).toEqual(['Shibuya', 'Museums'])
+    expect(doc).toMatchObject(style)
     expect(useUi.getState().route).toEqual({ name: 'editor', id: made[0] })
 
     const [, init] = f.mock.calls[0] as unknown as [string, RequestInit]
