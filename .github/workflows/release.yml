@@ -1,24 +1,21 @@
 name: Release
 
-# Builds installers for macOS (Apple Silicon + Intel), Windows and Linux and attaches them to a
-# DRAFT GitHub release. Start it by pushing a tag:   git tag v0.2.0 && git push origin v0.2.0
-# (or run it by hand from the Actions tab). See docs/releasing.md.
-
 on:
   push:
+    branches: [main]
+    paths: [package.json]
     tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build and release (for example v0.2.0). It must already exist.'
+        description: '要重新构建的现有版本标签，例如 v0.3.0。'
         required: true
+        type: string
 
-# No permissions by default; each job asks for what it needs.
 permissions: {}
 
 env:
   PNPM_VERSION: 12.8.1
-  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
   verify:
@@ -26,96 +23,156 @@ jobs:
     runs-on: ubuntu-22.04
     permissions:
       contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.inputs.tag || github.ref }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.0.1
         with:
           node-version: 24
-      - name: Tag matches package.json, tauri.conf.json and Cargo.toml
-        run: node scripts/version.mjs check "$TAG"
+      - name: 检查版本变化和标签
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          commit=$(git rev-parse HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$REQUESTED_TAG"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            version=$(node -p "require('./package.json').version")
+            if [[ "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+              previous=$(git show "$BEFORE:package.json" | node -e 'console.log(JSON.parse(require("node:fs").readFileSync(0, "utf8")).version)')
+              if [[ "$version" == "$previous" ]]; then
+                echo '应用版本号未变化，跳过发布构建。'
+                exit 0
+              fi
+            fi
+            tag="v$version"
+          fi
+
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo '::error::版本标签格式无效，应使用 v0.3.0 这样的格式。'
+            exit 1
+          fi
+          node scripts/version.mjs check "$tag"
+          if git show-ref --verify --quiet "refs/tags/$tag" && [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$commit" ]]; then
+            echo '::error::版本标签已指向其他提交，请使用新的版本号。'
+            exit 1
+          fi
+          printf 'tag=%s\ncommit=%s\n' "$tag" "$commit" >> "$GITHUB_OUTPUT"
+
+  draft:
+    name: 准备发布草稿
+    needs: verify
+    if: needs.verify.outputs.tag != ''
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release-draft-${{ needs.verify.outputs.tag }}
+    outputs:
+      id: ${{ steps.release.outputs.id }}
+    steps:
+      - name: 创建或复用发布草稿
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases"
+          existing=$(gh api --paginate --method GET "$endpoint" -f per_page=100 |
+            jq -cs --arg tag "$TAG" 'map(.[]) | map(select(.tag_name == $tag)) | .[0] // empty')
+          if [[ -n "$existing" ]]; then
+            if [[ "$(jq -r '.draft' <<< "$existing")" != true ]]; then
+              echo '此版本已经发布，跳过构建。'
+              exit 0
+            fi
+            if [[ "$(jq -r '.target_commitish' <<< "$existing")" != "$COMMIT" ]]; then
+              echo '::error::同名发布草稿指向其他提交，请使用新的版本号。'
+              exit 1
+            fi
+            id=$(jq -r '.id' <<< "$existing")
+          else
+            prerelease=false
+            if [[ "$TAG" == *-* ]]; then prerelease=true; fi
+            id=$(gh api --method POST "$endpoint" \
+              -f tag_name="$TAG" -f target_commitish="$COMMIT" -f name="Mindroot $TAG" \
+              -f body='提供 Apple 芯片和 Intel 芯片的 macOS DMG。安装说明见 docs/releasing.md。' \
+              -F draft=true -F prerelease="$prerelease" --jq '.id')
+          fi
+          printf 'id=%s\n' "$id" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build ${{ matrix.name }}
-    needs: verify
+    needs: [verify, draft]
+    if: needs.draft.outputs.id != ''
     permissions:
-      contents: write # create the draft release and upload the installers
+      contents: write
+    concurrency:
+      group: release-macos-${{ needs.verify.outputs.tag }}-${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: macOS (Apple Silicon)
-            os: macos-latest
             target: aarch64-apple-darwin
-            args: --target aarch64-apple-darwin
           - name: macOS (Intel)
-            os: macos-latest
             target: x86_64-apple-darwin
-            args: --target x86_64-apple-darwin
-          - name: Linux
-            os: ubuntu-22.04
-            target: ''
-            args: ''
-          - name: Windows
-            os: windows-latest
-            target: ''
-            args: ''
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.inputs.tag || github.ref }}
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          ref: ${{ needs.verify.outputs.commit }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.0.1
         with:
           node-version: 24
-
-      - name: Install pnpm
+      - name: 安装 pnpm
         run: npm install -g pnpm@${{ env.PNPM_VERSION }}
-
-      - name: Install Linux libraries for Tauri
-        if: matrix.os == 'ubuntu-22.04'
-        timeout-minutes: 10
-        run: |
-          sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev
-
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
-
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
           key: ${{ matrix.target }}
-
       - run: pnpm install --frozen-lockfile
 
-      # An Apple variable that is set but EMPTY makes Tauri try to import a certificate and fail. So the
-      # Apple variables are given only when the secret exists; otherwise the build is made unsigned.
-      - name: Is macOS signing configured?
-        id: apple
-        shell: bash # the Windows runner would otherwise use PowerShell
+      - name: 检查签名配置
+        id: signing
         env:
           CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          UPDATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          if [ -n "$CERT" ]; then echo "signed=true" >> "$GITHUB_OUTPUT"; else echo "signed=false" >> "$GITHUB_OUTPUT"; fi
+          if [[ -n "$CERT" ]]; then echo 'apple=true' >> "$GITHUB_OUTPUT"; fi
+          if [[ -n "$UPDATE_KEY" ]]; then
+            printf 'updater=true\nbundle_args=--bundles app,dmg\n' >> "$GITHUB_OUTPUT"
+          else
+            config="$RUNNER_TEMP/tauri-release.json"
+            printf '%s\n' '{"bundle":{"createUpdaterArtifacts":false}}' > "$config"
+            printf 'updater=false\nbundle_args=--bundles dmg --config "%s"\n' "$config" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Build and release (macOS signing and notarization)
-        if: steps.apple.outputs.signed == 'true'
+      - name: 构建并上传（macOS 签名及公证）
+        if: steps.signing.outputs.apple == 'true'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Signs the update files (latest.json and the .sig files) so installed apps accept them. See docs/releasing.md.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # macOS: APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
-          #        and for notarization APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID.
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -124,34 +181,19 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           tauriScript: pnpm tauri
-          args: ${{ matrix.args }}
-          tagName: ${{ env.TAG }}
-          releaseName: Mindroot ${{ env.TAG }}
-          releaseBody: |
-            Installers for macOS (Apple Silicon and Intel), Windows and Linux.
+          args: --target ${{ matrix.target }} ${{ steps.signing.outputs.bundle_args }}
+          releaseId: ${{ needs.draft.outputs.id }}
+          uploadUpdaterJson: ${{ steps.signing.outputs.updater }}
 
-            These builds are not code-signed unless signing secrets were set. See "Installing an unsigned build" in docs/releasing.md.
-          releaseDraft: true
-          includeUpdaterJson: true
-          prerelease: false
-
-      - name: Build and release (unsigned installers)
-        if: steps.apple.outputs.signed != 'true'
+      - name: 构建并上传（未签名安装包）
+        if: steps.signing.outputs.apple != 'true'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Signs the update files (latest.json and the .sig files) so installed apps accept them. See docs/releasing.md.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
-          args: ${{ matrix.args }}
-          tagName: ${{ env.TAG }}
-          releaseName: Mindroot ${{ env.TAG }}
-          releaseBody: |
-            Installers for macOS (Apple Silicon and Intel), Windows and Linux.
-
-            These builds are not code-signed unless signing secrets were set. See "Installing an unsigned build" in docs/releasing.md.
-          releaseDraft: true
-          includeUpdaterJson: true
-          prerelease: false
+          args: --target ${{ matrix.target }} ${{ steps.signing.outputs.bundle_args }}
+          releaseId: ${{ needs.draft.outputs.id }}
+          uploadUpdaterJson: ${{ steps.signing.outputs.updater }}

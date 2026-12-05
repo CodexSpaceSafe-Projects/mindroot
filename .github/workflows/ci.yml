@@ -29,10 +29,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install pnpm
+      - name: 安装 pnpm
         run: npm install -g pnpm@${{ env.PNPM_VERSION }}
 
-      - name: Install Linux libraries for Tauri
+      - name: 安装 Tauri 的 Linux 依赖
         timeout-minutes: 10
         run: |
           sudo apt-get -o Acquire::Retries=3 update
@@ -48,19 +48,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Type-check
+      - name: 类型检查
         run: pnpm typecheck
 
       # The sync tests run real git against a local bare repository.
-      - name: Frontend tests
+      - name: 前端测试
         run: pnpm test
 
       # The sync tests record the git calls the engine makes. If the recorded file changed,
       # the engine and the Rust allow-list may be out of step: commit the new file.
-      - name: Git call contract is up to date
+      - name: 检查 Git 命令契约
         run: git diff --exit-code -- src-tauri/tests/fixtures
 
-      - name: Rust tests
+      - name: Rust 测试
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
   build-web:
@@ -92,7 +92,7 @@ jobs:
       - run: npm install -g pnpm@${{ env.PNPM_VERSION }}
       - run: pnpm install --frozen-lockfile
       # The browser install uses the system package mirror, which sometimes does not answer. Try again.
-      - name: Install the browser for the tests
+      - name: 安装测试浏览器
         timeout-minutes: 15
         run: |
           for attempt in 1 2 3; do
