@@ -444,8 +444,11 @@ kbd {
     transition-duration: 0.001ms !important;
   }
 }
-.mac-inset {
-  padding-left: 82px;
+.mac-window-header {
+  /* The native traffic lights are positioned in tauri.conf.json. */
+  padding-left: 104px;
+  padding-right: 16px;
+  background: var(--panel-solid);
 }
 .drag-region {
   -webkit-app-region: drag;

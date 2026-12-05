@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { TEMPLATES } from '../core/templates'
 import type { MapMeta } from '../core/types'
-import { isMac, isTauri, modKey } from '../io/env'
+import { isMacDesktop, isTauri, modKey } from '../io/env'
 import { promptInstall, useInstallMode } from '../io/pwa'
 import { visitorOs } from '../io/release'
 import { pickFile } from '../io/files'
@@ -103,7 +103,7 @@ export function Dashboard() {
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDropping(false) }}
       onDrop={(e) => { e.preventDefault(); setDropping(false); void importFiles(Array.from(e.dataTransfer.files)) }}
     >
-      <header data-tauri-drag-region className={`drag-region flex h-14 shrink-0 items-center gap-2 border-b border-line px-3 sm:gap-3 sm:px-4 ${isMac && isTauri ? 'mac-inset' : ''}`}>
+      <header data-tauri-drag-region className={`drag-region flex h-14 shrink-0 items-center gap-2 border-b border-line px-3 sm:gap-3 sm:px-4 ${isMacDesktop ? 'mac-window-header' : ''}`}>
         <div className="no-drag flex items-center gap-2.5">
           <img src="/favicon.svg" alt="" width={26} height={26} />
           <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">Mindroot</span>

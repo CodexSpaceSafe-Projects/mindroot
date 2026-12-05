@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { ArrowLeft, CalendarClock, CheckCircle2, Circle, Inbox, ListChecks } from 'lucide-react'
 import { bucketTasks, todayString, type MapTask, type TaskBuckets } from '../core/tasks'
+import { isMacDesktop } from '../io/env'
 import { useDigest } from '../state/digest'
 import { mutate, refreshLibrary, useLibrary } from '../state/library'
 import { openMap } from '../state/links'
@@ -48,10 +49,10 @@ export function TasksView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
-        <button className="btn icon" aria-label="全部导图" onClick={() => goTo({ name: 'dashboard' })}><ArrowLeft size={17} /></button>
+      <header className={`flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 ${isMacDesktop ? 'drag-region mac-window-header' : ''}`} data-tauri-drag-region={isMacDesktop || undefined}>
+        <button className={`btn icon ${isMacDesktop ? 'no-drag' : ''}`} aria-label="全部导图" onClick={() => goTo({ name: 'dashboard' })}><ArrowLeft size={17} /></button>
         <h1 className="flex items-center gap-2 text-[15px] font-semibold"><ListChecks size={18} className="text-accent" /> 任务</h1>
-        <div className="flex-1" />
+        <div className={`flex-1 ${isMacDesktop ? 'self-stretch' : ''}`} data-tauri-drag-region={isMacDesktop || undefined} />
         <StatusSlot />
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">

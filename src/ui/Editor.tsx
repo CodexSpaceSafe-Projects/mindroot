@@ -6,7 +6,7 @@ import {
 import { PLACEHOLDER, resetMeasureCache } from '../core/measure'
 import { plainTitle } from '../core/tree'
 import * as T from '../core/tree'
-import { isMac, modKey } from '../io/env'
+import { isMacDesktop, modKey } from '../io/env'
 import { readImage } from '../io/files'
 import { store } from '../io/storage'
 import {
@@ -234,10 +234,13 @@ function TopBar({ aiMenu }: { aiMenu: Ref<AiMenuHandle> }) {
   }, [doc, focused])
   const modeLabel = { light: '浅色', dark: '深色', system: '跟随系统' }[mode]
   const ThemeIcon = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor
+  const headerLayout = isMacDesktop
+    ? 'mac-window-header inset-x-0 top-0 h-14 border-b border-line'
+    : 'glass left-3 right-3 top-3 h-11 rounded-2xl px-2 max-[399px]:inset-x-2 max-[399px]:px-1'
 
   // The header is a stacking context. Its menus sit above the side panels and below search and dialogs.
   return (
-    <header data-tauri-drag-region className={`drag-region glass absolute left-3 right-3 top-3 z-25 flex h-11 items-center gap-1 rounded-2xl px-2 max-[399px]:inset-x-2 max-[399px]:px-1 ${isMac && '__TAURI_INTERNALS__' in window ? 'mac-inset' : ''}`}>
+    <header data-tauri-drag-region className={`drag-region absolute z-25 flex items-center gap-1 ${headerLayout}`}>
       <button className="btn icon no-drag max-[359px]:w-7 max-[359px]:min-w-7" aria-label="全部导图" title="全部导图" onClick={() => void goHome()}><ArrowLeft size={17} /></button>
       <input
         className="no-drag h-8 min-w-0 max-w-[320px] flex-1 rounded-lg bg-transparent px-2 text-[14px] font-semibold outline-none hover:bg-hover focus:bg-hover"
@@ -254,7 +257,7 @@ function TopBar({ aiMenu }: { aiMenu: Ref<AiMenuHandle> }) {
       />
       <span className="no-drag hidden sm:block"><SaveStatus /></span>
       <StatusSlot />
-      <div className="hidden flex-1 sm:block" />
+      <div className={`hidden flex-1 sm:block ${isMacDesktop ? 'self-stretch' : ''}`} data-tauri-drag-region={isMacDesktop || undefined} />
       <div className="no-drag flex items-center gap-0.5 max-[399px]:gap-0 max-[359px]:[&_.btn]:min-w-7 max-[359px]:[&_.btn]:px-1 max-[359px]:[&_.btn.icon]:w-7">
         <button className="btn icon" aria-label="撤销" title={`撤销（${modKey} Z）`} disabled={!canUndo} onClick={undo}><Undo2 size={16} /></button>
         <button className="btn icon" aria-label="重做" title={`重做（${modKey} ⇧ Z）`} disabled={!canRedo} onClick={redo}><Redo2 size={16} /></button>
