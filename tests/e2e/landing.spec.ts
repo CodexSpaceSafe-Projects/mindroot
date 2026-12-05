@@ -2,12 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // In development the landing page is at /site/ and the app at /. On the website they are at / and /app/
 // (scripts/web-layout.mjs); the development server sends /app/ to /.
-const FILES = (v: string, msiLocale = 'en-US') => [
-  `Mindroot_${v}_aarch64.dmg`, `Mindroot_${v}_x64.dmg`, `Mindroot_${v}_x64-setup.exe`, `Mindroot_${v}_x64_${msiLocale}.msi`,
-  `Mindroot_${v}_amd64.AppImage`, `Mindroot_${v}_amd64.deb`, `Mindroot-${v}-1.x86_64.rpm`,
-]
-
-async function open(page: Page, opts: { release?: string | null; windows?: boolean; macOnly?: boolean; msiLocale?: 'en-US' | 'zh-CN' } = {}) {
+async function open(page: Page, opts: { windows?: boolean } = {}) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(String(e)))
   if (opts.windows) {
@@ -18,12 +13,6 @@ async function open(page: Page, opts: { release?: string | null; windows?: boole
       def('userAgentData', undefined)
     })
   }
-  const release = opts.release === undefined ? '9.8.7' : opts.release
-  const files = release ? FILES(release, opts.msiLocale) : []
-  const assets = (opts.macOnly ? files.slice(0, 2) : files).map((name) => ({ name }))
-  await page.route('https://api.github.com/**', (route) => release
-    ? route.fulfill({ json: { tag_name: `v${release}`, draft: false, prerelease: false, assets } })
-    : route.abort())
   await page.goto('/site/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('用键盘快速绘制')
   return errors
@@ -33,7 +22,7 @@ test('the landing page says what Mindroot is and leads to the app', async ({ pag
   const errors = await open(page)
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
   await expect(page).toHaveTitle(/Mindroot · 快捷键优先的思维导图/)
-  for (const name of ['用思维导图整理思路', '在多台设备之间同步导图', '下载 Mindroot 桌面版', '使用与安装常见问题']) {
+  for (const name of ['用思维导图整理思路', '下载 Mindroot 桌面版', '使用与安装常见问题']) {
     await expect(page.getByRole('heading', { name })).toBeAttached()
   }
   const cta = page.getByRole('link', { name: '在浏览器中打开' })
@@ -43,52 +32,31 @@ test('the landing page says what Mindroot is and leads to the app', async ({ pag
   expect(errors).toEqual([])
 })
 
-test('the download buttons offer the installer of the newest release for this computer', async ({ page }) => {
+test('the landing page offers manual release links without querying GitHub', async ({ page, context }) => {
+  const external: string[] = []
+  await context.route('https://**/*', (route) => {
+    external.push(route.request().url())
+    return route.fulfill({ contentType: 'text/plain', body: 'Release listing' })
+  })
   await open(page, { windows: true })
-  const main = page.locator('#download [data-download-main]')
-  await expect(main).toContainText('下载 Windows 版')
-  await expect(main).toHaveAttribute('href', 'https://github.com/CodexSpaceSafe-Projects/mindroot/releases/download/v9.8.7/Mindroot_9.8.7_x64-setup.exe')
-  await expect(page.locator('.platform[data-os="windows"]')).toHaveClass(/here/)
-  await expect(page.locator('[data-files="linux"] a')).toHaveCount(3)
-  await expect(page.locator('[data-files="mac"] a').first()).toHaveAttribute('href', /Mindroot_9\.8\.7_aarch64\.dmg$/)
-  await expect(page.locator('#download')).toContainText('版本 9.8.7')
-  // The install steps come from the same list as the dialog in the app.
-  await page.locator('.platform[data-os="windows"] summary').click()
-  await expect(page.locator('[data-steps-for="windows"]')).toContainText('仍要运行')
-})
-
-test('the Chinese MSI link is cached when changing from the landing page to the app', async ({ page }) => {
-  await open(page, { windows: true, msiLocale: 'zh-CN' })
-  const expected = 'https://github.com/CodexSpaceSafe-Projects/mindroot/releases/download/v9.8.7/Mindroot_9.8.7_x64_zh-CN.msi'
-  await expect(page.locator('[data-files="windows"]').getByRole('link', { name: /MSI 安装包/ })).toHaveAttribute('href', expected)
-  await page.route('https://api.github.com/**', (route) => route.abort())
-  await page.getByRole('link', { name: '在浏览器中打开' }).click()
-  await page.getByRole('banner').getByRole('button', { name: '下载桌面版' }).click()
-  const dialog = page.getByRole('dialog', { name: '下载桌面版' })
-  await expect(dialog.getByTestId('download-win-msi')).toHaveAttribute('href', expected)
-})
-
-test('a macOS-only release has no Windows or Linux asset links on the site or in the app', async ({ page }) => {
-  await open(page, { windows: true, macOnly: true })
-  await expect(page.locator('[data-files="mac"] a')).toHaveCount(2)
-  await expect(page.locator('[data-files="windows"] a, [data-files="linux"] a')).toHaveCount(0)
-  await expect(page.locator('.platform[data-os="windows"], .platform[data-os="linux"]')).toHaveCount(2)
-  await expect(page.locator('.platform[data-os="windows"]')).toBeHidden()
-  await expect(page.locator('.platform[data-os="linux"]')).toBeHidden()
-  await page.route('https://api.github.com/**', (route) => route.abort())
-  await page.getByRole('link', { name: '在浏览器中打开' }).click()
-  await page.getByRole('banner').getByRole('button', { name: '下载桌面版' }).click()
-  const dialog = page.getByRole('dialog', { name: '下载桌面版' })
-  await expect(dialog.getByTestId('download-mac-arm')).toHaveAttribute('href', /Mindroot_9\.8\.7_aarch64\.dmg$/)
-  await expect(dialog.getByTestId('download-mac-intel')).toHaveAttribute('href', /Mindroot_9\.8\.7_x64\.dmg$/)
-  await expect(dialog.getByRole('tab')).toHaveCount(1)
-  await expect(dialog.getByTestId('download-main')).toHaveCount(0)
-})
-
-test('without an answer from GitHub the page links to the release listing', async ({ page }) => {
-  await open(page, { release: null })
-  await expect(page.locator('#download [data-download-main]')).toHaveAttribute('href', 'https://github.com/CodexSpaceSafe-Projects/mindroot/releases')
-  await expect(page.locator('[data-files] a')).toHaveCount(0)
+  const mac = page.locator('.platform[data-os="mac"]')
+  const win = page.locator('.platform[data-os="windows"]')
+  const linux = page.locator('.platform[data-os="linux"]')
+  const link = mac.getByRole('link', { name: /查看 macOS 发行版本/ })
+  const releases = 'https://github.com/CodexSpaceSafe-Projects/mindroot/releases'
+  const upstream = 'https://github.com/falhad/mindroot/releases'
+  await expect(link).toHaveAttribute('href', releases)
+  await expect(win.getByRole('link', { name: /查看 Windows 历史版本/ })).toHaveAttribute('href', upstream)
+  await expect(linux.getByRole('link', { name: /查看 Linux 历史版本/ })).toHaveAttribute('href', upstream)
+  await expect(win).toHaveClass(/here/)
+  await win.locator('summary').click()
+  await expect(win.locator('ol')).toContainText('仍要运行')
+  expect(external).toEqual([])
+  const opened = context.waitForEvent('page')
+  await link.click()
+  const popup = await opened
+  await expect(popup.locator('body')).toContainText('Release listing')
+  expect(external).toEqual([releases])
 })
 
 test('the tour shows the screenshot of the chosen view', async ({ page }) => {

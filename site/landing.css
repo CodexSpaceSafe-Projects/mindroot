@@ -87,7 +87,6 @@ h1, h2 { letter-spacing: -0.035em; line-height: 1.05; text-wrap: balance; }
 .btn:active { transform: translateY(0) scale(0.98); }
 .btn svg { transition: transform 0.25s var(--ease); }
 .btn.primary:hover svg { transform: translateX(3px); }
-.btn[data-download-main]:hover svg { transform: translateY(2px); }
 .ghost { display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; transition: color 0.2s, background 0.2s; }
 .icon-btn { width: 36px; height: 36px; border-radius: 10px; }
 .ghost:hover { color: var(--ink); background: var(--line); }
@@ -315,16 +314,6 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
   .tabs button { padding: 10px 14px 12px; }
 }
 
-/* ---------- Sync steps ---------- */
-.steps { list-style: none; padding: 0; margin: 56px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; position: relative; }
-.steps::before { content: ''; position: absolute; left: 20px; right: 20px; top: 20px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--b2)); transform: scaleX(var(--steps, 0)); transform-origin: 0 50%; transition: transform 1.4s var(--ease); opacity: 0.5; }
-.steps li { position: relative; padding-top: 60px; }
-.num { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-weight: 700; background: var(--bg); border: 2px solid var(--accent); color: var(--accent); }
-.steps p { margin-top: 8px; color: var(--muted); font-size: 15.5px; }
-.note { margin-top: 44px; padding: 16px 18px; border-radius: 14px; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 15px; }
-.note a { color: var(--accent); font-weight: 600; }
-@media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .steps::before { display: none; } }
-
 /* ---------- Download ---------- */
 .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 52px; align-items: start; }
 .platform { position: relative; overflow: hidden; min-width: 0; padding: 22px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); transition: border-color 0.3s, transform 0.4s var(--ease), box-shadow 0.4s; }
@@ -333,9 +322,9 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
 .platform h3 { display: flex; align-items: center; gap: 10px; }
 .platform ul { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 6px; }
 .platform li a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); font-size: 14.5px; font-weight: 550; transition: border-color 0.2s, background 0.2s, transform 0.25s var(--ease); }
-.platform li a::after { content: '↓'; color: var(--muted); transition: transform 0.25s var(--ease), color 0.2s; }
+.platform li a::after { content: '↗'; color: var(--muted); transition: transform 0.25s var(--ease), color 0.2s; }
 .platform li a:hover { border-color: var(--accent); background: var(--accent-soft); }
-.platform li a:hover::after { transform: translateY(2px); color: var(--accent); }
+.platform li a:hover::after { transform: translate(2px, -2px); color: var(--accent); }
 .platform li small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
 .platform details { margin-top: 14px; font-size: 14px; color: var(--muted); }
 .platform summary { cursor: pointer; font-weight: 600; color: var(--ink); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
@@ -354,6 +343,7 @@ kbd:not(.cap) { padding: 1px 6px; border-radius: 6px; border: 1px solid var(--li
 .oss .cta { margin-top: 28px; }
 .stack { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .stack li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 11px; font-size: 14px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--bg); animation: float 6s ease-in-out infinite alternate; }
+@keyframes float { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
 .stack li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .stack li:nth-child(2n) { animation-delay: -2s; } .stack li:nth-child(3n) { animation-delay: -4s; }
 @media (max-width: 860px) { .oss { grid-template-columns: 1fr; padding: 30px 24px; } .stack { justify-content: flex-start; } }

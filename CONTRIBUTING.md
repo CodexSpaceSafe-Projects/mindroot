@@ -20,7 +20,7 @@ pnpm dev          # 仅运行网页版，导图保存在 IndexedDB，适合快�
 pnpm tauri dev    # 运行桌面应用
 ```
 
-大多数界面改动只需运行 `pnpm dev`。修改 Rust 代码、桌面文件存储、快速记录或更新程序时，使用 `pnpm tauri dev`。
+大多数界面改动只需运行 `pnpm dev`。修改 Rust 代码、桌面文件存储或快速记录时，使用 `pnpm tauri dev`。
 
 ## 代码目录
 
@@ -29,8 +29,7 @@ pnpm tauri dev    # 运行桌面应用
 | `src/core` | 纯 TypeScript，独立于 React、浏览器 API 和 I/O。每个函数都有单元测试。 |
 | `src/state` | Zustand 状态，调用 `core` 和 `io`。 |
 | `src/io` | 存储、文件和导出器，均有 Tauri 和浏览器两种实现。 |
-| `src/sync` | 云同步客户端、同步引擎和三方合并。 |
-| `src/plugins` | AI 助手和云同步等内置功能及其生命周期。 |
+| `src/plugins` | 内置 AI 助手及其事件处理。 |
 | `src/ui` | React 组件。 |
 | `src-tauri` | Rust 命令。每个命令都有 IPC 测试。 |
 

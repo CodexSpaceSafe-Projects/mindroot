@@ -20,6 +20,15 @@ describe('renderNotes (Markdown, code, math)', () => {
     expect(html).toContain('rel="noopener noreferrer"')
   })
 
+  it('renders remote Markdown images as links and allows embedded raster images', async () => {
+    const html = await renderNotes('![Remote image](https://media.example.invalid/image.png)\n\n![Local image](data:image/png;base64,AAAA)\n\n<img src="https://media.example.invalid/raw.png"> <em>Safe HTML</em>')
+    expect(html).toContain('<a href="https://media.example.invalid/image.png"')
+    expect(html).toContain('<img src="data:image/png;base64,AAAA"')
+    expect(html).not.toContain('raw.png')
+    expect(html).not.toContain('src="https:')
+    expect(html).toContain('<em>Safe HTML</em>')
+  })
+
   it('renders inline and display math with KaTeX', async () => {
     const html = await renderNotes('Energy $E=mc^2$ and\n\n$$\\int_0^1 x\\,dx$$')
     expect(html).toContain('class="katex"')

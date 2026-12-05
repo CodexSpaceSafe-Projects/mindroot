@@ -74,8 +74,8 @@ export function getTheme(id: string): MapTheme {
 
 /** Resolve a stored colour ("3" slot or "#hex") to a concrete hex colour. */
 export function resolveColor(c: string | undefined, theme: MapTheme, dark: boolean): string | undefined {
-  if (!c) return undefined
-  if (c.startsWith('#')) return c
+  if (typeof c !== 'string' || !c) return undefined
+  if (HEX6.test(c)) return c
   const i = Number(c)
   if (Number.isInteger(i)) return (dark ? theme.dark : theme.light)[((i % 8) + 8) % 8]
   return undefined

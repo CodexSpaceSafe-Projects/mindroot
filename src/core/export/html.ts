@@ -23,6 +23,7 @@ const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c').spli
  * Read-only, no network requests, no external files. The page follows the system light/dark setting.
  */
 export function toHtml(doc: MapDoc, input: HtmlInput): string {
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
   const nodes: Record<string, { t: string; children: string[]; notes?: string; link?: string; files?: string[]; parent: string | null }> = {}
   for (const n of Object.values(doc.nodes)) {
     nodes[n.id] = {
@@ -40,6 +41,7 @@ export function toHtml(doc: MapDoc, input: HtmlInput): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <title>${esc(doc.meta.title)}</title>
 <style>
 ${input.fontCss ?? ''}
@@ -65,7 +67,7 @@ h1{position:fixed;left:16px;top:12px;margin:0;font-size:15px;font-weight:650;max
 <div class="bar" role="toolbar" aria-label="导图控件"><button id="zi" aria-label="放大">+</button><button id="zo" aria-label="缩小">&minus;</button><button id="fit" aria-label="适应屏幕">适应</button><button id="ea" aria-label="全部展开">全部展开</button></div>
 <div id="card" role="dialog" aria-label="节点详情"><button id="x" aria-label="关闭">&times;</button><h2 id="ct" dir="auto"></h2><div id="cb"></div></div>
 <script type="application/json" id="map-data">${data}</script>
-<script>
+<script nonce="${nonce}">
 (function(){
 var M=JSON.parse(document.getElementById('map-data').textContent);
 var view=document.getElementById('view'),stage=document.getElementById('stage'),card=document.getElementById('card');

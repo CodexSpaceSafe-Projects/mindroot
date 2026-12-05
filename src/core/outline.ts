@@ -1,4 +1,5 @@
 import { uid } from './ids'
+import { isEmbeddedRasterImage } from './images'
 import { isDueDate } from './tasks'
 import { createDoc, orderedIds } from './tree'
 import { SCHEMA_VERSION, type Group, type MapDoc, type MindNode, type Summary } from './types'
@@ -239,6 +240,9 @@ function cleanNodeFields(n: MindNode) {
   } else delete o.tags
   if (typeof n.due !== 'string' || !isDueDate(n.due)) delete o.due
   if (typeof n.done !== 'boolean') delete o.done
+  if (n.image && (!isEmbeddedRasterImage(n.image.src) || !Number.isFinite(n.image.w) || !Number.isFinite(n.image.h) || n.image.w <= 0 || n.image.h <= 0)) {
+    delete o.image
+  }
   if (!n.mapLink || typeof n.mapLink.mapId !== 'string' || !n.mapLink.mapId) delete o.mapLink
   else if (n.mapLink.nodeId !== undefined && typeof n.mapLink.nodeId !== 'string') n.mapLink = { mapId: n.mapLink.mapId }
   if (Array.isArray(n.attachments)) {

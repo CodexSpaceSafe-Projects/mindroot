@@ -50,8 +50,7 @@ export async function refreshLibrary() {
 let rebuilding = false
 
 /**
- * Thumbnails and search text are not part of the synced file. Maps that arrived from another
- * device (or an older version) have none yet, so build them in the background.
+ * Thumbnails and search text are derived from the map content. Rebuild missing caches in the background.
  */
 async function rebuildDerived(items: MapMeta[]) {
   if (rebuilding) return

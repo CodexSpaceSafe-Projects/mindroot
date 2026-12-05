@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUpRight, Hash, Link2, Minus, NotebookText, SquareCheckBig } from 'lucide-react'
+import { isEmbeddedRasterImage } from '../core/images'
 import { PLACEHOLDER, type NodeMetrics } from '../core/measure'
 import type { Box, MindNode } from '../core/types'
 import { isRtl, type NodeVisual } from '../core/visual'
@@ -96,7 +97,7 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
           </span>
         )}
       </div>
-      {node.image && (
+      {node.image && isEmbeddedRasterImage(node.image.src) && (
         <img
           src={node.image.src}
           alt=""

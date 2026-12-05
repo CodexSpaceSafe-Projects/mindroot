@@ -1,10 +1,10 @@
 // The landing page of mindroot.app. The page is complete without this script (text, links, images);
-// the script adds motion, the animated map in the hero, and the download links for this computer.
+// the script adds motion, the animated map in the hero, and the installation guides.
 import '@fontsource-variable/inter'
 import '@fontsource-variable/vazirmatn'
 import './landing.css'
-import { installSteps, OS_NAMES, primaryDownload } from '../src/core/download'
-import { latestInstallerRelease, visitorArch, visitorOs } from '../src/io/release'
+import { installSteps } from '../src/core/download'
+import { visitorOs } from '../src/io/release'
 
 const root = document.documentElement
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -21,7 +21,7 @@ function start() {
   themeToggle()
   faq()
   heroDemo()
-  void downloadLinks()
+  installGuides()
 }
 
 /* ---------- Scroll reveal ---------- */
@@ -44,11 +44,6 @@ function reveal() {
     }
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
   items.forEach((el) => io.observe(el))
-  const steps = $<HTMLElement>('[data-steps]')
-  if (steps) {
-    const so = new IntersectionObserver(([e]) => { if (e.isIntersecting) { steps.style.setProperty('--steps', '1'); so.disconnect() } }, { threshold: 0.5 })
-    so.observe(steps)
-  }
 }
 
 /* ---------- Top bar, progress line, tilt of the demo window ---------- */
@@ -193,60 +188,25 @@ function faq() {
   }
 }
 
-/* ---------- Download links for this computer ---------- */
-async function downloadLinks() {
-  const [release, arch] = await Promise.all([latestInstallerRelease(), visitorArch()])
-  if (!release) return
-  const { version, installers } = release
-
-  for (const el of $$('[data-version]')) el.textContent = `版本 ${version}`
-  for (const el of $$('[data-version-text]')) el.textContent = `版本 ${version}`
-
-  const main = primaryDownload(installers, visitorOs, arch)
-  for (const a of $$<HTMLAnchorElement>('[data-download-main]')) {
-    const label = $('[data-download-label]', a)
-    if (main) {
-      a.href = main.url
-      a.setAttribute('download', '')
-      if (label) label.textContent = `下载 ${OS_NAMES[main.os]} 版`
-      a.title = `${main.file} · ${main.label}`
-    } else if (a.closest('.hero')) {
-      a.href = '#download' // a phone or an unknown system: show all files
-    }
-  }
-
+/* ---------- Local installation guides ---------- */
+function installGuides() {
   for (const os of ['mac', 'windows', 'linux'] as const) {
     const card = $<HTMLElement>(`.platform[data-os="${os}"]`)
-    const files = installers.filter((d) => d.os === os)
-    if (!card || !files.length) continue
-    card.hidden = false
+    if (!card) continue
     card.classList.toggle('here', visitorOs === os)
-    const ul = $<HTMLUListElement>(`[data-files="${os}"]`, card)
-    if (ul) {
-      ul.replaceChildren(...files.map((d) => {
-        const li = document.createElement('li')
-        const a = document.createElement('a')
-        a.href = d.url
-        a.setAttribute('download', '')
-        const text = document.createElement('span')
-        text.textContent = d.label
-        const small = document.createElement('small')
-        small.textContent = d.detail
-        text.append(small)
-        a.append(text)
-        li.append(a)
-        return li
-      }))
-    }
-    const ol = $<HTMLOListElement>(`[data-steps-for="${os}"]`)
-    if (ol) {
-      ol.replaceChildren(...installSteps(os).map((s) => {
-        const li = document.createElement('li')
-        li.textContent = s.text
-        if (s.code) { const code = document.createElement('code'); code.textContent = s.code; li.append(code) }
-        return li
-      }))
-    }
+    const ol = $<HTMLOListElement>('[data-steps-for]', card)
+    if (!ol) continue
+    ol.replaceChildren(...installSteps(os).map((step) => {
+      const li = document.createElement('li')
+      li.textContent = step.text
+      if (step.code) {
+        const code = document.createElement('code')
+        code.textContent = step.code
+        li.append(code)
+      }
+      return li
+    }))
+    ol.closest('details')?.removeAttribute('hidden')
   }
 }
 

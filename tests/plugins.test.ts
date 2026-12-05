@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { emit, emitAndWait, setPluginEnabled, startPlugins, useRegistry } from '../src/plugins/host'
+import { setPluginEnabled, startPlugins, useRegistry } from '../src/plugins/host'
 import type { Plugin, PluginContext } from '../src/plugins/types'
 import { buildCommands } from '../src/ui/commands'
 
@@ -39,23 +39,19 @@ describe('built-in feature host', () => {
 
   it('turning a plugin off removes everything it added and calls deactivate', async () => {
     const off = vi.fn()
-    const handler = vi.fn()
     await startPlugins([
       plugin('t.two', (ctx) => {
         ctx.commands.register({ id: 'c', title: 'C', run() {} })
-        ctx.events.on('doc:saved', handler)
+        ctx.status.register({ id: 'status', render: () => null })
       }, off),
     ])
-    emit('doc:saved', { id: 'a' })
-    expect(handler).toHaveBeenCalledTimes(1)
 
     await setPluginEnabled('t.two', false)
     expect(off).toHaveBeenCalled()
     const r = useRegistry.getState()
     expect(r.plugins[0].state).toBe('disabled')
     expect(r.commands).toHaveLength(0)
-    emit('doc:saved', { id: 'b' })
-    expect(handler).toHaveBeenCalledTimes(1) // listener is gone
+    expect(r.status).toHaveLength(0)
 
     await setPluginEnabled('t.two', true)
     expect(useRegistry.getState().commands).toHaveLength(1)
@@ -101,33 +97,6 @@ describe('built-in feature host', () => {
     expect(r.commands.map((c) => c.id)).toEqual(['t.good:ok']) // the bad plugin's command was cleaned up
   })
 
-  it('one failing event handler does not stop the others', async () => {
-    const ok = vi.fn()
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    await startPlugins([
-      plugin('t.e1', (ctx) => void ctx.events.on('doc:opened', () => { throw new Error('x') })),
-      plugin('t.e2', (ctx) => void ctx.events.on('doc:opened', ok)),
-    ])
-    emit('doc:opened', { id: '1' })
-    await Promise.resolve()
-    expect(ok).toHaveBeenCalledWith({ id: '1' })
-    spy.mockRestore()
-  })
-
-  it('emitAndWait waits for async handlers but gives up after the timeout', async () => {
-    let finished = false
-    await startPlugins([
-      plugin('t.q', (ctx) => void ctx.events.on('app:before-quit', async () => { await new Promise((r) => setTimeout(r, 30)); finished = true })),
-    ])
-    await emitAndWait('app:before-quit', undefined, 1000)
-    expect(finished).toBe(true)
-
-    finished = false
-    const t0 = Date.now()
-    await emitAndWait('app:before-quit', undefined, 5) // handler needs 30 ms: we stop waiting
-    expect(Date.now() - t0).toBeLessThan(25)
-  })
-
   it('stores plugin settings with defaults', async () => {
     let ctx!: PluginContext
     await startPlugins([plugin('t.s', (c) => void (ctx = c))])
@@ -137,7 +106,7 @@ describe('built-in feature host', () => {
   })
 })
 
-describe('built-in map access, networking and secrets', () => {
+describe('built-in map access and secrets', () => {
   const start = async (id: string) => {
     let ctx!: PluginContext
     await startPlugins([plugin(id, (c) => void (ctx = c))])
@@ -178,21 +147,6 @@ describe('built-in map access, networking and secrets', () => {
     select([d.root])
     const ctx = await start('t.sel')
     expect(ctx.docs.selection()).toEqual([d.root])
-  })
-
-  it('net.request uses fetch in the browser and returns status and body', async () => {
-    const f = vi.fn(async () => new Response('{"ok":true}', { status: 201 }))
-    vi.stubGlobal('fetch', f)
-    const ctx = await start('t.net')
-    const res = await ctx.net!.request({ url: 'https://example.test/x', method: 'POST', headers: { a: 'b' }, body: '{}' })
-    expect(res).toEqual({ status: 201, body: '{"ok":true}' })
-    expect(f).toHaveBeenCalledWith('https://example.test/x', expect.objectContaining({ method: 'POST', body: '{}' }))
-    vi.unstubAllGlobals()
-  })
-
-  it('net.request refuses plain http to a non-local host', async () => {
-    const ctx = await start('t.net2')
-    await expect(ctx.net!.request({ url: 'http://example.test/x', method: 'GET' })).rejects.toThrow(/https/)
   })
 
   it('secrets keep values per plugin and can be removed', async () => {

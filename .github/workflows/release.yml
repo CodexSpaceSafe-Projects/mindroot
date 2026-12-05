@@ -155,24 +155,14 @@ jobs:
         id: signing
         env:
           CERT: ${{ secrets.APPLE_CERTIFICATE }}
-          UPDATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           if [[ -n "$CERT" ]]; then echo 'apple=true' >> "$GITHUB_OUTPUT"; fi
-          if [[ -n "$UPDATE_KEY" ]]; then
-            printf 'updater=true\nbundle_args=--bundles app,dmg\n' >> "$GITHUB_OUTPUT"
-          else
-            config="$RUNNER_TEMP/tauri-release.json"
-            printf '%s\n' '{"bundle":{"createUpdaterArtifacts":false}}' > "$config"
-            printf 'updater=false\nbundle_args=--bundles dmg --config "%s"\n' "$config" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: 构建并上传（macOS 签名及公证）
         if: steps.signing.outputs.apple == 'true'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -181,19 +171,19 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           tauriScript: pnpm tauri
-          args: --target ${{ matrix.target }} ${{ steps.signing.outputs.bundle_args }}
+          args: --target ${{ matrix.target }} --bundles dmg
           releaseId: ${{ needs.draft.outputs.id }}
-          uploadUpdaterJson: ${{ steps.signing.outputs.updater }}
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: false
 
       - name: 构建并上传（未签名安装包）
         if: steps.signing.outputs.apple != 'true'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
-          args: --target ${{ matrix.target }} ${{ steps.signing.outputs.bundle_args }}
+          args: --target ${{ matrix.target }} --bundles dmg
           releaseId: ${{ needs.draft.outputs.id }}
-          uploadUpdaterJson: ${{ steps.signing.outputs.updater }}
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: false

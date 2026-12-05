@@ -1,19 +1,23 @@
-import type { NetRequest, NetResponse } from '../../types'
+import { isTauri } from '../../../io/env'
+import { AI_DEFAULTS, aiEndpoint, type AiConfig, type AiKind } from './config'
+
+export type { AiConfig, AiKind } from './config'
 
 /**
  * Talks to a language model over HTTP. Two wire formats cover most services:
  *  - `openai`: the Chat Completions format (OpenAI, OpenRouter, 9router, local servers, many others)
  *  - `anthropic`: the Messages format (Anthropic and compatible gateways)
  */
-export type AiKind = 'openai' | 'anthropic'
-
-export interface AiConfig {
-  kind: AiKind
-  /** For example `https://openrouter.ai/api/v1` or `https://api.anthropic.com`. */
-  baseUrl: string
-  model: string
+interface AiRequest {
+  url: string
+  method: 'POST'
+  headers: Record<string, string>
+  body: string
   timeoutMs: number
 }
+
+interface AiResponse { status: number; body: string }
+type AiTransport = (request: AiRequest, signal?: AbortSignal) => Promise<AiResponse>
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
@@ -24,18 +28,12 @@ const MAX_TOKENS = 2048
 /** A whole new map needs a longer answer than a list of ideas. */
 export const MAP_MAX_TOKENS = 4096
 
-function base(cfg: AiConfig): string {
-  const b = cfg.baseUrl.trim().replace(/\/+$/, '')
-  if (!/^https?:\/\/[^\s/]+/i.test(b)) throw new Error('请在「设置 → AI 助手」中输入 API 地址（例如 https:// 开头的地址）')
-  return b
-}
-
-export function buildRequest(cfg: AiConfig, key: string, messages: ChatMessage[], maxTokens = MAX_TOKENS): NetRequest {
-  const root = base(cfg)
+export function buildRequest(cfg: AiConfig, key: string, messages: ChatMessage[], maxTokens = MAX_TOKENS): AiRequest {
+  const url = aiEndpoint(cfg)
   if (cfg.kind === 'anthropic') {
     const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n')
     return {
-      url: /\/v1$/.test(root) ? `${root}/messages` : `${root}/v1/messages`,
+      url,
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens, stream: false, ...(system ? { system } : {}), messages: messages.filter((m) => m.role !== 'system') }),
@@ -43,7 +41,7 @@ export function buildRequest(cfg: AiConfig, key: string, messages: ChatMessage[]
     }
   }
   return {
-    url: `${root}/chat/completions`,
+    url,
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: cfg.model, messages, stream: false }),
@@ -51,15 +49,49 @@ export function buildRequest(cfg: AiConfig, key: string, messages: ChatMessage[]
   }
 }
 
+async function sendAiRequest(req: AiRequest, signal?: AbortSignal): Promise<AiResponse> {
+  if (isTauri) {
+    const { invoke } = await import('@tauri-apps/api/core')
+    if (signal?.aborted) throw new DOMException('已取消', 'AbortError')
+    return invoke<AiResponse>('net_request', { req })
+  }
+
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  if (signal?.aborted) abort()
+  const timeout = Number.isFinite(req.timeoutMs) ? Math.min(300_000, Math.max(100, req.timeoutMs)) : AI_DEFAULTS.timeoutMs
+  const timer = setTimeout(() => controller.abort(), timeout)
+  try {
+    const res = await fetch(req.url, {
+      method: req.method,
+      headers: req.headers,
+      body: req.body,
+      signal: controller.signal,
+      redirect: 'error',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    })
+    return { status: res.status, body: await res.text() }
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new Error(controller.signal.aborted ? 'AI 服务请求超时。' : '无法连接 AI 服务。请检查网络和 API 地址。', { cause: error })
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
 /** The text of the model's answer. Throws a readable error when there is none. */
-export function parseResponse(kind: AiKind, body: string): string {
+export function parseResponse(kind: AiKind, body: string, redact = ''): string {
   let data: any
   try {
     data = JSON.parse(body)
   } catch {
     // some gateways stream the answer even when asked not to: server-sent events ("data: {...}" lines)
     if (/^\s*(event:|data:)/m.test(body)) return parseSse(kind, body)
-    const snippet = body.replace(/\s+/g, ' ').trim().slice(0, 120)
+    const safe = redact ? body.split(redact).join('…') : body
+    const snippet = safe.replace(/\s+/g, ' ').trim().slice(0, 120)
     throw new Error(`无法解析 AI 服务的响应${snippet ? `：「${snippet}」` : '（响应为空）'}`)
   }
   let text = ''
@@ -109,16 +141,14 @@ function errorDetail(body: string, key: string): string {
   return msg ? `：${msg}` : ''
 }
 
-export async function chat(cfg: AiConfig, key: string, messages: ChatMessage[], net: { request(r: NetRequest): Promise<NetResponse> }, maxTokens?: number): Promise<string> {
-  if (!key.trim()) throw new Error('请在「设置 → AI 助手」中添加 API 密钥')
-  const res = await net.request(buildRequest(cfg, key.trim(), messages, maxTokens))
-  if (res.status < 200 || res.status >= 300) throw new Error(`AI 服务返回 HTTP ${res.status}${errorDetail(res.body, key.trim())}`)
-  try {
-    return parseResponse(cfg.kind, res.body)
-  } catch (e) {
-    // an unreadable reply may quote the request: never show the key
-    throw new Error((e instanceof Error ? e.message : String(e)).split(key.trim()).join('…'))
-  }
+export async function chat(cfg: AiConfig, key: string, messages: ChatMessage[], { maxTokens, signal, send = sendAiRequest }: { maxTokens?: number; signal?: AbortSignal; send?: AiTransport } = {}): Promise<string> {
+  const token = key.trim()
+  if (!token) throw new Error('请在「设置 → AI 助手」中添加 API 密钥')
+  if (signal?.aborted) throw new DOMException('已取消', 'AbortError')
+  const res = await send(buildRequest(cfg, token, messages, maxTokens), signal)
+  if (signal?.aborted) throw new DOMException('已取消', 'AbortError')
+  if (res.status < 200 || res.status >= 300) throw new Error(`AI 服务返回 HTTP ${res.status}${errorDetail(res.body, token)}`)
+  return parseResponse(cfg.kind, res.body, token)
 }
 
 /** The first complete JSON object in a model's answer (it may be fenced or have words around it). */

@@ -9,12 +9,12 @@
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#07090d" media="(prefers-color-scheme: dark)" />
     <title>Mindroot · 快捷键优先的思维导图，免费开源</title>
-    <meta name="description" content="Mindroot 是一款免费开源的思维导图应用，支持 macOS、Windows、Linux 和浏览器。它以本地存储和键盘操作为主，无需账号。可选的云同步让你在多台设备上使用导图。" />
+    <meta name="description" content="Mindroot 是一款免费开源的思维导图应用，支持 macOS、Windows、Linux 和浏览器。它以本地存储和键盘操作为主，无需账号。导图保存在你的设备上。" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content="Mindroot" />
     <meta property="og:title" content="Mindroot · 快捷键优先的思维导图" />
-    <meta property="og:description" content="免费开源、以本地存储为主的思维导图应用，支持 Markdown 笔记、六种布局、从右到左排版和可选的云同步。" />
+    <meta property="og:description" content="免费开源、以本地存储为主的思维导图应用，支持 Markdown 笔记、六种布局和从右到左排版。" />
     <meta property="og:url" content="https://mindroot.app/" />
     <meta property="og:image" content="https://mindroot.app/og.png" />
     <meta property="og:image:alt" content="Mindroot 思维导图应用" />
@@ -27,7 +27,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Mindroot",
-        "description": "一款免费开源的桌面端和网页版思维导图应用。以本地存储和键盘操作为主，桌面端将导图保存为普通文件，无需账号。也可以启用云同步，在多台设备间同步导图。",
+        "description": "一款免费开源的桌面端和网页版思维导图应用。以本地存储和键盘操作为主，桌面端将导图保存为普通文件，无需账号。",
         "url": "https://mindroot.app/",
         "image": "https://mindroot.app/og.png",
         "applicationCategory": "ProductivityApplication",
@@ -43,7 +43,6 @@
         "featureList": [
           "快捷键优先的编辑方式",
           "本地优先：使用普通文件，无需账号，支持离线使用",
-          "可选的云同步，支持在多台设备上使用导图",
           "六种布局：思维导图、树状图、组织结构图和放射布局",
           "Markdown 笔记支持代码和 LaTeX",
           "支持波斯语、阿拉伯语和希伯来语导图从右到左排版",
@@ -60,10 +59,9 @@
         "@type": "FAQPage",
         "inLanguage": "zh-CN",
         "mainEntity": [
-          { "@type": "Question", "name": "Mindroot 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "应用本身免费，使用 MIT 许可证开源，无需订阅。可选的云同步服务提供免费和付费方案。" } },
-          { "@type": "Question", "name": "需要注册账号吗？", "acceptedAnswer": { "@type": "Answer", "text": "打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。" } },
-          { "@type": "Question", "name": "我的导图保存在什么地方？", "acceptedAnswer": { "@type": "Answer", "text": "桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。开启云同步后，导图也会保存在同步服务器上，服务器可以读取内容。" } },
-          { "@type": "Question", "name": "怎样在两台电脑间同步导图？", "acceptedAnswer": { "@type": "Answer", "text": "在两台电脑上打开「设置 → 云同步」，使用同一邮箱登录。每台设备都保留本地副本，联网后同步改动。" } },
+          { "@type": "Question", "name": "Mindroot 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "应用本身免费，使用 MIT 许可证开源，无需订阅。" } },
+          { "@type": "Question", "name": "需要注册账号吗？", "acceptedAnswer": { "@type": "Answer", "text": "打开应用即可新建导图。" } },
+          { "@type": "Question", "name": "我的导图保存在什么地方？", "acceptedAnswer": { "@type": "Answer", "text": "桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。" } },
           { "@type": "Question", "name": "可以打开 XMind 或 FreeMind 导图吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。Mindroot 支持导入 XMind、FreeMind、OPML、Markdown 大纲和 Obsidian 画布文件。" } },
           { "@type": "Question", "name": "支持波斯语、阿拉伯语和希伯来语吗？", "acceptedAnswer": { "@type": "Answer", "text": "支持。从右到左的导图会镜像整个布局，导出时会嵌入字体。" } },
           { "@type": "Question", "name": "为什么安装时会出现系统警告？", "acceptedAnswer": { "@type": "Answer", "text": "代码签名证书需要每年付费，当前的安装包尚未签名。每个安装包都由 GitHub 从公开的源代码构建。下载对话框中提供了对应系统的安装步骤。" } },
@@ -87,7 +85,6 @@
         <nav class="nav-links" aria-label="页面导航">
           <a href="#features">功能</a>
           <a href="#tour">功能演示</a>
-          <a href="#sync">云同步</a>
           <a href="#download">下载</a>
           <a href="#faq">常见问题</a>
         </nav>
@@ -111,7 +108,7 @@
         <div class="grid-bg" aria-hidden="true"></div>
         <div class="wrap hero-in">
           <a class="pill" href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases" data-reveal>
-            <span class="dot"></span> <span data-version-text>开源</span> · MIT 许可证
+            <span class="dot"></span> <span>开源</span> · MIT 许可证
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
           <h1 data-reveal>
@@ -120,16 +117,16 @@
           </h1>
           <p class="lede" data-reveal>
             Mindroot 是一款支持桌面和浏览器的思维导图应用。桌面版将导图保存为本地普通文件。
-            无需账号即可使用。也可以启用云同步，在多台设备上使用同一批导图。
+            无需账号即可使用。
           </p>
           <div class="cta" data-reveal>
             <a class="btn primary lg" href="/app/" data-open-app>
               在浏览器中打开
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <a class="btn outline lg" href="#download" data-download-main>
+            <a class="btn outline lg" href="#download">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-download-label>查看桌面版</span>
+              <span>查看安装包</span>
             </a>
           </div>
           <p class="fine" data-reveal>应用免费 · 无需账号 · 桌面安装包支持 macOS</p>
@@ -272,21 +269,6 @@
         </div>
       </section>
 
-      <!-- Sync -->
-      <section class="section" id="sync">
-        <div class="wrap">
-          <p class="eyebrow" data-reveal>可选的云同步</p>
-          <h2 data-reveal>在多台设备之间同步导图</h2>
-          <p class="sub" data-reveal>开启云同步后，可在手机、平板和电脑上访问同一批导图。每台设备仍保留本地副本。</p>
-          <ol class="steps" data-steps>
-            <li data-reveal><span class="num">1</span><h3>用邮箱登录</h3><p>在「设置 → 云同步」中输入邮箱，使用收到的登录链接。</p></li>
-            <li data-reveal><span class="num">2</span><h3>连接其他设备</h3><p>在想要同步的设备上使用同一邮箱登录。</p></li>
-            <li data-reveal><span class="num">3</span><h3>离线时继续编辑</h3><p>可以随时编辑本地导图。设备重新联网后，应用会同步改动。</p></li>
-          </ol>
-          <p class="note" data-reveal>云同步会将导图保存到同步服务器，服务器可以读取导图内容。</p>
-        </div>
-      </section>
-
       <!-- Download -->
       <section class="section alt" id="download">
         <div class="wrap dl">
@@ -295,30 +277,29 @@
             <h2 data-reveal>下载 Mindroot 桌面版</h2>
             <p class="sub" data-reveal>桌面版将导图保存为本地文件，支持跨应用快速记录，并可让 AI 助手连接更多服务。</p>
             <div class="cta left" data-reveal>
-              <a class="btn primary lg" href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases" data-download-main>
+              <a class="btn primary lg" href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span data-download-label>查看桌面版</span>
+                <span>在 GitHub 查看 macOS 发行版本</span>
               </a>
               <a class="btn outline lg" href="/app/" data-open-app>在浏览器中使用</a>
             </div>
-            <p class="fine left" data-reveal><span data-version>桌面版</span> · <a href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases">发行说明</a></p>
           </div>
 
           <div class="platforms">
-            <article class="platform" data-os="mac" data-reveal data-spot hidden>
+            <article class="platform" data-os="mac" data-reveal data-spot>
               <h3><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H9Zm0 0h6M9 9v6m6-6V6.5A2.5 2.5 0 1 1 17.5 9H15Zm0 0v6m0 0H9m6 0v2.5a2.5 2.5 0 1 0 2.5-2.5H15Zm-6 0v2.5A2.5 2.5 0 1 1 6.5 15H9Z"/></svg> macOS</h3>
-              <ul data-files="mac"></ul>
-              <details><summary>安装方法</summary><ol data-steps-for="mac"></ol></details>
+              <ul><li><a href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases" target="_blank" rel="noopener noreferrer"><span>查看 macOS 发行版本<small>Apple 芯片选 aarch64，Intel 芯片选 x64。</small></span></a></li></ul>
+              <details hidden><summary>安装方法</summary><ol data-steps-for="mac"></ol></details>
             </article>
-            <article class="platform" data-os="windows" data-reveal data-spot hidden>
+            <article class="platform" data-os="windows" data-reveal data-spot>
               <h3><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg> Windows</h3>
-              <ul data-files="windows"></ul>
-              <details><summary>安装方法</summary><ol data-steps-for="windows"></ol></details>
+              <ul><li><a href="https://github.com/falhad/mindroot/releases" target="_blank" rel="noopener noreferrer"><span>查看 Windows 历史版本<small>历史版本提供上游的安装包。</small></span></a></li></ul>
+              <details hidden><summary>安装方法</summary><ol data-steps-for="windows"></ol></details>
             </article>
-            <article class="platform" data-os="linux" data-reveal data-spot hidden>
+            <article class="platform" data-os="linux" data-reveal data-spot>
               <h3><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Linux</h3>
-              <ul data-files="linux"></ul>
-              <details><summary>安装方法</summary><ol data-steps-for="linux"></ol></details>
+              <ul><li><a href="https://github.com/falhad/mindroot/releases" target="_blank" rel="noopener noreferrer"><span>查看 Linux 历史版本<small>历史版本提供上游的安装包。</small></span></a></li></ul>
+              <details hidden><summary>安装方法</summary><ol data-steps-for="linux"></ol></details>
             </article>
           </div>
         </div>
@@ -351,10 +332,9 @@
           <p class="eyebrow" data-reveal>常见问题</p>
           <h2 data-reveal>使用与安装常见问题</h2>
           <div class="faq">
-            <details data-reveal><summary>Mindroot 免费吗？</summary><div><p>应用本身免费，使用 MIT 许可证开源，无需订阅。可选的云同步服务提供免费和付费方案。</p></div></details>
-            <details data-reveal><summary>需要注册账号吗？</summary><div><p>打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。</p></div></details>
-            <details data-reveal><summary>我的导图保存在什么地方？</summary><div><p>桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。开启云同步后，导图也会保存在同步服务器上，服务器可以读取内容。</p></div></details>
-            <details data-reveal><summary>怎样在两台电脑间同步导图？</summary><div><p>在两台电脑上打开「设置 → 云同步」，使用同一邮箱登录。每台设备都保留本地副本，联网后同步改动。</p></div></details>
+            <details data-reveal><summary>Mindroot 免费吗？</summary><div><p>应用本身免费，使用 MIT 许可证开源，无需订阅。</p></div></details>
+            <details data-reveal><summary>需要注册账号吗？</summary><div><p>打开应用即可新建导图。</p></div></details>
+            <details data-reveal><summary>我的导图保存在什么地方？</summary><div><p>桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。</p></div></details>
             <details data-reveal><summary>可以打开 XMind 或 FreeMind 导图吗？</summary><div><p>可以。Mindroot 支持导入 XMind、FreeMind、OPML、Markdown 大纲和 Obsidian 画布文件。</p></div></details>
             <details data-reveal><summary>支持波斯语、阿拉伯语和希伯来语吗？</summary><div><p>支持。从右到左的导图会镜像整个布局，导出时会嵌入字体。</p></div></details>
             <details data-reveal><summary>为什么安装时会出现系统警告？</summary><div><p>代码签名证书需要每年付费，当前的安装包尚未签名。每个安装包都由 GitHub 从公开的源代码构建。上方的下载区提供了对应系统的安装步骤。</p></div></details>

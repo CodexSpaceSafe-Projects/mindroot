@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { ExternalLink, ImagePlus, Link2, Plus, Trash2, X, Check, Smile } from 'lucide-react'
+import { isEmbeddedRasterImage } from '../core/images'
 import { THEMES, resolveTheme } from '../core/themes'
 import * as T from '../core/tree'
 import { normalizeTag, setNodeTags } from '../core/tags'
@@ -305,7 +306,7 @@ function NodePanel({ node }: { node: MindNode }) {
       </Section>
 
       <Section title="图片" right={node.image ? <button className="text-[12px] text-muted hover:text-ink" onClick={() => commit((d) => T.setNodeImage(d, node.id, undefined))}>移除</button> : null}>
-        {node.image ? (
+        {node.image && isEmbeddedRasterImage(node.image.src) ? (
           <img src={node.image.src} alt="" className="max-h-40 w-full rounded-lg border border-line object-contain" />
         ) : (
           <button className="btn bordered w-full"

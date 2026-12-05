@@ -106,7 +106,7 @@ fn every_command_works_the_way_the_frontend_calls_it() {
     assert_eq!(json_call(&w, "plugin_settings_get", json!({ "id": "mindroot.ai" })).as_str().unwrap(), r#"{"model":"local-model"}"#);
     assert!(call(&w, "plugin_settings_get", InvokeBody::Json(json!({ "id": "../x" })), &[]).is_err());
 
-    for command in ["git_available", "git_run", "git_ensure_repo", "vault_path", "device_name", "plugins_list", "plugins_path", "plugin_read", "plugin_install", "plugin_uninstall"] {
+    for command in ["git_available", "git_run", "git_ensure_repo", "vault_path", "device_name", "plugins_list", "plugins_path", "plugin_read", "plugin_install", "plugin_uninstall", "cloud_request"] {
         let error = call(&w, command, InvokeBody::Json(json!({})), &[]).unwrap_err();
         assert!(error.as_str().unwrap_or_default().contains("not found"), "{command}: {error}");
     }

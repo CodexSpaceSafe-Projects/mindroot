@@ -7,14 +7,30 @@
  */
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
+import { isEmbeddedRasterImage } from './images'
+import { safeLink } from './import/xml'
+import { esc } from './svg'
 
 const OPEN = ''
 const CLOSE = ''
+const NOTE_TAGS = [
+  'a', 'b', 'blockquote', 'br', 'caption', 'code', 'dd', 'del', 'details', 'div', 'dl', 'dt', 'em',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'input', 'kbd', 'li', 'mark', 'ol', 'p',
+  'pre', 's', 'span', 'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'th', 'thead', 'tr', 'u', 'ul',
+]
+const NOTE_ATTRS = ['align', 'alt', 'checked', 'class', 'colspan', 'dir', 'disabled', 'height', 'href', 'open',
+  'rowspan', 'src', 'start', 'title', 'type', 'width']
+const embeddedImage = (src: string) =>
+  isEmbeddedRasterImage(src) && /^[A-Za-z0-9+/]+={0,2}$/.test(src.slice(src.indexOf(',') + 1))
 
 let hookAdded = false
 function ensureHook() {
   if (hookAdded) return
   hookAdded = true
+  DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+    if (data.attrName === 'src' && (node.tagName !== 'IMG' || !embeddedImage(data.attrValue))) data.keepAttr = false
+    if (node.tagName === 'INPUT' && data.attrName === 'type' && data.attrValue.toLowerCase() !== 'checkbox') data.keepAttr = false
+  })
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     if (node.tagName === 'A') {
       node.setAttribute('rel', 'noopener noreferrer')
@@ -97,11 +113,22 @@ export async function renderNotes(md: string): Promise<string> {
   ensureHook()
   // the placeholder characters are private to this function: remove them from the input first
   const { text, parts } = extractMath(md.replace(/[\uE000\uE001]/g, ''))
-  const raw = marked.parse(text, { async: false, gfm: true, breaks: true }) as string
-
-  // an inert document (DOMParser runs no scripts and loads nothing); its output is sanitized below
-  const doc = new DOMParser().parseFromString(`<body>${raw}</body>`, 'text/html')
-  const blocks = [...doc.body.querySelectorAll('pre code')].filter((c) => /language-/.test(c.className))
+  // Filter resources before parsing markup. Even detached HTML documents can load images.
+  const renderer = new marked.Renderer()
+  const renderImage = renderer.image
+  renderer.image = function (token) {
+    if (embeddedImage(token.href)) return renderImage.call(this, token)
+    const link = safeLink(token.href)
+    const label = esc(token.text || '查看图片')
+    return link ? `<a href="${esc(link)}">${label}</a>` : label
+  }
+  // The template's owner document is inert. Clean its DOM in place before any HTML is parsed outside it.
+  const template = document.createElement('template')
+  const body = template.content.ownerDocument.createElement('div')
+  template.content.append(body)
+  body.innerHTML = marked.parse(text, { async: false, gfm: true, breaks: true, renderer }) as string
+  DOMPurify.sanitize(body, { IN_PLACE: true, ALLOWED_TAGS: NOTE_TAGS, ALLOWED_ATTR: NOTE_ATTRS, ALLOW_DATA_ATTR: false })
+  const blocks = [...body.querySelectorAll('pre code')].filter((c) => /language-/.test(c.className))
   if (blocks.length) {
     const hljs = await loadHighlighter()
     for (const code of blocks) {
@@ -112,7 +139,7 @@ export async function renderNotes(md: string): Promise<string> {
     }
   }
 
-  let html = doc.body.innerHTML
+  let html = body.innerHTML
   if (parts.length) {
     const katex = (await import('katex')).default
     html = html.replace(new RegExp(`${OPEN}(\\d+)${CLOSE}`, 'g'), (_whole, i: string) => {

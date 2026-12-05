@@ -66,30 +66,6 @@ macOS 签名需要付费 Apple Developer 账户。详见 [Tauri 签名指南](ht
 - **锁文件错误。** 在本地运行 `pnpm install` 并提交 `pnpm-lock.yaml`。
 - **依赖安装失败或超时。** 如果失败的是「安装 Tauri 的 Linux 依赖」或「安装测试浏览器」等步骤，可能是运行器的系统软件包镜像未响应。步骤有重试机制，各任务均有超时限制。可运行 `gh run rerun <id> --failed` 重新执行失败的任务。
 
-## 自动更新（带签名）
+## 安装新版本
 
-安装在 macOS 上的应用会检查新版本，并在验证更新签名后安装。发布工作流负责生成 macOS 更新文件，应用只信任由对应私钥签名的文件。
-
-1. `src-tauri/tauri.conf.json` 包含**公钥**（`plugins.updater.pubkey`）以及 `latest.json` 的地址（`plugins.updater.endpoints`），例如 `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`。
-2. 配置 **Tauri 更新私钥**（`TAURI_SIGNING_PRIVATE_KEY` 和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`）后，发布工作流生成 macOS 更新文件和对应签名，并将 `latest.json` 附到发行版。
-3. 发布草稿后，`releases/latest/download/latest.json` 会指向新发行版，旧版应用即可检测到更新。
-
-中文版仓库需要自己的配对公钥和私钥。沿用上游的公钥无法验证用新私钥签名的更新。省略 `TAURI_SIGNING_PRIVATE_KEY` 时，工作流仍会生成两个 DMG。
-
-| 项目 | 操作 |
-|---|---|
-| 私钥 | 将私钥文件的内容添加为仓库机密变量 `TAURI_SIGNING_PRIVATE_KEY`。 |
-| 密码 | 将私钥密码添加为仓库机密变量 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。 |
-| 备份 | 妥善保管密钥文件和密码。若丢失，已有应用无法自动更新，届时需要手动分发使用新公钥的构建。 |
-
-运行 `pnpm tauri signer generate -w ~/.tauri/mindroot-updater.key` 可生成自己的密钥对。将新的**公钥**（`.key.pub` 文件）写入 `tauri.conf.json` 的 `plugins.updater.pubkey`。请在首次公开发布前完成，使用旧公钥的应用将无法安装用新密钥签名的更新。
-
-### 公开更新文件
-
-更新程序无需登录即可下载 `latest.json` 和安装包。GitHub 私有仓库不允许匿名下载，服务器会返回文件不存在，应用会提示「找不到更新信息。此版本可能尚未发布或公开。」可选择以下一种做法。
-
-- 将仓库设为公开。
-- 在另一个**公开**仓库（例如 `mindroot-releases`）发布发行版，并修改 `endpoints`。
-- 在自己的服务器上托管 `latest.json` 及安装包，并在 `endpoints` 中填写其地址。
-
-公开更新文件前，更新检查失败时会显示提示，用户仍可从发行版页面手动安装新版。
+在[发行页](https://github.com/CodexSpaceSafe-Projects/mindroot/releases)手动下载适用于你的 Mac 的 DMG 并安装。新版本继续使用同一应用数据目录读取已有的导图和自定义模板。

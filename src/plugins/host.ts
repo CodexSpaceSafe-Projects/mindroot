@@ -1,13 +1,10 @@
 import { create } from 'zustand'
-import { mergeDocs } from '../sync/merge'
 import { isTauri } from '../io/env'
-import { store } from '../io/storage'
-import { commit, markSaved, replaceDoc, useDoc } from '../state/doc'
-import { createFromOutline, refreshLibrary } from '../state/library'
-import { flushSave, pauseSaves, saveListeners } from '../state/persist'
-import { askConfirm, askPrompt, goTo, toast, ui } from '../state/ui'
+import { commit, useDoc } from '../state/doc'
+import { createFromOutline } from '../state/library'
+import { askPrompt, goTo, toast, ui } from '../state/ui'
 import type { Command } from '../ui/commands'
-import type { AppEvent, Disposable, NewMapAction, NetRequest, NetResponse, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
+import type { Disposable, NewMapAction, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
 
 export interface PluginRecord {
   manifest: PluginManifest
@@ -36,22 +33,17 @@ interface Loaded {
 }
 const loaded = new Map<string, Loaded>()
 const pluginSources = new Map<string, Plugin>()
-const handlers = new Map<AppEvent, Set<{ pluginId: string; fn: (p?: any) => void | Promise<void> }>>()
 
 // ---------- settings storage ----------
 
 async function readSettings(id: string): Promise<Record<string, unknown> | null> {
-  try {
-    if (isTauri) {
-      const { invoke } = await import('@tauri-apps/api/core')
-      const text = await invoke<string | null>('plugin_settings_get', { id })
-      return text ? JSON.parse(text) : null
-    }
-    const t = localStorage.getItem(`mr.plugin.${id}`)
-    return t ? JSON.parse(t) : null
-  } catch {
-    return null
-  }
+  const text = isTauri
+    ? await (await import('@tauri-apps/api/core')).invoke<string | null>('plugin_settings_get', { id })
+    : localStorage.getItem(`mr.plugin.${id}`)
+  if (text === null) return null
+  const settings: unknown = JSON.parse(text)
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('设置文件格式无效。')
+  return settings as Record<string, unknown>
 }
 
 async function writeSettings(id: string, value: object) {
@@ -61,39 +53,7 @@ async function writeSettings(id: string, value: object) {
   } else localStorage.setItem(`mr.plugin.${id}`, JSON.stringify(value))
 }
 
-// ---------- network and secrets ----------
-
-const isLocalHost = (u: URL) => u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]'
-
-/** https only; plain http is allowed only to this computer (development and tests). */
-function checkUrl(raw: string): URL {
-  let u: URL
-  try {
-    u = new URL(raw)
-  } catch {
-    throw new Error('网址无效')
-  }
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocalHost(u))) throw new Error('请使用 https:// 地址，只有本机地址可以使用 http')
-  return u
-}
-
-async function netRequest(req: NetRequest): Promise<NetResponse> {
-  checkUrl(req.url)
-  if (isTauri) {
-    const { invoke } = await import('@tauri-apps/api/core')
-    return invoke<NetResponse>('net_request', { req: { method: 'GET', ...req } })
-  }
-  const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), req.timeoutMs ?? 60_000)
-  try {
-    const res = await fetch(req.url, { method: req.method ?? 'GET', headers: req.headers, body: req.body, signal: ctl.signal })
-    return { status: res.status, body: await res.text() }
-  } catch (error) {
-    throw new Error(ctl.signal.aborted ? '请求超时' : '无法连接服务器，请检查网络连接', { cause: error })
-  } finally {
-    clearTimeout(timer)
-  }
-}
+// ---------- secrets ----------
 
 const secretKey = (pid: string, key: string) => `mr.secret.${pid}.${key}`
 
@@ -152,22 +112,12 @@ function createContext(plugin: Plugin, l: Loaded): PluginContext {
         return track(l, { dispose: () => set((s) => ({ panels: s.panels.filter((x) => x.pluginId !== pid) })) })
       },
     },
-    events: {
-      on(event, fn) {
-        const entry = { pluginId: pid, fn }
-        if (!handlers.has(event)) handlers.set(event, new Set())
-        handlers.get(event)!.add(entry)
-        return track(l, { dispose: () => void handlers.get(event)?.delete(entry) })
-      },
-    },
     ui: {
       toast: (text, kind) => toast(text, kind),
-      confirm: (o) => askConfirm(o),
       openSettings: (tab) => ui.setSettings(true, tab ?? pid),
       prompt: (o) => askPrompt(o),
     },
     library: {
-      refresh: () => refreshLibrary(),
       async create(outline, opts) {
         const id = await createFromOutline(outline)
         if (opts?.open) goTo({ name: 'editor', id })
@@ -184,39 +134,12 @@ function createContext(plugin: Plugin, l: Loaded): PluginContext {
     docs: {
       openId: () => useDoc.getState().doc?.meta.id ?? null,
       current: () => useDoc.getState().doc,
-      flush: () => flushSave(),
-      pauseSaves: () => pauseSaves(),
-      reloadOpen: reloadOpenDoc,
       // the label is for future history UI; every call is one undo step
       edit: (_label, recipe) => commit(recipe),
       selection: () => [...useDoc.getState().selection],
     },
-    net: { request: netRequest },
     secrets: makeSecrets(pid),
   }
-}
-
-/**
- * Re-read the open map from disk after something else changed it. If the user has unsaved
- * edits, they are merged into the incoming version (same three-way merge as sync).
- */
-export async function reloadOpenDoc() {
-  const s = useDoc.getState()
-  if (!s.doc) return
-  const disk = await store.load(s.doc.meta.id)
-  if (!disk) return
-  const now = useDoc.getState()
-  if (!now.doc || now.doc.meta.id !== disk.meta.id) return
-  const unsaved = now.saveState === 'dirty' || now.saveState === 'saving'
-  if (!unsaved) {
-    if (disk.meta.updatedAt === now.doc.meta.updatedAt && JSON.stringify(disk.nodes) === JSON.stringify(now.doc.nodes)) return
-    replaceDoc(disk, false)
-    markSaved(disk)
-    return
-  }
-  const r = mergeDocs((now.savedDoc ?? disk) as any, now.doc as any, disk as any)
-  replaceDoc(r.doc, true)
-  markSaved(disk)
 }
 
 // ---------- lifecycle ----------
@@ -264,7 +187,7 @@ interface CoreSettings {
 }
 
 async function coreSettings(): Promise<CoreSettings> {
-  const v = (await readSettings(CORE)) ?? {}
+  const v = (await readSettings(CORE).catch(() => null)) ?? {}
   return { disabled: Array.isArray(v.disabled) ? v.disabled.filter((id): id is string => typeof id === 'string' && pluginSources.has(id)) : [] }
 }
 
@@ -273,7 +196,6 @@ export async function startPlugins(plugins: readonly Plugin[]) {
   pluginSources.clear()
   for (const plugin of plugins) pluginSources.set(plugin.manifest.id, plugin)
   const core = await coreSettings()
-  saveListeners.add(emitSaved)
   set({
     plugins: plugins.map((plugin) => ({
       manifest: plugin.manifest,
@@ -282,10 +204,7 @@ export async function startPlugins(plugins: readonly Plugin[]) {
   })
   for (const plugin of plugins) if (!core.disabled.includes(plugin.manifest.id)) await activate(plugin)
   set({ ready: true })
-  emit('app:ready')
 }
-
-const emitSaved = (id: string) => emit('doc:saved', { id })
 
 export async function setPluginEnabled(id: string, enabled: boolean) {
   const plugin = pluginSources.get(id)
@@ -298,22 +217,4 @@ export async function setPluginEnabled(id: string, enabled: boolean) {
     await deactivate(id)
     setRecord(id, { state: 'disabled', error: undefined })
   } else if (!loaded.has(id)) await activate(plugin)
-}
-
-// ---------- events ----------
-
-export function emit(event: AppEvent, payload?: unknown) {
-  for (const h of handlers.get(event) ?? []) {
-    try {
-      void Promise.resolve(h.fn(payload)).catch((e) => console.error(`plugin ${h.pluginId} ${event}`, e))
-    } catch (e) {
-      console.error(`plugin ${h.pluginId} ${event}`, e)
-    }
-  }
-}
-
-/** Like `emit`, but waits for async handlers (at most `timeoutMs`). */
-export async function emitAndWait(event: AppEvent, payload?: unknown, timeoutMs = 8000) {
-  const runs = [...(handlers.get(event) ?? [])].map((h) => Promise.resolve().then(() => h.fn(payload)).catch((e) => console.error(`plugin ${h.pluginId} ${event}`, e)))
-  await Promise.race([Promise.all(runs), new Promise((r) => setTimeout(r, timeoutMs))])
 }

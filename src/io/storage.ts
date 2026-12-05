@@ -11,7 +11,7 @@ export interface MapStore {
   list(): Promise<MapMeta[]>
   load(id: string): Promise<MapDoc | null>
   save(doc: MapDoc): Promise<void>
-  /** Persist derived data (thumbnail, search text) that is not part of the synced file. */
+  /** Persist derived data (thumbnail, search text) that is not part of the map file. */
   saveCache(doc: MapDoc): Promise<void>
   remove(id: string): Promise<void>
 }
@@ -74,14 +74,13 @@ let idb: Promise<IDBDatabase> | null = null
 
 function openIdb(): Promise<IDBDatabase> {
   idb ??= new Promise((resolve, reject) => {
-    // version 4 adds `syncbase` (src/sync/baseStore.ts): what Cloud sync last agreed on. It is never synced itself.
+    // Keep version 4 so databases created by earlier releases remain readable.
     const req = indexedDB.open('mindroot', 4)
     req.onupgradeneeded = () => {
       const db = req.result
       if (!db.objectStoreNames.contains('maps')) db.createObjectStore('maps')
       if (!db.objectStoreNames.contains('assets')) db.createObjectStore('assets')
       if (!db.objectStoreNames.contains('templates')) db.createObjectStore('templates')
-      if (!db.objectStoreNames.contains('syncbase')) db.createObjectStore('syncbase')
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
@@ -91,7 +90,7 @@ function openIdb(): Promise<IDBDatabase> {
   return idb
 }
 
-export async function idbTx<T>(storeName: 'maps' | 'assets' | 'templates' | 'syncbase', mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function idbTx<T>(storeName: 'maps' | 'assets' | 'templates', mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openIdb()
   return new Promise((resolve, reject) => {
     const req = fn(db.transaction(storeName, mode).objectStore(storeName))

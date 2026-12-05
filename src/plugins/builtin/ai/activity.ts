@@ -12,6 +12,7 @@ export interface Activity {
 }
 
 export const useActivity = create<{ current: Activity | null }>(() => ({ current: null }))
+export const workingMaps = new Set<string>()
 
 let seq = 0
 

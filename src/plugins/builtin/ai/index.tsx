@@ -2,26 +2,18 @@ import { Sparkles } from 'lucide-react'
 import { addChild, setText } from '../../../core/tree'
 import { normalizeTag } from '../../../core/tags'
 import type { Plugin, PluginContext } from '../../types'
-import { beginActivity, shortModel } from './activity'
+import { beginActivity, shortModel, workingMaps } from './activity'
 import { AiSettings } from './AiSettings'
 import { AiStatus } from './AiStatus'
-import { chat, MAP_MAX_TOKENS, parseAiJson, parseItems, parseText, parseTree, type AiConfig, type ChatMessage } from './client'
+import { chat, MAP_MAX_TOKENS, parseAiJson, parseItems, parseText, parseTree, type ChatMessage } from './client'
+import { sameAiConfig } from './config'
+import { loadAiProfile } from './profile'
 import { expandMessages, gapsMessages, generateMessages, MAX_SOURCE_CHARS, rewriteMessages, summarizeMessages } from './prompts'
-
-export const AI_DEFAULTS: AiConfig = { kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', timeoutMs: 60_000 }
+import { closeUpdateMap, openUpdateMap } from './updateFeature'
 
 type Task = 'expand' | 'gaps' | 'summarize' | 'rewrite'
 
-const WORKING = new Set<string>()
-
 async function run(ctx: PluginContext, task: Task) {
-  const cfg = await ctx.settings.get(AI_DEFAULTS)
-  const key = (await ctx.secrets!.get('apikey')) ?? ''
-  if (!key.trim()) {
-    ctx.ui.toast('请先在「设置 → AI 助手」中添加 API 密钥', 'error')
-    ctx.ui.openSettings()
-    return
-  }
   const doc = ctx.docs.current()
   const mapId = ctx.docs.openId()
   const sel = ctx.docs.selection()
@@ -30,14 +22,25 @@ async function run(ctx: PluginContext, task: Task) {
     ctx.ui.toast('请先选择一个节点', 'info')
     return
   }
-  if (WORKING.has(mapId)) return ctx.ui.toast('AI 正在处理此思维导图', 'info')
+  const profile = await loadAiProfile(ctx).catch((error: unknown) => {
+    ctx.ui.toast(error instanceof Error ? error.message : String(error), 'error')
+    return null
+  })
+  if (!profile || ctx.docs.openId() !== mapId || !ctx.docs.current()?.nodes[id]) return
+  const { config: cfg, key } = profile
+  if (!key) {
+    ctx.ui.toast('请先在「设置 → AI 助手」中添加 API 密钥', 'error')
+    ctx.ui.openSettings()
+    return
+  }
+  if (workingMaps.has(mapId)) return ctx.ui.toast('AI 正在处理此思维导图', 'info')
   const messages: ChatMessage[] = { expand: expandMessages, gaps: gapsMessages, summarize: summarizeMessages, rewrite: rewriteMessages }[task](doc, id)
 
   const name = (doc.nodes[id].text.replace(/\s+/g, ' ').trim() || '此节点').slice(0, 40)
   const activity = beginActivity(`${{ expand: '正在扩展', gaps: '正在查找缺漏', summarize: '正在总结', rewrite: '正在改写' }[task]}「${name}」`, `正在请求 ${shortModel(cfg.model)}`)
-  WORKING.add(mapId)
+  workingMaps.add(mapId)
   try {
-    const answer = await chat(cfg, key, messages, ctx.net!)
+    const answer = await chat(cfg, key, messages)
     // the map may have changed or closed while the model was thinking
     if (ctx.docs.openId() !== mapId || !ctx.docs.current()?.nodes[id]) {
       ctx.ui.toast('AI 处理期间思维导图已更改，本次结果未应用', 'info')
@@ -69,16 +72,15 @@ async function run(ctx: PluginContext, task: Task) {
   } catch (e) {
     ctx.ui.toast(e instanceof Error ? e.message : String(e), 'error')
   } finally {
-    WORKING.delete(mapId)
+    workingMaps.delete(mapId)
     activity.end()
   }
 }
 
 /** Ask for a topic or a text, then make a new map from the model's answer and open it. */
 async function generate(ctx: PluginContext) {
-  const cfg = await ctx.settings.get(AI_DEFAULTS)
-  const key = (await ctx.secrets!.get('apikey')) ?? ''
-  if (!key.trim()) {
+  const { config: cfg, key } = await loadAiProfile(ctx)
+  if (!key) {
     ctx.ui.toast('请先在「设置 → AI 助手」中添加 API 密钥', 'error')
     ctx.ui.openSettings()
     return
@@ -93,7 +95,11 @@ async function generate(ctx: PluginContext) {
       let answer: string
       state.status(`正在请求 ${shortModel(cfg.model)} 生成思维导图…`)
       try {
-        answer = await chat(cfg, key, generateMessages(source), ctx.net!, MAP_MAX_TOKENS)
+        if (state.cancelled()) return
+        const current = await loadAiProfile(ctx)
+        if (!sameAiConfig(current.config, cfg) || !current.key) return 'AI 服务设置已更改，请重新打开此窗口。'
+        if (state.cancelled()) return
+        answer = await chat(cfg, current.key, generateMessages(source), { maxTokens: MAP_MAX_TOKENS })
       } catch (e) {
         return e instanceof Error ? e.message : String(e)
       }
@@ -113,7 +119,7 @@ export const aiPlugin: Plugin = {
     id: 'mindroot.ai',
     name: 'AI 助手',
     version: '1.1.0',
-    description: '根据主题或粘贴的文本新建思维导图，也可以扩展节点、总结分支、查找缺漏或改写文本。支持自选兼容 OpenAI 或 Anthropic 的模型，仅发送你提供的文本或选中的分支。',
+    description: '从文本生成或更新思维导图，也可以扩展节点、总结分支、查找缺漏和改写文字。支持自选兼容 OpenAI 或 Anthropic 的模型。',
   },
   activate(ctx) {
     const cmd = (id: Task, title: string) => ctx.commands.register({ id, title, group: 'AI', run: () => run(ctx, id) })
@@ -121,9 +127,11 @@ export const aiPlugin: Plugin = {
     cmd('gaps', 'AI：查找此节点下的缺漏')
     cmd('summarize', 'AI：将此分支总结到笔记')
     cmd('rewrite', 'AI：改写此节点的文本')
+    ctx.commands.register({ id: 'update-map', title: 'AI：更新导图', group: 'AI', run: () => openUpdateMap(ctx) })
     ctx.commands.register({ id: 'generate', title: 'AI：根据主题或文本新建思维导图', group: 'AI', run: () => generate(ctx) })
     ctx.newMap.register({ id: 'generate', title: '用 AI 生成', hint: '根据主题或粘贴的文本新建思维导图', icon: <Sparkles size={15} />, run: () => generate(ctx) })
     ctx.status.register({ id: 'working', order: 10, render: () => <AiStatus /> })
     ctx.settingsPanel.register({ title: 'AI 助手', render: () => <AiSettings ctx={ctx} /> })
   },
+  deactivate: closeUpdateMap,
 }

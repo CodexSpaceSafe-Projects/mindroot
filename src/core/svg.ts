@@ -1,5 +1,6 @@
 import { arrowHead, bracketPath, DASH, relationPath, edgePath } from './edges'
 import { resolveColor, withAlpha } from './themes'
+import { isEmbeddedRasterImage } from './images'
 import type { LayoutResult } from './layout'
 import { boundsOf } from './layout'
 import { fontStack, PLACEHOLDER } from './measure'
@@ -41,6 +42,7 @@ export function renderSvg(doc: MapDoc, layout: LayoutResult, opts: SvgOptions): 
   const b = { x: rb.x - pad - extra, y: rb.y - pad - extra, w: rb.w + (pad + extra) * 2, h: rb.h + (pad + extra) * 2 }
   const font = (m: { fontWeight: number; fontSize: number }) => `font-weight="${m.fontWeight}" font-size="${m.fontSize}"`
   const out: string[] = []
+  const gradientIds = new Map<string, string>()
 
   out.push(
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${Math.ceil(b.w)}" height="${Math.ceil(b.h)}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" font-family="${fontStack(doc.font).replace(/"/g, "'")}">`,
@@ -50,7 +52,10 @@ export function renderSvg(doc: MapDoc, layout: LayoutResult, opts: SvgOptions): 
   out.push('<defs>')
   for (const id of layout.order) {
     const v = nodeVisual(doc, layout, ctx, id)
-    if (v.gradient) out.push(`<linearGradient id="g-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${v.gradient[0]}"/><stop offset="1" stop-color="${v.gradient[1]}"/></linearGradient>`)
+    if (!v.gradient) continue
+    const key = `g-${opts.dark ? 'dark' : 'light'}-${gradientIds.size}`
+    gradientIds.set(id, key)
+    out.push(`<linearGradient id="${key}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${v.gradient[0]}"/><stop offset="1" stop-color="${v.gradient[1]}"/></linearGradient>`)
   }
   out.push('</defs>')
   if (opts.background) out.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${pal.bg}"/>`)
@@ -60,7 +65,7 @@ export function renderSvg(doc: MapDoc, layout: LayoutResult, opts: SvgOptions): 
     const gb = layout.groupBoxes[g.id]
     if (!gb) continue
     const c = resolveColor(g.color, ctx.theme, opts.dark) ?? pal.muted
-    out.push(`<rect data-group="${g.id}" x="${gb.x}" y="${gb.y}" width="${gb.w}" height="${gb.h}" rx="16" fill="${withAlpha(c, 0.08)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 5"/>`)
+    out.push(`<rect data-group="${esc(g.id)}" x="${gb.x}" y="${gb.y}" width="${gb.w}" height="${gb.h}" rx="16" fill="${withAlpha(c, 0.08)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 5"/>`)
     if (g.label) out.push(`<text x="${gb.x + 12}" y="${gb.y + 14}" font-size="12" font-weight="600" fill="${c}" dominant-baseline="central">${esc(g.label)}</text>`)
   }
 
@@ -69,13 +74,13 @@ export function renderSvg(doc: MapDoc, layout: LayoutResult, opts: SvgOptions): 
   for (const s of doc.summaries ?? []) {
     const sb = layout.summaryBoxes[s.id]
     if (!sb) continue
-    out.push(`<path data-summary="${s.id}" d="${bracketPath(sb.bracket, sb.side)}" stroke="${pal.muted}" stroke-width="2"/>`)
+    out.push(`<path data-summary="${esc(s.id)}" d="${bracketPath(sb.bracket, sb.side)}" stroke="${pal.muted}" stroke-width="2"/>`)
   }
   for (const id of layout.order) {
     const n = doc.nodes[id]
     if (!n.parentId || n.sticky) continue
     const v = nodeVisual(doc, layout, ctx, id)
-    out.push(`<path${opts.interactive ? ` data-edge="${id}"` : ''} d="${edgePath(doc.edge, layout.boxes[n.parentId], layout.boxes[id], layout.attach[id])}" stroke="${v.accent}" stroke-width="${v.edgeWidth}" opacity="0.85"/>`)
+    out.push(`<path${opts.interactive ? ` data-edge="${esc(id)}"` : ''} d="${edgePath(doc.edge, layout.boxes[n.parentId], layout.boxes[id], layout.attach[id])}" stroke="${v.accent}" stroke-width="${v.edgeWidth}" opacity="0.85"/>`)
   }
   for (const r of doc.relations) {
     const a = layout.boxes[r.from]
@@ -107,9 +112,10 @@ export function renderSvg(doc: MapDoc, layout: LayoutResult, opts: SvgOptions): 
     const bx = layout.boxes[id]
     const m = layout.metrics[id]
     const v = nodeVisual(doc, layout, ctx, id)
-    out.push(`<g${opts.interactive ? ` data-node="${id}"${n.children.length ? ' class="has-kids"' : ''}` : ''} transform="translate(${bx.x} ${bx.y})">`)
+    out.push(`<g${opts.interactive ? ` data-node="${esc(id)}"${n.children.length ? ' class="has-kids"' : ''}` : ''} transform="translate(${bx.x} ${bx.y})">`)
     if (v.fill || v.stroke) {
-      const fill = v.gradient ? `url(#g-${id})` : (v.fill ?? 'none')
+      const gradient = gradientIds.get(id)
+      const fill = gradient ? `url(#${gradient})` : (v.fill ?? 'none')
       out.push(
         `<rect width="${bx.w}" height="${bx.h}" rx="${v.radius}" fill="${fill}" ${v.stroke ? `stroke="${v.stroke}" stroke-width="${v.strokeWidth}"` : ''}/>`,
       )
@@ -151,7 +157,7 @@ export function renderSvg(doc: MapDoc, layout: LayoutResult, opts: SvgOptions): 
     if (n.tags?.length) badge('#')
     if (n.mapLink) badge(opts.pdfSafe ? '›' : '⇢')
 
-    if (n.image) {
+    if (n.image && isEmbeddedRasterImage(n.image.src)) {
       out.push(`<image x="${(bx.w - m.imgW) / 2}" y="${top + textBlockH + 8}" width="${m.imgW}" height="${m.imgH}" href="${esc(n.image.src)}" preserveAspectRatio="xMidYMid slice"/>`)
     }
     out.push('</g>')

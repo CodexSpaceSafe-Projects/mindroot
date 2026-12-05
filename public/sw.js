@@ -5,7 +5,7 @@
 // - /assets/*     cache first. The file names hold a hash, so a kept copy is always the right one.
 // - the app page  network first, then the kept copy. A new deploy shows on the next visit with a network.
 // - other files   the kept copy at once, and a fresh copy in the background.
-// - other sites   not touched (AI services, GitHub release metadata, configured cloud servers).
+// - other sites   not touched.
 
 const BUILD = '__BUILD__'
 const PRECACHE = /*__PRECACHE__*/ []
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
-  // Same-origin cloud sync requests must always go to the network.
+  // Never cache API requests.
   if (url.pathname.startsWith('/api/')) return
 
   if (req.mode === 'navigate') {

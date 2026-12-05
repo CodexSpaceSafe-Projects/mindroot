@@ -18,11 +18,6 @@ usage() {
   --sites <folder>       边缘 Caddy 的站点配置目录，默认 /opt/infra/caddy/sites。
   --edge <container>     边缘 Caddy 的容器名，默认 caddy。
   --network <name>       与边缘 Caddy 共享的 Docker 网络，默认 edge。
-  --script-src <origin>  在安全策略中为脚本额外允许一个来源，如 https://example.com。
-                         默认无额外来源。
-  --cloudflare-analytics 等同于 --script-src https://static.cloudflareinsights.com，
-                         供通过 Cloudflare 代理的站点使用 Cloudflare Web Analytics。
-                         每次运行时都要传入此选项，省略时会移除该来源。
   --remove               移除站点配置文件、容器和 Compose 配置目录，保留静态文件。
   --dry-run              预览操作步骤。
   -h, --help             显示此帮助。
@@ -36,7 +31,7 @@ say() { printf '%s==>%s %s\n' "$B" "$Z" "$*"; }
 die() { printf '%s错误：%s%s\n' "$R" "$Z" "$*" >&2; exit 1; }
 
 HOST="${MINDROOT_WEB_HOST:-}"; PORT=22; DOMAIN="mindroot.app"; DEST=""
-STACK="/opt/infra/mindroot"; SITES="/opt/infra/caddy/sites"; EDGE="caddy"; NET="edge"; SCRIPT_SRC=""; DRY=0; REMOVE=0
+STACK="/opt/infra/mindroot"; SITES="/opt/infra/caddy/sites"; EDGE="caddy"; NET="edge"; DRY=0; REMOVE=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -48,8 +43,6 @@ while [[ $# -gt 0 ]]; do
     --sites) SITES="${2:?--sites 需要一个值}"; shift 2 ;;
     --edge) EDGE="${2:?--edge 需要一个值}"; shift 2 ;;
     --network) NET="${2:?--network 需要一个值}"; shift 2 ;;
-    --script-src) SCRIPT_SRC="${2:?--script-src 需要一个值}"; shift 2 ;;
-    --cloudflare-analytics) SCRIPT_SRC="https://static.cloudflareinsights.com"; shift ;;
     --remove) REMOVE=1; shift ;;
     --dry-run) DRY=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -61,7 +54,6 @@ done
 [[ "$DOMAIN" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || die "--domain 必须是有效的主机名"
 DEST="${DEST:-/var/www/$DOMAIN}"
 for p in "$DEST" "$STACK" "$SITES"; do [[ "$p" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "无效的绝对目录路径 $p"; done
-[[ -z "$SCRIPT_SRC" || "$SCRIPT_SRC" =~ ^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || die "--script-src 必须是类似 https://example.com 的来源"
 [[ "$EDGE" =~ ^[A-Za-z0-9_.-]+$ && "$NET" =~ ^[A-Za-z0-9_.-]+$ ]] || die "容器名或网络名无效"
 
 cd "$(dirname "$0")/.."
@@ -77,7 +69,6 @@ if [[ $DRY -eq 1 ]]; then
   else
     echo "  创建 $DEST 和 $STACK"
     echo "  将 deploy/web/docker/{compose.yml,Caddyfile} 复制到 $STACK，并写入 $STACK/.env"
-    echo "  安全策略额外允许的脚本来源：${SCRIPT_SRC:-无}"
     echo "  运行 docker compose up -d（容器 mindroot-web，网络 $NET，无公开端口）"
     echo "  为 $DOMAIN 写入 $SITE_FILE，校验后重新加载容器 $EDGE 的配置"
   fi
@@ -96,7 +87,7 @@ say "正在检查服务器"
   || die "$HOST 缺少边缘容器 $EDGE、网络 $NET 或目录 $SITES"
 
 say "正在将 Compose 配置复制到 $HOST:$STACK"
-"${SSH[@]}" "set -eu; mkdir -p '$DEST' '$STACK'; printf 'MINDROOT_WEB_ROOT=%s\nMINDROOT_EDGE_NETWORK=%s\nMINDROOT_SCRIPT_SRC=%s\n' '$DEST' '$NET' '$SCRIPT_SRC' > '$STACK/.env'"
+"${SSH[@]}" "set -eu; mkdir -p '$DEST' '$STACK'; printf 'MINDROOT_WEB_ROOT=%s\nMINDROOT_EDGE_NETWORK=%s\n' '$DEST' '$NET' > '$STACK/.env'"
 scp -q -P "$PORT" -o BatchMode=yes deploy/web/docker/compose.yml deploy/web/docker/Caddyfile "$HOST:$STACK/"
 
 say "正在启动容器 mindroot-web"

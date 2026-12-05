@@ -96,6 +96,16 @@ describe('AI: "New map" in the app', async () => {
     expect(await ids()).toEqual(before)
   })
 
+  it('does not submit a dialog opened for a previous endpoint', async () => {
+    const f = reply(MAP)
+    await setup(f)
+    useRegistry.getState().newMap[0].run()
+    await settle()
+    localStorage.setItem('mr.plugin.mindroot.ai', JSON.stringify({ kind: 'openai', baseUrl: 'https://elsewhere.example/v1', model: 'm' }))
+    expect(await useUi.getState().prompt!.submit!('Topic', { cancelled: () => false, status: () => {} })).toMatch(/设置已更改/)
+    expect(f).not.toHaveBeenCalled()
+  })
+
   it('without an API key nothing is asked and nothing is sent', async () => {
     const f = reply(MAP)
     await setup(f, '')

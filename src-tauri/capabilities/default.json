@@ -20,8 +20,6 @@
     "core:window:allow-center",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
-    "global-shortcut:allow-is-registered",
-    "updater:default",
-    "process:allow-restart"
+    "global-shortcut:allow-is-registered"
   ]
 }

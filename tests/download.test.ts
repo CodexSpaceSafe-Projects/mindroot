@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectArch, detectOs, downloads, installSteps, primaryDownload, parseInstallerRelease } from '../src/core/download'
+import { detectOs, installSteps } from '../src/core/download'
 
 const UA = {
   macSafari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
@@ -28,90 +28,6 @@ describe('detectOs', () => {
   it('gives unknown for a system without an installer', () => {
     expect(detectOs({ platform: 'Linux x86_64', userAgent: UA.chromeOs })).toBe('unknown')
     expect(detectOs({})).toBe('unknown')
-  })
-})
-
-describe('detectArch', () => {
-  it('reads the processor from a Chromium browser', () => {
-    expect(detectArch({ uaArch: 'arm' })).toBe('arm')
-    expect(detectArch({ uaArch: 'x86' })).toBe('x64')
-  })
-
-  it('does not guess from a Mac user agent, which says Intel on all Macs', () => {
-    expect(detectArch({ platform: 'MacIntel', userAgent: UA.macSafari })).toBe('unknown')
-  })
-
-  it('sees Linux on ARM', () => {
-    expect(detectArch({ platform: 'Linux aarch64' })).toBe('arm')
-  })
-})
-
-describe('downloads', () => {
-  const list = downloads('0.3.0')
-
-  it('uses the file names of the release', () => {
-    expect(list.map((d) => d.file)).toEqual([
-      'Mindroot_0.3.0_aarch64.dmg', 'Mindroot_0.3.0_x64.dmg', 'Mindroot_0.3.0_x64-setup.exe', 'Mindroot_0.3.0_x64_en-US.msi',
-      'Mindroot_0.3.0_amd64.AppImage', 'Mindroot_0.3.0_amd64.deb', 'Mindroot-0.3.0-1.x86_64.rpm',
-    ])
-    expect(list[0].url).toBe('https://github.com/CodexSpaceSafe-Projects/mindroot/releases/download/v0.3.0/Mindroot_0.3.0_aarch64.dmg')
-  })
-
-  it('offers the installer that fits the computer', () => {
-    expect(primaryDownload(list, 'mac', 'arm')?.id).toBe('mac-arm')
-    expect(primaryDownload(list, 'mac', 'x64')?.id).toBe('mac-intel')
-    expect(primaryDownload(list, 'mac', 'unknown')?.id).toBe('mac-arm')
-    expect(primaryDownload(list, 'windows', 'unknown')?.id).toBe('win-exe')
-    expect(primaryDownload(list, 'windows', 'arm')?.id).toBe('win-exe')
-    expect(primaryDownload(list, 'linux', 'x64')?.id).toBe('linux-appimage')
-  })
-
-  it('offers nothing when no installer fits', () => {
-    expect(primaryDownload(list, 'linux', 'arm')).toBeNull()
-    expect(primaryDownload(list, 'mobile', 'arm')).toBeNull()
-    expect(primaryDownload(list, 'unknown', 'unknown')).toBeNull()
-  })
-})
-
-describe('parseInstallerRelease', () => {
-  const assets = (version: string, msiLocale?: 'en-US' | 'zh-CN') => downloads(version, msiLocale).map((d) => ({ name: d.file }))
-
-  it('reads the version of a published release', () => {
-    expect(parseInstallerRelease({ tag_name: 'v0.4.1', assets: [...assets('0.4.1'), { name: 'latest.json' }] })).toEqual({
-      version: '0.4.1',
-      installers: downloads('0.4.1'),
-    })
-  })
-
-  it('accepts and prefers the Simplified Chinese MSI when available', () => {
-    const localized = assets('0.4.1', 'zh-CN')
-    const mixed = [...localized, { name: 'Mindroot_0.4.1_x64_en-US.msi' }]
-    for (const installers of [localized, mixed]) {
-      expect(parseInstallerRelease({ tag_name: 'v0.4.1', assets: installers })?.installers).toEqual(downloads('0.4.1', 'zh-CN'))
-    }
-    expect(downloads('0.4.1', 'zh-CN').find((d) => d.id === 'win-msi')?.url).toBe(
-      'https://github.com/CodexSpaceSafe-Projects/mindroot/releases/download/v0.4.1/Mindroot_0.4.1_x64_zh-CN.msi',
-    )
-  })
-
-  it('accepts a macOS-only release and only lists confirmed installers', () => {
-    const macOS = assets('0.4.1').slice(0, 2)
-    const release = parseInstallerRelease({ tag_name: 'v0.4.1', assets: [...macOS, { name: 'latest.json' }] })
-    expect(release?.version).toBe('0.4.1')
-    expect(release?.installers.map(({ file }) => file)).toEqual(macOS.map(({ name }) => name))
-    expect(primaryDownload(release!.installers, 'windows', 'x64')).toBeNull()
-  })
-
-  it('refuses a release that the page cannot link to', () => {
-    expect(parseInstallerRelease({ tag_name: 'v0.4.1', draft: true, assets: assets('0.4.1') })).toBeNull()
-    expect(parseInstallerRelease({ tag_name: 'v0.4.1', prerelease: true, assets: assets('0.4.1') })).toBeNull()
-    expect(parseInstallerRelease({ tag_name: 'nightly', assets: assets('0.4.1') })).toBeNull()
-    expect(parseInstallerRelease({ tag_name: '0.4.1', assets: assets('0.4.1') })).toBeNull()
-    expect(parseInstallerRelease({ tag_name: 'v0.4.1', assets: assets('0.4.1').slice(1) })).toBeNull() // a build is missing
-    expect(parseInstallerRelease({ tag_name: 'v0.4.1' })).toBeNull()
-    expect(parseInstallerRelease({ message: 'API rate limit exceeded' })).toBeNull()
-    expect(parseInstallerRelease(null)).toBeNull()
-    expect(parseInstallerRelease('v0.4.1')).toBeNull()
   })
 })
 

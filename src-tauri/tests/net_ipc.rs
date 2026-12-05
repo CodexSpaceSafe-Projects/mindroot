@@ -44,6 +44,15 @@ fn serve(status: &str, body: Vec<u8>) -> (u16, std::thread::JoinHandle<String>) 
     (port, h)
 }
 
+fn set_local_endpoint(w: &W, port: u16) -> String {
+    let base = format!("http://127.0.0.1:{port}/v1");
+    call(w, "plugin_settings_set", json!({
+        "id": "mindroot.ai",
+        "json": json!({ "kind": "openai", "baseUrl": base }).to_string(),
+    })).unwrap();
+    format!("{base}/chat/completions")
+}
+
 #[test]
 fn net_and_secrets_work_the_way_the_frontend_calls_them() {
     let home = std::env::temp_dir().join(format!("mindroot-net-{}", std::process::id()));
@@ -57,34 +66,44 @@ fn net_and_secrets_work_the_way_the_frontend_calls_them() {
 
     // a normal request: method, headers and body reach the server; status and body come back
     let (port, h) = serve("201 Created", br#"{"ok":true}"#.to_vec());
+    let url = set_local_endpoint(&w, port);
     let res = call(&w, "net_request", json!({ "req": {
-        "url": format!("http://127.0.0.1:{port}/v1/x"), "method": "POST",
-        "headers": { "x-test": "yes" }, "body": "{\"a\":1}"
+        "url": url, "method": "POST",
+        "headers": { "Content-Type": "application/json" }, "body": "{\"a\":1}"
     }})).unwrap();
     assert_eq!(res["status"], 201);
     assert_eq!(res["body"], r#"{"ok":true}"#);
     let raw = h.join().unwrap().to_lowercase();
-    assert!(raw.starts_with("post /v1/x"), "{raw}");
-    assert!(raw.contains("x-test: yes"), "{raw}");
+    assert!(raw.starts_with("post /v1/chat/completions"), "{raw}");
+    assert!(raw.contains("content-type: application/json"), "{raw}");
     assert!(raw.contains("{\"a\":1}"), "{raw}");
 
     // an error status is data, not an error
     let (port, h) = serve("429 Too Many Requests", b"slow down".to_vec());
-    let res = call(&w, "net_request", json!({ "req": { "url": format!("http://127.0.0.1:{port}/") } })).unwrap();
+    let url = set_local_endpoint(&w, port);
+    let res = call(&w, "net_request", json!({ "req": { "url": url, "method": "POST" } })).unwrap();
     assert_eq!(res["status"], 429);
     h.join().unwrap();
 
+    // Redirects are returned to the caller without another network request.
+    let (port, h) = serve("307 Temporary Redirect\r\nLocation: /elsewhere", Vec::new());
+    let url = set_local_endpoint(&w, port);
+    let res = call(&w, "net_request", json!({ "req": { "url": url, "method": "POST" } })).unwrap();
+    assert_eq!(res["status"], 307);
+    h.join().unwrap();
+
     // plain http to a non-local host is refused before any connection
-    let e = call(&w, "net_request", json!({ "req": { "url": "http://example.com/" } })).unwrap_err();
+    let e = call(&w, "net_request", json!({ "req": { "url": "http://example.com/", "method": "POST" } })).unwrap_err();
     assert!(e.as_str().unwrap().contains("https"), "{e}");
-    // other schemes, bad methods, bad header names
-    assert!(call(&w, "net_request", json!({ "req": { "url": "file:///etc/passwd" } })).is_err());
-    assert!(call(&w, "net_request", json!({ "req": { "url": "https://example.com/", "method": "TRACE" } })).is_err());
-    assert!(call(&w, "net_request", json!({ "req": { "url": "https://example.com/", "headers": { "bad header": "x" } } })).is_err());
+    // other destinations/routes, methods, and caller-supplied host headers are refused
+    assert!(call(&w, "net_request", json!({ "req": { "url": format!("http://127.0.0.1:{port}/v1/models"), "method": "POST" } })).is_err());
+    assert!(call(&w, "net_request", json!({ "req": { "url": url, "method": "GET" } })).is_err());
+    assert!(call(&w, "net_request", json!({ "req": { "url": url, "method": "POST", "headers": { "Host": "example.com" } } })).is_err());
 
     // the response size is capped at 2 MB
     let (port, h) = serve("200 OK", vec![b'x'; 3 * 1024 * 1024]);
-    let e = call(&w, "net_request", json!({ "req": { "url": format!("http://127.0.0.1:{port}/") } })).unwrap_err();
+    let url = set_local_endpoint(&w, port);
+    let e = call(&w, "net_request", json!({ "req": { "url": url, "method": "POST" } })).unwrap_err();
     assert!(e.as_str().unwrap().contains("超过 2 MB 上限"), "{e}");
     let _ = h.join();
 
@@ -95,7 +114,8 @@ fn net_and_secrets_work_the_way_the_frontend_calls_them() {
         let (_s, _) = l.accept().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(1500));
     });
-    let e = call(&w, "net_request", json!({ "req": { "url": format!("http://127.0.0.1:{port}/"), "timeoutMs": 300 } })).unwrap_err();
+    let url = set_local_endpoint(&w, port);
+    let e = call(&w, "net_request", json!({ "req": { "url": url, "method": "POST", "timeoutMs": 300 } })).unwrap_err();
     assert!(e.as_str().unwrap().contains("超时"), "{e}");
     let _ = hold.join();
 

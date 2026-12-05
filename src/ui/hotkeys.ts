@@ -13,7 +13,7 @@ import { revealBox, zoomBy } from '../state/view'
 import { fitCurrent, resetZoom } from './commands'
 
 /** Global keyboard shortcuts while a map is open. Text fields keep their native behaviour. */
-export function useEditorHotkeys() {
+export function useEditorHotkeys(openAiMenu: () => boolean) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229) return
@@ -23,15 +23,21 @@ export function useEditorHotkeys() {
       if (!ds.doc) return
       if (usePresent.getState().active) return // the presentation owns the keyboard
 
-      // overlays that own the keyboard
+      // Modal dialogs (including portals) own the keyboard while they are open.
       const u = useUi.getState()
-      if (u.paletteOpen || u.exportOpen || u.helpOpen) return
+      if (u.paletteOpen || u.exportOpen || u.helpOpen || document.querySelector('[aria-modal="true"]')) return
 
       if (mod && k === 'k') { e.preventDefault(); ui.setPalette(true); return }
       if (mod && k === 'f') { e.preventDefault(); ui.setSearch(true); return }
 
       const typing = inTextField(e.target)
       if (typing) return
+
+      // The physical U key works even when Option makes it a dead key on macOS.
+      if (!mod && e.altKey && e.shiftKey && e.code === 'KeyU') {
+        if (!e.repeat && openAiMenu()) e.preventDefault()
+        return
+      }
 
       if (mod) {
         switch (k) {
@@ -109,5 +115,5 @@ export function useEditorHotkeys() {
       document.removeEventListener('cut', onCut)
       document.removeEventListener('paste', onPaste)
     }
-  }, [])
+  }, [openAiMenu])
 }

@@ -185,9 +185,12 @@ export function Canvas({ doc, layout, onContext }: Props) {
 
   const onPointerDown = (e: React.PointerEvent) => {
     const el = ref.current!
+    if (!(e.target as HTMLElement).closest('.node-edit')) el.focus({ preventScroll: true })
+    // Leave the contextmenu event targeted at the node under the pointer.
+    if (e.button === 2) return
+
     const p = local(e)
     pointers.current.set(e.pointerId, p)
-    if (!(e.target as HTMLElement).closest('.node-edit')) el.focus({ preventScroll: true })
 
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()]
@@ -207,7 +210,6 @@ export function Canvas({ doc, layout, onContext }: Props) {
       setPanning(true)
       return
     }
-    if (e.button === 2) return
     if (!nodeEl) {
       gesture.current = { kind: 'marquee', sx: p.x, sy: p.y, base: e.metaKey || e.ctrlKey ? selRef.current : [] }
       return

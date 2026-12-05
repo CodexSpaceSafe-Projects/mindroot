@@ -42,6 +42,24 @@ test('Markdown preview never runs scripts', async ({ page }) => {
   expect(dialog).toBe(false)
 })
 
+test('Markdown media does not request external sources before a user clicks', async ({ page, context }) => {
+  const requests: string[] = []
+  await context.route('https://media.example.invalid/**', (route) => {
+    requests.push(route.request().url())
+    return route.abort()
+  })
+  await newMap(page, '# Root\n- A')
+  await node(page, 'A').click()
+  await openPanel(page)
+  await page.getByLabel('Markdown').check()
+  await page.getByPlaceholder(/## 标题/).fill('![Remote image](https://media.example.invalid/markdown.png)\n\n<img src="https://media.example.invalid/html.png">')
+  await page.getByRole('button', { name: '预览' }).click()
+  const view = page.getByTestId('notes-preview')
+  await expect(view.getByRole('link', { name: 'Remote image' })).toHaveAttribute('href', 'https://media.example.invalid/markdown.png')
+  await expect(view.locator('img[src]')).toHaveCount(0)
+  expect(requests).toEqual([])
+})
+
 test('attach a file: it is listed, opens as a download, and survives a reload', async ({ page }) => {
   await newMap(page, '# Root\n- A')
   await node(page, 'A').click()

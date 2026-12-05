@@ -1,6 +1,6 @@
 # 资料库与导图文件格式
 
-Mindroot 桌面版将导图、图片、附件和自定义模板存放在应用数据目录中的 `vault/` 文件夹。网页版将导图和相关数据保存在浏览器的 IndexedDB。启用[云同步](sync-cloud.md)后，应用同步导图和导图引用的图片。
+Mindroot 桌面版将导图、图片、附件和自定义模板存放在应用数据目录中的 `vault/` 文件夹。网页版将导图和相关数据保存在浏览器的 IndexedDB。可以通过导出和导入在设备之间传递导图。
 
 ```text
 <app-data>/
@@ -11,7 +11,7 @@ Mindroot 桌面版将导图、图片、附件和自定义模板存放在应用�
   cache/<id>.json          可按需重建的缩略图和搜索文本
 ```
 
-在 macOS 上，`<app-data>` 为 `~/Library/Application Support/app.mindroot.desktop`。应用通过临时文件写入并重命名来保存导图。升级后仍从原有目录读取本机已保存的导图。
+在 macOS 上，`<app-data>` 为 `~/Library/Application Support/app.mindroot.desktop`。应用通过临时文件写入并重命名来保存导图。升级后仍从原有目录读取本机已保存的导图和模板。
 
 ## 导图文件（格式版本 3，JSON Lines）
 

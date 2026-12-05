@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { autoCheckEnabled, setAutoCheck, updater, useUpdater } from '../io/updater'
 import { registerCaptureShortcut } from '../io/captureShortcut'
 import { DEFAULT_SHORTCUT, getInboxName, getShortcut, setInboxName, setShortcut } from '../state/capture'
 import { Blocks, Moon, Puzzle, Settings2, Sun, Monitor, X } from 'lucide-react'
@@ -77,51 +76,9 @@ function General() {
         <div className="label mb-2">键盘</div>
         <button className="btn bordered" onClick={() => { ui.setSettings(false); ui.setHelp(true) }}>查看所有快捷键</button>
       </section>
-      {isTauri && <UpdateSettings />}
       {isTauri && <CaptureSettings />}
       {isTauri && <SecretSettings />}
     </div>
-  )
-}
-
-/** Check for a new version, install it, and restart. Updates are signed; anything else is refused. */
-function UpdateSettings() {
-  const { state, current } = useUpdater()
-  const [auto, setAuto] = useState(autoCheckEnabled())
-  useEffect(() => {
-    void updater.load()
-  }, [])
-  const busy = state.kind === 'checking' || state.kind === 'downloading'
-  return (
-    <section>
-      <div className="label mb-2">更新</div>
-      <p className="mb-2.5 text-[12.5px] text-muted">当前版本为 Mindroot {current || '…'}。</p>
-      <div className="flex flex-wrap items-center gap-2.5">
-        {state.kind === 'available' ? (
-          <button className="btn primary" onClick={() => void updater.install()}>安装 {state.version} 版</button>
-        ) : state.kind === 'ready' ? (
-          <button className="btn primary" onClick={() => void updater.restart()}>重启以完成更新</button>
-        ) : (
-          <button className="btn bordered" disabled={busy} onClick={() => void updater.check()}>{state.kind === 'checking' ? '正在检查…' : '检查更新'}</button>
-        )}
-        <label className="flex cursor-pointer items-center gap-2 text-[12.5px]">
-          <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={auto} onChange={(e) => { setAuto(e.target.checked); setAutoCheck(e.target.checked) }} />
-          启动 Mindroot 时检查更新
-        </label>
-      </div>
-      <div className="mt-2.5 text-[12.5px]" role="status" aria-live="polite" data-testid="update-status">
-        {state.kind === 'uptodate' && '当前已是最新版本。'}
-        {state.kind === 'available' && (
-          <div>
-            <b>发现新版本 {state.version}。</b>
-            {state.notes && <p className="mt-1 whitespace-pre-wrap text-muted" dir="auto">{state.notes}</p>}
-          </div>
-        )}
-        {state.kind === 'downloading' && `正在下载… ${state.percent}%`}
-        {state.kind === 'ready' && `已安装 ${state.version} 版。请重启以使用新版本。`}
-        {state.kind === 'error' && <span style={{ color: 'var(--danger)' }}>{state.message}</span>}
-      </div>
-    </section>
   )
 }
 
@@ -130,10 +87,10 @@ function SecretSettings() {
     <section>
       <div className="label mb-2">密钥</div>
       <p className="text-[12.5px] text-muted">
-        API 密钥和登录凭据保存在本机应用数据目录下的未加密文件中，与导图分开存储。
+        API 密钥保存在本机应用数据目录下的未加密文件中，与导图分开存储。
       </p>
       <p className="mt-2.5 text-[12.5px] text-muted">
-        如果旧版将凭据保存在系统钥匙串中，请重新输入 API 密钥或重新登录云同步。
+        如果旧版将 API 密钥保存在系统钥匙串中，请重新输入并保存。
       </p>
     </section>
   )

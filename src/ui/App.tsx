@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { isTauri } from '../io/env'
 import { builtinPlugins } from '../plugins/builtin'
-import { emitAndWait, startPlugins } from '../plugins/host'
+import { startPlugins } from '../plugins/host'
+import { AiUpdateOverlay } from '../plugins/builtin/ai/updateFeature'
 import { flushSave, startAutosave } from '../state/persist'
 import { applyTheme, parseRoute, toast, ui, useUi } from '../state/ui'
 import { Dashboard } from './Dashboard'
@@ -11,13 +12,12 @@ import { ConfirmDialog, HelpDialog, PromptDialog, Toasts } from './Overlays'
 import { DownloadDialog } from './DownloadDialog'
 import { SettingsDialog } from './SettingsDialog'
 import { Capture } from './Capture'
-import { autoCheckEnabled, updater, useUpdater } from '../io/updater'
 import { registerCaptureShortcut } from '../io/captureShortcut'
 import { appendToInbox, getShortcut } from '../state/capture'
 
 let started = false
 
-/** The capture window only shows its own small page. The main window handles autosave and sync. */
+/** The capture window only shows its own small page. The main window handles autosave. */
 const isCaptureWindow = () => typeof location !== 'undefined' && location.hash.startsWith('#/capture')
 
 async function boot() {
@@ -39,21 +39,9 @@ async function installCapture() {
       .catch((err) => toast(`无法添加到收件箱：${err instanceof Error ? err.message : err}`, 'error'))
   })
   await registerCaptureShortcut(getShortcut())
-  installUpdateCheck()
 }
 
-/** A quiet check a few seconds after start. If there is an update, a message offers the details. Errors stay silent. */
-function installUpdateCheck() {
-  if (!autoCheckEnabled()) return
-  setTimeout(() => {
-    void updater.check().then(() => {
-      const s = useUpdater.getState().state
-      if (s.kind === 'available') toast(`Mindroot ${s.version} 已发布`, 'info', { label: '查看详情', run: () => ui.setSettings(true, 'general') }, 12_000)
-    })
-  }, 8000)
-}
-
-/** On close, finish saving and syncing before quitting. */
+/** On close, finish saving before quitting. */
 async function installCloseHandler() {
   const { getCurrentWindow } = await import('@tauri-apps/api/window')
   const win = getCurrentWindow()
@@ -64,7 +52,6 @@ async function installCloseHandler() {
     e.preventDefault()
     try {
       await flushSave()
-      await emitAndWait('app:before-quit', undefined, 10_000)
     } finally {
       // the hidden capture window would keep the app alive
       try {
@@ -102,8 +89,10 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229) return
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        const settingsOpen = useUi.getState().settingsOpen
+        if (!settingsOpen && e.target instanceof Element && e.target.closest('[aria-modal="true"]')) return
         e.preventDefault()
-        ui.setSettings(!useUi.getState().settingsOpen, 'general')
+        ui.setSettings(!settingsOpen, 'general')
       }
     }
     addEventListener('keydown', onKey)
@@ -127,6 +116,7 @@ export function App() {
       <SettingsDialog />
       <PromptDialog />
       <ConfirmDialog />
+      {route.name === 'editor' && <AiUpdateOverlay mapId={route.id} />}
     </>
   )
 }

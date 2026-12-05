@@ -5,7 +5,7 @@
 # Mindroot
 
 **一款轻快的思维导图应用，支持桌面端和浏览器，专为键盘操作设计。**<br />
-采用本地优先设计。桌面版将导图保存为普通文件，也可开启云同步，在不同设备上使用同一批导图。
+采用本地优先设计。桌面版将导图保存为普通文件，网页版将导图保存在浏览器中。
 
 [![持续集成](https://github.com/CodexSpaceSafe-Projects/mindroot/actions/workflows/ci.yml/badge.svg)](https://github.com/CodexSpaceSafe-Projects/mindroot/actions/workflows/ci.yml)
 [![下载](https://img.shields.io/github/v/release/CodexSpaceSafe-Projects/mindroot?label=%E4%B8%8B%E8%BD%BD)](https://github.com/CodexSpaceSafe-Projects/mindroot/releases)
@@ -25,9 +25,9 @@
 
 ## 为什么选择 Mindroot
 
-- **本地存储。** 无需注册即可离线编辑导图。桌面版将每张导图保存为可读的 JSON Lines 文件。启用云同步后才会向同步服务器上传导图。
+- **本地存储。** 无需注册即可离线编辑导图。桌面版将每张导图保存为可读的 JSON Lines 文件。
 - **专为键盘设计。** 按 `Tab` 添加子节点，按 `Enter` 添加同级节点，用方向键移动。你可以只用键盘完成整张导图。
-- **可选的云同步。** 登录后可在不同设备上编辑导图，重新联网时应用以节点为单位合并修改。同步服务器可以读取导图。
+- **可选的 AI 助手。** 配置 API 地址、模型和密钥后，可从编辑器顶栏使用 AI，根据新内容更新导图、扩展节点或总结分支，也可以从文本生成导图。
 - **支持从右到左的导图。** 波斯语、阿拉伯语和希伯来语导图可镜像整个布局。应用内置 Vazirmatn 字体，并将它嵌入导出文件。
 
 基于 Tauri 2（Rust）、React 19、TypeScript、Vite、Tailwind 4 和 Zustand 构建。Tauri 使用系统 WebView，安装包体积小，应用启动快。
@@ -37,6 +37,8 @@
 ## 下载
 
 在[中文版发行页](https://github.com/CodexSpaceSafe-Projects/mindroot/releases)下载适合你的 macOS 安装包。Windows 和 Linux 安装包可在[上游发行页](https://github.com/falhad/mindroot/releases)查看。
+
+新版本可从发行页手动下载和安装。应用会继续读取已有的本地导图和模板。
 
 | 系统 | 文件 |
 |---|---|
@@ -49,7 +51,7 @@
 
 ### 网页版
 
-访问 **[mindroot.app/app](https://mindroot.app/app/)**，无需安装即可使用。导图保存在浏览器中，启用云同步后才会上传至服务器。网站通过不设置 Cookie 的 Cloudflare Web Analytics 统计访问量。全局快捷键快速记录需要桌面版。网页版的「下载」按钮提供当前系统的安装包和安装步骤。自行托管的方法见[网页版指南](docs/web.md)。供 AI 助手读取的纯文本介绍见 [mindroot.app/llms.txt](https://mindroot.app/llms.txt)。
+访问 **[mindroot.app/app](https://mindroot.app/app/)**，无需安装即可使用。导图保存在浏览器中。全局快捷键快速记录需要桌面版。网页版的「下载」按钮提供发行页链接和安装步骤。自行托管的方法见[网页版指南](docs/web.md)。供 AI 助手读取的纯文本介绍见 [mindroot.app/llms.txt](https://mindroot.app/llms.txt)。
 
 <a name="features"></a>
 
@@ -104,12 +106,11 @@
 
 <a name="sync-teamwork-and-ai"></a>
 
-### 同步和 AI
+### AI 与相关功能
 
 | 功能 | 说明 |
 |---|---|
-| **云同步** | 登录后可在不同设备间同步导图，支持离线编辑和重新联网后合并修改。同步服务器可以读取导图。见[云同步指南](docs/sync-cloud.md)。 |
-| **AI 助手** | 根据主题或粘贴的文本生成整张导图，也可以扩展节点、补充遗漏内容、总结或改写。使用自己的密钥接入兼容 OpenAI 或 Anthropic 的服务。见 [AI 助手指南](docs/ai.md)。 |
+| **AI 助手** | 根据文本生成导图，或为现有导图提出新增、修改和删除建议，由你预览后应用。编辑器顶栏也可以直接扩展、补缺、总结或改写节点。使用自己的密钥接入兼容 OpenAI 或 Anthropic 的服务。见 [AI 助手指南](docs/ai.md)。 |
 | **比较** | 查看两张导图之间的差异。 |
 | **快速记录** | 按全局快捷键（默认为 `Alt+Shift+Space`），将想法存入「收件箱」导图。 |
 
@@ -158,14 +159,14 @@ pnpm install
 pnpm tauri dev        # 桌面应用，支持热重载
 pnpm dev              # 网页版：http://localhost:1420，导图保存在 IndexedDB
 pnpm tauri build      # 构建适用于当前平台的安装程序（.app/.dmg、.msi、.deb 等）
-                      # 构建所有平台的安装程序需推送标签，见 docs/releasing.md
+                      # macOS 发行包的构建流程见 docs/releasing.md
 ```
 
 测试命令如下。
 
 ```bash
 pnpm typecheck
-pnpm test             # Vitest 单元测试和同步测试
+pnpm test             # Vitest 单元测试
 pnpm e2e              # Playwright 浏览器端到端测试
 cargo test --manifest-path src-tauri/Cargo.toml   # 测试存储及各命令的 IPC
 ```
@@ -186,8 +187,7 @@ src/core     纯 TypeScript，独立于 React，均有单元测试（还包含 f
   outline.ts   导入 Markdown 或 JSON、导出 Markdown、清理文档
 src/state    Zustand 状态，包括 doc（历史记录、选区、派生布局）、view、ui、library 和 search
 src/io       存储（Tauri 命令或 IndexedDB）、图像资源、导出器和文件对话框
-src/sync     云同步客户端、同步引擎与导图三方合并
-src/plugins  应用内置功能的注册与生命周期，builtin/ 提供云同步和 AI 助手
+src/plugins  内置 AI 助手及其注册和事件处理
 src/ui       React 组件
 src-tauri    Rust 层，负责原子文件存储、网络与密钥命令
 ```
@@ -195,7 +195,6 @@ src-tauri    Rust 层，负责原子文件存储、网络与密钥命令
 设计细节如下。
 
 - **每张导图一个文件，每行一条记录。** 导图路径为 `<app-data>/vault/maps/<id>.jsonl`（JSON Lines），先写临时文件再重命名，确保原子写入。首行包含 `meta` 块，导图库读取每个文件的首行即可列出导图。图片按内容寻址，存储于 `vault/assets/`。缩略图和搜索文本保存在本地缓存中。`sanitizeDoc` 在加载时修复悬空 ID、循环引用和无效枚举值。详见[资料库与导图文件格式](docs/sync.md)。
-- **按节点合并。** 云同步用上次同步的版本、本地版本和服务器版本做三方合并。在两台设备分别修改同一张导图的不同节点时，两处修改都能保留。
 - **撤销基于 Immer 快照数组。** 快照通过结构共享降低开销。短时间内对同一项的连续编辑（例如输入笔记）会归为一步。
 - **共用同一布局。** 节点尺寸由同一个函数测量。画布、缩略导航图、缩略图及导出功能都使用同一套布局，让导出结果与画布一致。
 - **网页版使用 IndexedDB 存储。** `pnpm dev` 可运行完整应用，方便开发界面。`pnpm build:web` 生成静态站点，首页（`site/`）位于 `/`，应用位于 `/app/`。
@@ -224,7 +223,7 @@ src-tauri    Rust 层，负责原子文件存储、网络与密钥命令
 
 ## 发行版
 
-GitHub Actions 在每次推送时运行测试（`ci.yml`），在推送版本标签时构建 macOS、Windows 和 Linux 安装包（`release.yml`）。详见[发布指南](docs/releasing.md)。
+GitHub Actions 在推送到 `main` 和提交拉取请求时运行测试（`ci.yml`）。发布工作流（`release.yml`）在版本变更时构建 Apple 芯片和 Intel 芯片的 macOS DMG。详见[发布指南](docs/releasing.md)。
 
 <a name="license"></a>
 

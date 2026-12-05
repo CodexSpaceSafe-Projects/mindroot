@@ -1,7 +1,59 @@
 import { expect, test } from '@playwright/test'
-import { newMap, node, shoot } from './helpers'
+import { newMap, node, openApp, shoot } from './helpers'
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }
+
+test('a changed AI endpoint requires its own key and sends only when tested explicitly', async ({ page }) => {
+  const requests: { url: string; authorization?: string }[] = []
+  await page.addInitScript(() => sessionStorage.setItem('mr.secret.mindroot.ai.apikey', 'old-key'))
+  await page.route(/https:\/\/(?:openrouter\.ai|model\.example\.test)\//, async (route) => {
+    const req = route.request()
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    requests.push({ url: req.url(), authorization: req.headers().authorization })
+    await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ choices: [{ message: { content: '{"text":"ok"}' } }] }) })
+  })
+
+  await openApp(page)
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('button', { name: 'AI 助手', exact: true }).click()
+  const testConnection = page.getByRole('button', { name: '测试连接' })
+  await expect(testConnection).toBeEnabled()
+  expect(requests).toHaveLength(0)
+
+  await page.getByLabel('API 地址').fill('https://model.example.test/private/v1/')
+  await expect(testConnection).toBeDisabled()
+  await page.getByRole('button', { name: '保存服务设置' }).click()
+  await expect(page.getByText(/请为此地址保存 API 密钥/)).toBeVisible()
+  await expect(testConnection).toBeDisabled()
+  expect(requests).toHaveLength(0)
+
+  await page.getByLabel('API 密钥').fill('new-test-key')
+  await page.getByRole('button', { name: '保存密钥' }).click()
+  await expect(testConnection).toBeEnabled()
+  expect(requests).toHaveLength(0)
+  await testConnection.click()
+  await expect(page.getByText('连接成功，模型已响应。')).toBeVisible()
+  expect(requests).toEqual([{ url: 'https://model.example.test/private/v1/chat/completions', authorization: 'Bearer new-test-key' }])
+})
+
+test('the browser refuses to forward an AI request through a redirect', async ({ page }) => {
+  let redirected = false
+  await page.addInitScript(() => sessionStorage.setItem('mr.secret.mindroot.ai.apikey', 'test-key'))
+  await page.route('https://openrouter.ai/api/v1/chat/completions', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    return route.fulfill({ status: 307, headers: { ...CORS, location: 'https://unexpected.example.test/other' } })
+  })
+  await page.route('https://unexpected.example.test/**', (route) => {
+    redirected = true
+    return route.abort()
+  })
+  await openApp(page)
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('button', { name: 'AI 助手', exact: true }).click()
+  await page.getByRole('button', { name: '测试连接' }).click()
+  await expect(page.getByText(/无法连接 AI 服务/)).toBeVisible()
+  expect(redirected).toBe(false)
+})
 
 test('AI assistant: set it up in Settings, expand an idea, undo removes everything it added', async ({ page }) => {
   const bodies: string[] = []

@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronUp, CornerDownLeft, Loader2, Search, X } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { ChevronDown, ChevronRight, ChevronUp, CornerDownLeft, Loader2, Search, Sparkles, X } from 'lucide-react'
+import { PLACEHOLDER } from '../core/measure'
 import { isMac, modKey } from '../io/env'
+import { useRegistry } from '../plugins/host'
 import {
-  addChild, addSibling, deleteSelection, duplicateSelection, setConnectFrom, startEdit, toggleCollapse, useDoc,
+  addChild, addSibling, deleteSelection, duplicateSelection, select, setConnectFrom, startEdit, toggleCollapse, useDoc,
 } from '../state/doc'
 import { clearSearch, runSearch, stepSearch, useSearch } from '../state/search'
 import { dismissToast, ui, useUi } from '../state/ui'
 import { buildCommands, fitCurrent } from './commands'
+import { aiMenuShortcut, aiUpdateMapCommandId, getAiCommands } from './aiActions'
 import { expandToLevel } from '../state/doc'
 
 export function Modal({ onClose, children, width = 520, top = '12vh', label }: { onClose: () => void; children: ReactNode; width?: number; top?: string; label: string }) {
@@ -222,34 +225,121 @@ export interface ContextState {
 }
 
 export function ContextMenu({ state, onClose }: { state: ContextState | null; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
+  const container = useRef<HTMLDivElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const aiMenu = useRef<HTMLDivElement>(null)
+  const aiTrigger = useRef<HTMLButtonElement>(null)
+  const aiMenuId = useId()
   const doc = useDoc((s) => s.doc)
+  const registered = useRegistry((s) => s.commands)
   const [pos, setPos] = useState({ x: 0, y: 0 })
+  const [aiPos, setAiPos] = useState({ x: 0, y: 0 })
+  const [submenu, setSubmenu] = useState<ContextState | null>(null)
+  const node = state?.nodeId ? doc?.nodes[state.nodeId] : null
+  const aiCommands = node ? getAiCommands(registered) : []
+  const aiOpen = !!state && submenu === state && aiCommands.length > 0
+
+  useLayoutEffect(() => {
+    const el = menu.current
+    if (!state || !el) return
+    const wrap = container.current
+    const opener = document.activeElement
+    setPos({
+      x: Math.max(8, Math.min(state.x, innerWidth - el.offsetWidth - 8)),
+      y: Math.max(8, Math.min(state.y, innerHeight - el.offsetHeight - 8)),
+    })
+    el.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected && (document.activeElement === document.body || wrap?.contains(document.activeElement))) {
+        opener.focus({ preventScroll: true })
+      }
+    }
+  }, [state])
+
+  useLayoutEffect(() => {
+    const el = aiMenu.current
+    const trigger = aiTrigger.current
+    const main = menu.current
+    if (!aiOpen || !el || !trigger || !main) return
+    const w = el.offsetWidth
+    const right = pos.x + main.offsetWidth + 4
+    const left = pos.x - w - 4
+    setAiPos({
+      x: right + w <= innerWidth - 8 ? right : left >= 8 ? left : Math.max(8, innerWidth - w - 8),
+      y: Math.max(8, Math.min(pos.y + trigger.offsetTop, innerHeight - el.offsetHeight - 8)),
+    })
+    el.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+  }, [aiOpen, pos])
+
   useEffect(() => {
     if (!state) return
-    const el = ref.current
-    const w = el?.offsetWidth ?? 220
-    const h = el?.offsetHeight ?? 300
-    setPos({ x: Math.min(state.x, innerWidth - w - 8), y: Math.min(state.y, innerHeight - h - 8) })
     const away = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose()
+      if (!container.current?.contains(e.target as Node)) onClose()
     }
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('pointerdown', away, true)
-    window.addEventListener('keydown', key)
     window.addEventListener('blur', onClose)
     return () => {
       window.removeEventListener('pointerdown', away, true)
-      window.removeEventListener('keydown', key)
       window.removeEventListener('blur', onClose)
     }
   }, [state, onClose])
   if (!state || !doc) return null
-  const node = state.nodeId ? doc.nodes[state.nodeId] : null
+
+  const back = () => {
+    setSubmenu(null)
+    aiTrigger.current?.focus({ preventScroll: true })
+  }
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation()
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
+    const inAiMenu = aiMenu.current?.contains(e.target as Node)
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      if (aiOpen) back()
+      else onClose()
+      return
+    }
+    if (e.key === 'ArrowLeft' && inAiMenu) {
+      e.preventDefault()
+      back()
+      return
+    }
+    if (e.key === 'ArrowRight' && e.target === aiTrigger.current) {
+      e.preventDefault()
+      setSubmenu(state)
+      return
+    }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault()
+    const panel = inAiMenu ? aiMenu.current : menu.current
+    const items = Array.from(panel?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
+    if (!items.length) return
+    const index = items.indexOf(document.activeElement as HTMLButtonElement)
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+      : (index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next].focus()
+  }
+
+  const runAi = (id: string) => {
+    const current = useDoc.getState()
+    const command = useRegistry.getState().commands.find((entry) => entry.id === id)
+    if (!node || !command || current.doc?.meta.id !== doc.meta.id || !current.doc.nodes[node.id]) return
+    // Updating a branch requires one selected node. The other actions use the primary node.
+    const keepGroup = id !== aiUpdateMapCommandId && current.selection.includes(node.id)
+    const others = keepGroup ? current.selection.filter((selected) => selected !== node.id) : []
+    select([...others, node.id])
+    command.run()
+  }
+
+  const buttonClass = 'flex w-full items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-hover focus-visible:bg-hover disabled:opacity-40'
+  const panelClass = 'glass fixed z-[60] max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl p-1.5'
+  const targetName = node?.text.replace(/\s+/g, ' ').trim() || PLACEHOLDER
   const item = (label: string, run: () => void, opts: { hint?: string; danger?: boolean; disabled?: boolean } = {}) => (
     <button
       key={label}
-      className="flex w-full items-center justify-between gap-6 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-hover disabled:opacity-40"
+      role="menuitem"
+      tabIndex={-1}
+      className={buttonClass}
       style={{ color: opts.danger ? 'var(--danger)' : undefined }}
       disabled={opts.disabled}
       onClick={() => { onClose(); run() }}
@@ -258,35 +348,47 @@ export function ContextMenu({ state, onClose }: { state: ContextState | null; on
       {opts.hint && <kbd>{opts.hint}</kbd>}
     </button>
   )
-  const sep = (k: string) => <div key={k} className="my-1 h-px bg-line" />
+  const sep = (k: string) => <div key={k} role="separator" className="my-1 h-px bg-line" />
   return (
-    <div
-      ref={ref}
-      role="menu"
-      className="glass rise fixed z-[60] min-w-[210px] rounded-xl p-1.5"
-      style={{ left: pos.x, top: pos.y, background: 'var(--panel-solid)' }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {node ? (
-        <>
-          {item('编辑文字', () => startEdit(node.id), { hint: 'F2' })}
-          {item('添加子节点', () => addChild(node.id), { hint: 'Tab' })}
-          {item('添加同级节点', () => addSibling(), { hint: '↵' })}
-          {sep('a')}
-          {item(node.collapsed ? '展开' : '折叠', () => toggleCollapse([node.id]), { hint: '空格', disabled: !node.children.length })}
-          {item('创建副本', duplicateSelection, { hint: `${modKey} D` })}
-          {item('连线到另一个节点…', () => setConnectFrom(node.id))}
-          {sep('b')}
-          {item('删除', deleteSelection, { hint: 'Del', danger: true, disabled: node.id === doc.root })}
-        </>
-      ) : (
-        <>
-          {item('使导图适应屏幕', () => fitCurrent(), { hint: `${modKey} 0` })}
-          {item('展开全部', () => expandToLevel(null))}
-          {item('折叠至第 1 层', () => expandToLevel(1))}
-          {sep('c')}
-          {item('导出…', () => ui.setExport(true), { hint: `${modKey} E` })}
-        </>
+    <div ref={container} className="contents" onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}
+      onBlur={(e) => { if (!container.current?.contains(e.relatedTarget)) onClose() }}>
+      <div ref={menu} role="menu" aria-label={node ? '节点菜单' : '画布菜单'} className={`${panelClass} rise w-[min(220px,calc(100vw-16px))]`}
+        style={{ left: pos.x, top: pos.y, background: 'var(--panel-solid)' }}>
+        {node ? (
+          <>
+            {item('编辑文字', () => startEdit(node.id), { hint: 'F2' })}
+            {item('添加子节点', () => addChild(node.id), { hint: 'Tab' })}
+            {item('添加同级节点', () => addSibling(), { hint: '↵' })}
+            {sep('a')}
+            {item(node.collapsed ? '展开' : '折叠', () => toggleCollapse([node.id]), { hint: '空格', disabled: !node.children.length })}
+            {item('创建副本', duplicateSelection, { hint: `${modKey} D` })}
+            {item('连线到另一个节点…', () => setConnectFrom(node.id))}
+            {aiCommands.length > 0 && (
+              <button ref={aiTrigger} role="menuitem" tabIndex={-1} aria-haspopup="menu" aria-expanded={aiOpen} aria-controls={aiOpen ? aiMenuId : undefined}
+                className={buttonClass} onClick={() => aiOpen ? back() : setSubmenu(state)}>
+                <span className="inline-flex items-center gap-2"><Sparkles size={14} className="text-accent" /> AI 助手</span>
+                <ChevronRight size={14} />
+              </button>
+            )}
+            {sep('b')}
+            {item('删除', deleteSelection, { hint: 'Del', danger: true, disabled: node.id === doc.root })}
+          </>
+        ) : (
+          <>
+            {item('使导图适应屏幕', () => fitCurrent(), { hint: `${modKey} 0` })}
+            {item('展开全部', () => expandToLevel(null))}
+            {item('折叠至第 1 层', () => expandToLevel(1))}
+            {sep('c')}
+            {item('导出…', () => ui.setExport(true), { hint: `${modKey} E` })}
+          </>
+        )}
+      </div>
+      {aiOpen && (
+        <div ref={aiMenu} id={aiMenuId} role="menu" aria-label={`节点“${targetName}”的 AI 操作`} className={`${panelClass} w-[min(260px,calc(100vw-16px))]`}
+          style={{ left: aiPos.x, top: aiPos.y, background: 'var(--panel-solid)' }}>
+          <div role="presentation" className="truncate px-2.5 py-1.5 text-[12px] font-medium text-muted" title={targetName} dir="auto">节点“{targetName}”</div>
+          {aiCommands.map((command) => item(command.title.replace(/^AI[:：]\s*/, ''), () => runAi(command.id)))}
+        </div>
       )}
     </div>
   )
@@ -312,7 +414,7 @@ const SHORTCUTS: [string, [string, string][]][] = [
   ]],
   ['通用操作', [
     ['命令面板', `${modKey} K`], ['查找', `${modKey} F`], ['撤销或重做', `${modKey} Z / ${modKey} ⇧ Z`], ['复制、剪切或粘贴', `${modKey} C X V`],
-    ['导出', `${modKey} E`], ['侧边栏', `${modKey} I`], ['立即保存', `${modKey} S`], ['快捷键列表', '?'],
+    ['打开 AI 菜单', aiMenuShortcut], ['导出', `${modKey} E`], ['侧边栏', `${modKey} I`], ['立即保存', `${modKey} S`], ['快捷键列表', '?'],
   ]],
 ]
 

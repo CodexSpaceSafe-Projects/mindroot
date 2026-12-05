@@ -1,7 +1,6 @@
-//! Mindroot backend: local map storage, cloud sync, and built-in feature support.
+//! Mindroot backend: local map storage and the AI assistant.
 
 mod attachments;
-mod cloud;
 mod net;
 mod secrets;
 mod storage;
@@ -28,7 +27,6 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
             storage::plugin_settings_set,
             attachments::open_attachment,
             net::net_request,
-            cloud::cloud_request,
             secrets::secret_get,
             secrets::secret_set,
             secrets::secret_remove,
@@ -42,12 +40,7 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = configure(tauri::Builder::default());
-    // Updates and restart live here, not in `configure`: the tests build the app without the real config,
-    // and the updater needs its public key from tauri.conf.json.
-    #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
-    builder
+    configure(tauri::Builder::default())
         .run(tauri::generate_context!())
         .expect("Mindroot 运行出错");
 }

@@ -1,19 +1,6 @@
 import type { ReactNode } from 'react'
 import type { MapDoc } from '../core/types'
 
-export interface NetRequest {
-  url: string
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
-  headers?: Record<string, string>
-  body?: string
-  timeoutMs?: number
-}
-
-export interface NetResponse {
-  status: number
-  body: string
-}
-
 /** Stable settings namespace and display information for a built-in feature. */
 export interface PluginManifest {
   id: string
@@ -87,15 +74,6 @@ export interface NewMapAction {
   run(): void | Promise<void>
 }
 
-export type AppEvent =
-  /** All plugins are loaded. */
-  | 'app:ready'
-  /** The window is closing. Handlers may be async; the app waits a few seconds for them. */
-  | 'app:before-quit'
-  | 'doc:opened'
-  | 'doc:saved'
-  | 'doc:closed'
-
 export interface PluginContext {
   manifest: PluginManifest
   /** True in the desktop app. */
@@ -108,17 +86,13 @@ export interface PluginContext {
   commands: { register(command: PluginCommand): Disposable }
   status: { register(item: StatusItem): Disposable }
   settingsPanel: { register(panel: SettingsPanel): Disposable }
-  events: { on(event: AppEvent, handler: (payload?: any) => void | Promise<void>): Disposable }
   ui: {
     toast(text: string, kind?: 'info' | 'error' | 'success'): void
-    confirm(opts: { title: string; body?: string; confirmLabel: string; danger?: boolean }): Promise<boolean>
     openSettings(tab?: string): void
     /** Ask the user for text. Resolves with the text, or null when the user cancelled. */
     prompt(opts: PromptOptions): Promise<string | null>
   }
   library: {
-    /** Re-read the list of maps (after files changed on disk). */
-    refresh(): Promise<void>
     /** Make a new map from a tree of ideas. Returns the id of the map. `open` shows it in the editor. */
     create(outline: OutlineIdea, opts?: { open?: boolean }): Promise<string>
   }
@@ -129,19 +103,11 @@ export interface PluginContext {
     openId(): string | null
     /** The open map (read-only snapshot), or null. A new object after every change. */
     current(): Readonly<MapDoc> | null
-    /** Write the open map now. */
-    flush(): Promise<void>
-    /** Hold autosave while you change files on disk. Call the returned function to resume. */
-    pauseSaves(): () => void
-    /** Re-read the open map from disk, merging any unsaved edits into it. */
-    reloadOpen(): Promise<void>
     /** Change the open map. One call is one undo step. False when no map is open or nothing changed. */
     edit(label: string, recipe: (draft: MapDoc) => void): boolean
     /** Ids of the selected nodes in the open map. */
     selection(): string[]
   }
-  /** HTTP requests. HTTPS only, with plain HTTP allowed for localhost. */
-  net?: { request(req: NetRequest): Promise<NetResponse> }
   /** Secrets in the desktop application data directory or the browser session, outside the vault. */
   secrets?: {
     get(key: string): Promise<string | null>

@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { branchOutline, expandMessages, generateMessages, MAX_SOURCE_CHARS } from '../src/plugins/builtin/ai/prompts'
 import { buildRequest, chat, MAP_MAX_TOKENS, MAX_MAP_IDEAS, parseAiJson, parseItems, parseResponse, parseTree, type AiConfig } from '../src/plugins/builtin/ai/client'
+import { AI_DEFAULTS, aiEndpoint } from '../src/plugins/builtin/ai/config'
+import { loadAiProfile, saveAiConfig, saveAiKey } from '../src/plugins/builtin/ai/profile'
 import { docFromOutline, parseOutline } from '../src/core/outline'
 import type { MapDoc } from '../src/core/types'
+import type { PluginContext } from '../src/plugins/types'
 
 const openai: AiConfig = { kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1/', model: 'some/model', timeoutMs: 30000 }
 const anthropic: AiConfig = { kind: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-x', timeoutMs: 30000 }
@@ -37,6 +40,81 @@ describe('AI client: requests', () => {
     expect(() => buildRequest({ ...openai, baseUrl: 'ftp://x' }, 'k', msgs)).toThrow(/API 地址/)
     expect(() => buildRequest({ ...openai, baseUrl: '' }, 'k', msgs)).toThrow(/API 地址/)
   })
+
+  it.each([
+    'http://example.test/api',
+    'https://name:password@example.test/api',
+    'https://example.test/api?q=1',
+    'https://example.test/api#part',
+    'https://example.test/api?',
+    'https://example.test/api\\part',
+  ])('rejects a non-allowed or ambiguous base address: %s', (baseUrl) => {
+    expect(() => buildRequest({ ...openai, baseUrl }, 'test-key', msgs)).toThrow(/API 地址/)
+  })
+
+  it('canonicalizes the configured path and allows HTTP only on a loopback host', () => {
+    expect(aiEndpoint({ ...openai, baseUrl: 'HTTPS://PROXY.EXAMPLE:443/openai/v1/' })).toBe('https://proxy.example/openai/v1/chat/completions')
+    expect(aiEndpoint({ ...anthropic, baseUrl: 'http://[::1]:9002/model/v1//' })).toBe('http://[::1]:9002/model/v1/messages')
+    expect(aiEndpoint({ ...openai, baseUrl: 'http://localhost:11434/v1' })).toBe('http://localhost:11434/v1/chat/completions')
+  })
+})
+
+describe('AI configuration and credentials', () => {
+  function savedProfile(config: AiConfig, secrets: Record<string, string> = {}) {
+    let current = config
+    const values = new Map(Object.entries(secrets))
+    const ctx = {
+      settings: { get: async () => current, set: async (value: AiConfig) => { current = value } },
+      secrets: {
+        get: async (name: string) => values.get(name) ?? null,
+        set: async (name: string, value: string) => { values.set(name, value) },
+        remove: async (name: string) => { values.delete(name) },
+      },
+    } as unknown as PluginContext
+    return { ctx, values }
+  }
+
+  it('preserves the original legacy endpoint through queued provider edits', async () => {
+    const { ctx, values } = savedProfile(AI_DEFAULTS, { apikey: 'old-key' })
+    const newConfig = { ...AI_DEFAULTS, baseUrl: 'https://proxy.example/v1' }
+    const save = saveAiConfig(ctx, newConfig)
+    const read = loadAiProfile(ctx)
+    await expect(save).resolves.toEqual({ config: newConfig, key: null })
+    await expect(read).resolves.toEqual({ config: newConfig, key: null })
+    await expect(saveAiConfig(ctx, AI_DEFAULTS)).resolves.toEqual({ config: AI_DEFAULTS, key: 'old-key' })
+    expect(values.has('apikey')).toBe(false)
+  })
+
+  it('does not migrate a legacy key in another tab to the new shared endpoint', async () => {
+    const { ctx } = savedProfile(AI_DEFAULTS)
+    const old = savedProfile(AI_DEFAULTS, { apikey: 'old-key' })
+    const tab = { ...ctx, secrets: old.ctx.secrets }
+    await saveAiConfig(ctx, { ...AI_DEFAULTS, baseUrl: 'https://proxy.example/v1' })
+    await expect(loadAiProfile(tab)).resolves.toMatchObject({ key: null })
+    expect(old.values.has('apikey-bound')).toBe(false)
+    await expect(saveAiConfig(tab, AI_DEFAULTS)).resolves.toEqual({ config: AI_DEFAULTS, key: 'old-key' })
+  })
+
+  it('preserves a key on model edits and clears access when just the path or port changes', async () => {
+    const first = { ...AI_DEFAULTS, baseUrl: 'http://localhost:11434/v1' }
+    const { ctx } = savedProfile(first)
+    await saveAiKey(ctx, first, 'local-key')
+    const next = { ...first, model: 'another-model' }
+    await expect(saveAiConfig(ctx, next)).resolves.toEqual({ config: next, key: 'local-key' })
+    for (const baseUrl of ['http://localhost:11434/other', 'http://localhost:11435/v1']) {
+      await expect(saveAiConfig(ctx, { ...next, baseUrl })).resolves.toMatchObject({ key: null })
+    }
+  })
+
+  it('does not attach a key saved against stale settings or migrate an invalid prior address', async () => {
+    const invalid = { ...AI_DEFAULTS, baseUrl: 'https://proxy.example/v1?key=old' }
+    const { ctx, values } = savedProfile(invalid, { apikey: 'old-key' })
+    const changed = saveAiConfig(ctx, AI_DEFAULTS)
+    const stale = saveAiKey(ctx, invalid, 'stale-key')
+    await expect(changed).resolves.toMatchObject({ key: null })
+    await expect(stale).rejects.toThrow(/设置已更改/)
+    expect(values.has('apikey-bound')).toBe(false)
+  })
 })
 
 describe('AI client: responses', () => {
@@ -63,8 +141,8 @@ describe('AI client: responses', () => {
   })
 
   it('an unreadable reply shows its first words (without the key) so the cause can be seen', async () => {
-    const html = { request: async () => ({ status: 200, body: '<html><body>Open the dashboard: sk-secret </body></html>' }) }
-    const err = (await chat(openai, 'sk-secret', msgs, html).catch((e: unknown) => e)) as Error
+    const send = async () => ({ status: 200, body: '<html><body>Open the dashboard: sk-secret </body></html>' })
+    const err = (await chat(openai, 'sk-secret', msgs, { send }).catch((e: unknown) => e)) as Error
     expect(err.message).toMatch(/无法解析/)
     expect(err.message).toContain('<html>')
     expect(err.message).not.toContain('sk-secret')
@@ -79,14 +157,14 @@ describe('AI client: responses', () => {
 
   it('chat() returns the text, turns HTTP errors into readable messages, and never puts the key in them', async () => {
     const ok = { request: vi.fn(async () => ({ status: 200, body: JSON.stringify({ choices: [{ message: { content: 'yes' } }] }) })) }
-    expect(await chat(openai, 'sk-secret', msgs, ok)).toBe('yes')
+    expect(await chat(openai, 'sk-secret', msgs, { send: ok.request })).toBe('yes')
     const bad = { request: async () => ({ status: 401, body: JSON.stringify({ error: { message: 'Invalid key sk-secret' } }) }) }
-    const err = (await chat(openai, 'sk-secret', msgs, bad).catch((e: unknown) => e)) as Error
+    const err = (await chat(openai, 'sk-secret', msgs, { send: bad.request }).catch((e: unknown) => e)) as Error
     expect(err.message).toMatch(/401/)
     expect(err.message).not.toContain('sk-secret')
     const limited = { request: async () => ({ status: 429, body: 'slow down' }) }
-    await expect(chat(openai, 'k', msgs, limited)).rejects.toThrow(/429/)
-    await expect(chat(openai, '', msgs, ok)).rejects.toThrow(/API 密钥/)
+    await expect(chat(openai, 'k', msgs, { send: limited.request })).rejects.toThrow(/429/)
+    await expect(chat(openai, '', msgs, { send: ok.request })).rejects.toThrow(/API 密钥/)
   })
 })
 
@@ -215,6 +293,7 @@ describe('AI plugin in the app', async () => {
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://openrouter.ai/api/v1/chat/completions')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-test-key')
+    expect(init).toMatchObject({ method: 'POST', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer' })
     expect(String(init.body)).toContain('Topic')
     expect(String(init.body)).not.toContain('Other')
   })

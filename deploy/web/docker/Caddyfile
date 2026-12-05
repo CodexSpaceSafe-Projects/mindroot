@@ -1,6 +1,5 @@
 # Inner server of the Mindroot web container: plain HTTP on the Docker network only.
 # The edge Caddy holds the TLS certificate. Keep the headers in step with ../Caddyfile.
-# MINDROOT_SCRIPT_SRC is an optional extra script source (setup-web-docker.sh --script-src). It is empty by default.
 {
 	auto_https off
 	admin off
@@ -12,7 +11,7 @@
 	file_server
 
 	header {
-		Content-Security-Policy "default-src 'self'; script-src 'self' {$MINDROOT_SCRIPT_SRC}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"

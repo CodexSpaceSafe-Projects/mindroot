@@ -3,7 +3,7 @@ import { fromOpml } from '../src/core/import/opml'
 import { toHtml } from '../src/core/export/html'
 import { toOpml } from '../src/core/export/opml'
 import { computeLayout } from '../src/core/layout'
-import { docFromOutline, parseOutline } from '../src/core/outline'
+import { docFromOutline, parseOutline, sanitizeDoc } from '../src/core/outline'
 import { renderSvg } from '../src/core/svg'
 import * as T from '../src/core/tree'
 import type { MapDoc } from '../src/core/types'
@@ -63,7 +63,22 @@ describe('HTML export', () => {
     const withoutNs = html.replace(/http:\/\/www\.w3\.org\/\d+\/(svg|xlink)/g, '')
     expect(withoutNs).not.toMatch(/https?:\/\//)
     expect(html).not.toMatch(/<link[^>]+href=|<script[^>]+src=|@import|url\(\s*['"]?https?:/i)
+    const nonce = /<script nonce="([a-f0-9]+)">/.exec(html)![1]
+    expect(html).toContain(`default-src 'none'; script-src 'nonce-${nonce}'`)
     expect(html.startsWith('<!doctype html>')).toBe(true)
+  })
+
+  it('drops remote node images and preserves local raster imagery in the export', () => {
+    const d = sample()
+    const remote = 'https://media.example.invalid/image.png'
+    d.nodes[id(d, 'A')].image = { src: remote, w: 10, h: 10 }
+    d.nodes[id(d, 'B')].image = { src: 'data:image/png;base64,AAAA', w: 10, h: 10 }
+    const cleaned = sanitizeDoc(d)
+    expect(cleaned.nodes[id(cleaned, 'A')].image).toBeUndefined()
+    expect(cleaned.nodes[id(cleaned, 'B')].image?.src).toBe('data:image/png;base64,AAAA')
+    const html = page(d)
+    expect(html).not.toContain(remote)
+    expect(html).toContain('href="data:image/png;base64,AAAA"')
   })
 
   it('carries the notes and links of every node as data, with the closing script tag escaped', () => {

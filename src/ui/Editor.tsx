@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import {
-  ArrowLeft, Check, CloudOff, Download, Loader2, Maximize, Minus, Moon, PanelLeft, PanelRight, Plus, Redo2, Search, Sun, Monitor,
+  ArrowLeft, Check, CircleAlert, Download, Loader2, Maximize, Minus, Moon, PanelLeft, PanelRight, Plus, Redo2, Search, Sun, Monitor,
   Command, Undo2, CornerDownRight, ListTree, Link2, X,
 } from 'lucide-react'
 import { PLACEHOLDER, resetMeasureCache } from '../core/measure'
@@ -12,12 +12,12 @@ import { store } from '../io/storage'
 import {
   addChild, addSibling, closeDoc, commit, layoutNow, openDoc, redo, setConnectFrom, undo, useDoc, useRenderDoc,
 } from '../state/doc'
-import { emit } from '../plugins/host'
 import { flushSave } from '../state/persist'
 import { refreshLibrary, useLibrary } from '../state/library'
 import { focusNode } from '../state/search'
 import { cycleTheme, toast, ui, useUi } from '../state/ui'
 import { animateTo, revealBox, setInsetLeft, setInsetRight, setView, useView, zoomBy } from '../state/view'
+import { AiMenu, type AiMenuHandle } from './AiMenu'
 import { Canvas } from './Canvas'
 import { fitCurrent, goHome, setLayout, resetZoom, LAYOUTS } from './commands'
 import { ExportDialog } from './ExportDialog'
@@ -74,7 +74,6 @@ export function Editor({ id }: { id: string }) {
         }
         opened = true
         setPhase('ready')
-        emit('doc:opened', { id })
       })
       .catch((e) => {
         if (!alive) return
@@ -96,7 +95,6 @@ export function Editor({ id }: { id: string }) {
       try {
         localStorage.setItem(`mr.view.${id}`, JSON.stringify({ x: v.x, y: v.y, k: v.k }))
       } catch { /* ignore */ }
-      emit('doc:closed', { id })
       void flushSave().finally(closeDoc)
     }
   }, [id])
@@ -116,7 +114,9 @@ export function Editor({ id }: { id: string }) {
 }
 
 function Workspace({ restore }: { restore: { x: number; y: number; k: number } | null }) {
-  useEditorHotkeys()
+  const aiMenu = useRef<AiMenuHandle>(null)
+  const openAiMenu = useCallback(() => aiMenu.current?.open() ?? false, [])
+  useEditorHotkeys(openAiMenu)
   const presenting = usePresent((s) => s.active)
   const outlineOpen = useUi((s) => s.outlineOpen) && !presenting
   const panelOpen = useUi((s) => s.inspectorOpen) && !presenting
@@ -182,7 +182,7 @@ function Workspace({ restore }: { restore: { x: number; y: number; k: number } |
       <Canvas doc={doc} layout={layout} onContext={setMenu} />
       {!presenting && (
         <>
-          <TopBar />
+          <TopBar aiMenu={aiMenu} />
           <FocusBar />
           <Minimap doc={doc} layout={layout} />
           <Dock />
@@ -215,12 +215,12 @@ function SaveStatus() {
   const err = useDoc((x) => x.saveError)
   const base = 'flex items-center gap-1.5 text-[12px] text-muted'
   if (s === 'saving' || s === 'dirty') return <span className={base} aria-live="polite"><Loader2 size={13} className="animate-spin" /> 正在保存…</span>
-  if (s === 'error') return <span className={base} style={{ color: 'var(--danger)' }} title={err ?? ''}><CloudOff size={13} /> 保存失败，正在重试</span>
+  if (s === 'error') return <span className={base} style={{ color: 'var(--danger)' }} title={err ?? ''}><CircleAlert size={13} /> 保存失败，正在重试</span>
   if (s === 'saved') return <span className={base} aria-live="polite"><Check size={13} /> 已保存</span>
   return <span className={base} />
 }
 
-function TopBar() {
+function TopBar({ aiMenu }: { aiMenu: Ref<AiMenuHandle> }) {
   const doc = useDoc((s) => s.doc)!
   const outlineOpen = useUi((s) => s.outlineOpen)
   const mode = useUi((s) => s.themeMode)
@@ -236,8 +236,8 @@ function TopBar() {
   const ThemeIcon = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor
 
   return (
-    <header data-tauri-drag-region className={`drag-region glass absolute left-3 right-3 top-3 z-20 flex h-11 items-center gap-1 rounded-2xl px-2 ${isMac && '__TAURI_INTERNALS__' in window ? 'mac-inset' : ''}`}>
-      <button className="btn icon no-drag" aria-label="全部导图" title="全部导图" onClick={() => void goHome()}><ArrowLeft size={17} /></button>
+    <header data-tauri-drag-region className={`drag-region glass absolute left-3 right-3 top-3 z-20 flex h-11 items-center gap-1 rounded-2xl px-2 max-[399px]:inset-x-2 max-[399px]:px-1 ${isMac && '__TAURI_INTERNALS__' in window ? 'mac-inset' : ''}`}>
+      <button className="btn icon no-drag max-[359px]:w-7 max-[359px]:min-w-7" aria-label="全部导图" title="全部导图" onClick={() => void goHome()}><ArrowLeft size={17} /></button>
       <input
         className="no-drag h-8 min-w-0 max-w-[320px] flex-1 rounded-lg bg-transparent px-2 text-[14px] font-semibold outline-none hover:bg-hover focus:bg-hover"
         aria-label="导图标题"
@@ -254,18 +254,19 @@ function TopBar() {
       <span className="no-drag hidden sm:block"><SaveStatus /></span>
       <StatusSlot />
       <div className="hidden flex-1 sm:block" />
-      <div className="no-drag flex items-center gap-0.5">
+      <div className="no-drag flex items-center gap-0.5 max-[399px]:gap-0 max-[359px]:[&_.btn]:min-w-7 max-[359px]:[&_.btn]:px-1 max-[359px]:[&_.btn.icon]:w-7">
         <button className="btn icon" aria-label="撤销" title={`撤销（${modKey} Z）`} disabled={!canUndo} onClick={undo}><Undo2 size={16} /></button>
         <button className="btn icon" aria-label="重做" title={`重做（${modKey} ⇧ Z）`} disabled={!canRedo} onClick={redo}><Redo2 size={16} /></button>
-        <span className="mx-1 h-5 w-px bg-line" />
+        <span className="mx-1 hidden h-5 w-px bg-line min-[420px]:block" />
         <button className={`btn icon hidden sm:inline-flex ${outlineOpen ? 'on' : ''}`} aria-label="切换大纲" aria-pressed={outlineOpen} title={`大纲（${modKey} ⇧ O）`} onClick={ui.toggleOutline}><PanelLeft size={16} /></button>
         <LayoutMenu />
         <TagFilter />
+        <AiMenu ref={aiMenu} />
         <button className="btn icon" aria-label="查找" title={`查找（${modKey} F）`} onClick={() => ui.setSearch(true)}><Search size={16} /></button>
         <button className="btn icon hidden sm:inline-flex" aria-label="命令面板" title={`命令面板（${modKey} K）`} onClick={() => ui.setPalette(true)}><Command size={16} /></button>
         <button className="btn icon hidden sm:inline-flex" aria-label={`外观：${modeLabel}`} title={`外观：${modeLabel}`} onClick={cycleTheme}><ThemeIcon size={16} /></button>
-        <button className="btn bordered mx-1.5 hidden sm:inline-flex" onClick={() => ui.setExport(true)}><Download size={15} /> 导出</button>
-        <button className="btn icon sm:hidden" aria-label="导出" onClick={() => ui.setExport(true)}><Download size={16} /></button>
+        <button className="btn bordered mx-1.5 hidden md:inline-flex" onClick={() => ui.setExport(true)}><Download size={15} /> 导出</button>
+        <button className="btn icon md:hidden" aria-label="导出" title="导出" onClick={() => ui.setExport(true)}><Download size={16} /></button>
         <button className={`btn icon ${inspectorOpen ? 'on' : ''}`} aria-label="切换侧边栏" aria-pressed={inspectorOpen} title={`侧边栏（${modKey} I）`} onClick={ui.toggleInspector}><PanelRight size={16} /></button>
       </div>
     </header>

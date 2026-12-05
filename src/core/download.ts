@@ -1,8 +1,7 @@
-// The installers of the desktop app: which one fits the visitor's computer, where it is, and how to install it.
+// Desktop installer destinations and installation guidance.
 // Pure: the browser facts come in as `PlatformHints`, so a test can give any computer.
 
 export type Os = 'mac' | 'windows' | 'linux' | 'mobile' | 'unknown'
-export type Arch = 'arm' | 'x64' | 'unknown'
 /** The systems that have an installer. */
 export type DesktopOs = 'mac' | 'windows' | 'linux'
 
@@ -15,8 +14,6 @@ export interface PlatformHints {
   maxTouchPoints?: number
   /** `navigator.userAgentData.platform` (Chromium browsers only). */
   uaPlatform?: string
-  /** `architecture` from `navigator.userAgentData.getHighEntropyValues` (Chromium browsers only). */
-  uaArch?: string
   /** `navigator.userAgentData.mobile`. */
   uaMobile?: boolean
 }
@@ -32,84 +29,8 @@ export function detectOs(h: PlatformHints): Os {
   return 'unknown'
 }
 
-/** Only Chromium browsers tell the processor type. Safari and Firefox give `unknown`. */
-export function detectArch(h: PlatformHints): Arch {
-  const a = (h.uaArch ?? '').toLowerCase()
-  if (a === 'arm') return 'arm'
-  if (a === 'x86') return 'x64'
-  if (/aarch64|arm64/i.test(`${h.platform ?? ''} ${h.userAgent ?? ''}`)) return 'arm'
-  return 'unknown'
-}
-
-export interface Download {
-  id: string
-  os: DesktopOs
-  /** For example `Apple Silicon`. */
-  label: string
-  /** One line that helps the user choose. */
-  detail: string
-  file: string
-  url: string
-}
-
-const REPO = 'CodexSpaceSafe-Projects/mindroot'
-export const REPO_URL = `https://github.com/${REPO}`
-export const RELEASES_URL = `${REPO_URL}/releases`
-/** Answers with the newest published release. It allows requests from a web page. */
-export const LATEST_RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`
-
-const VERSION = /^v(\d+\.\d+\.\d+)$/
-type MsiLocale = 'zh-CN' | 'en-US'
-
-export interface InstallerRelease {
-  version: string
-  installers: Download[]
-}
-
-const msiFile = (version: string, locale: MsiLocale) => `Mindroot_${version}_x64_${locale}.msi`
-
-export function downloads(version: string, msiLocale: MsiLocale = 'en-US'): Download[] {
-  const d = (id: string, os: DesktopOs, label: string, detail: string, file: string): Download =>
-    ({ id, os, label, detail, file, url: `${REPO_URL}/releases/download/v${version}/${file}` })
-  return [
-    d('mac-arm', 'mac', 'Apple 芯片', '配备 M1、M2、M3、M4 等 Apple 芯片的 Mac', `Mindroot_${version}_aarch64.dmg`),
-    d('mac-intel', 'mac', 'Intel 芯片', '配备 Intel 处理器的 Mac', `Mindroot_${version}_x64.dmg`),
-    d('win-exe', 'windows', '安装程序（.exe）', '推荐用于个人电脑', `Mindroot_${version}_x64-setup.exe`),
-    d('win-msi', 'windows', 'MSI 安装包', '适用于统一管理的电脑', msiFile(version, msiLocale)),
-    d('linux-appimage', 'linux', 'AppImage', '适用于大多数发行版，无需安装', `Mindroot_${version}_amd64.AppImage`),
-    d('linux-deb', 'linux', '.deb', 'Debian, Ubuntu, Mint', `Mindroot_${version}_amd64.deb`),
-    d('linux-rpm', 'linux', '.rpm', 'Fedora, openSUSE', `Mindroot-${version}-1.x86_64.rpm`),
-  ]
-}
-
-/**
- * The installer to offer first. Null when there is none for this computer (a phone, an unknown system,
- * Linux on ARM). A Mac with an unknown processor gets Apple Silicon: all Macs sold since 2020 have it.
- */
-export function primaryDownload(list: Download[], os: Os, arch: Arch): Download | null {
-  const id = os === 'mac' ? (arch === 'x64' ? 'mac-intel' : 'mac-arm')
-    : os === 'windows' ? 'win-exe'
-    : os === 'linux' && arch !== 'arm' ? 'linux-appimage'
-    : null
-  return list.find((x) => x.id === id) ?? null
-}
-
-/**
- * The version and available installers of a published release. Both macOS packages must be present.
- * Older releases may also have Windows and Linux installers.
- */
-export function parseInstallerRelease(json: unknown): InstallerRelease | null {
-  if (!json || typeof json !== 'object') return null
-  const r = json as { tag_name?: unknown; draft?: unknown; prerelease?: unknown; assets?: unknown }
-  if (r.draft === true || r.prerelease === true || typeof r.tag_name !== 'string') return null
-  const version = VERSION.exec(r.tag_name)?.[1]
-  if (!version || !Array.isArray(r.assets)) return null
-  const names = new Set(r.assets.map((a) => (a && typeof a === 'object' ? (a as { name?: unknown }).name : null)))
-  const locale = names.has(msiFile(version, 'zh-CN')) ? 'zh-CN' : 'en-US'
-  const installers = downloads(version, locale).filter(({ file }) => names.has(file))
-  if (installers.filter(({ os }) => os === 'mac').length !== 2) return null
-  return { version, installers }
-}
+export const RELEASES_URL = 'https://github.com/CodexSpaceSafe-Projects/mindroot/releases'
+export const UPSTREAM_RELEASES_URL = 'https://github.com/falhad/mindroot/releases'
 
 export interface InstallStep {
   text: string
