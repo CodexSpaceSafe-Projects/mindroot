@@ -41,7 +41,7 @@ pub fn plugins_list<R: Runtime>(app: AppHandle<R>) -> CmdResult<Vec<PluginEntry>
 #[tauri::command]
 pub fn plugin_read<R: Runtime>(app: AppHandle<R>, dir: String, file: String) -> CmdResult<String> {
     if !safe_name(&dir) || !safe_name(&file) {
-        return Err("invalid plugin path".into());
+        return Err("无效的插件路径".into());
     }
     fs::read_to_string(paths(&app)?.plugins().join(dir).join(file)).map_err(|e| e.to_string())
 }

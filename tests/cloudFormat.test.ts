@@ -15,8 +15,8 @@ describe('formatBytes', () => {
 
 describe('formatLimit', () => {
   it('says "no limit" for a server without limits, whatever number it sends', () => {
-    expect(formatLimit(9_223_372_036_854_775_807, formatBytes, true)).toBe('no limit')
-    expect(formatLimit(2_147_483_647, (n) => String(n), true)).toBe('no limit') // the number a server without limits sends for maps
+    expect(formatLimit(9_223_372_036_854_775_807, formatBytes, true)).toBe('不限')
+    expect(formatLimit(2_147_483_647, (n) => String(n), true)).toBe('不限') // the number a server without limits sends for maps
     expect(formatLimit(100 * 1024 * 1024, formatBytes, false)).toBe('100 MB')
     expect(formatLimit(200, (n) => String(n), undefined)).toBe('200')
   })

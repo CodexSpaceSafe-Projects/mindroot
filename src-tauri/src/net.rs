@@ -35,12 +35,12 @@ pub struct NetResponse {
 
 /// https is always allowed; plain http only to this computer (development and tests).
 pub fn check_url(raw: &str) -> CmdResult<reqwest::Url> {
-    let url = reqwest::Url::parse(raw).map_err(|_| "Invalid URL".to_string())?;
+    let url = reqwest::Url::parse(raw).map_err(|_| "无效的网址".to_string())?;
     let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
     match url.scheme() {
         "https" => Ok(url),
         "http" if local => Ok(url),
-        _ => Err("Only https:// addresses are allowed (http only for localhost)".into()),
+        _ => Err("请使用 https:// 地址，只有本机地址可以使用 http".into()),
     }
 }
 
@@ -50,7 +50,7 @@ fn method_of(m: Option<&str>) -> CmdResult<Method> {
         "POST" => Ok(Method::POST),
         "PUT" => Ok(Method::PUT),
         "DELETE" => Ok(Method::DELETE),
-        other => Err(format!("Method not allowed: {other}")),
+        other => Err(format!("不支持此 HTTP 方法： {other}")),
     }
 }
 
@@ -60,8 +60,8 @@ pub async fn net_request(req: NetRequest) -> CmdResult<NetResponse> {
     let method = method_of(req.method.as_deref())?;
     let mut headers = HeaderMap::new();
     for (k, v) in &req.headers {
-        let name = HeaderName::from_bytes(k.as_bytes()).map_err(|_| format!("Bad header name: {k:?}"))?;
-        let value = HeaderValue::from_str(v).map_err(|_| format!("Bad header value for {k:?}"))?;
+        let name = HeaderName::from_bytes(k.as_bytes()).map_err(|_| format!("无效的请求头名称： {k:?}"))?;
+        let value = HeaderValue::from_str(v).map_err(|_| format!("请求头的值无效： {k:?}"))?;
         headers.insert(name, value);
     }
     let timeout = Duration::from_millis(req.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS).clamp(100, MAX_TIMEOUT_MS));
@@ -81,7 +81,7 @@ pub async fn net_request(req: NetRequest) -> CmdResult<NetResponse> {
     let mut buf: Vec<u8> = Vec::new();
     while let Some(chunk) = res.chunk().await.map_err(describe)? {
         if buf.len() + chunk.len() > MAX_BODY {
-            return Err("The response is too large (limit 2 MB)".into());
+            return Err("响应超过 2 MB 上限".into());
         }
         buf.extend_from_slice(&chunk);
     }
@@ -90,9 +90,9 @@ pub async fn net_request(req: NetRequest) -> CmdResult<NetResponse> {
 
 pub(crate) fn describe(e: reqwest::Error) -> String {
     if e.is_timeout() {
-        "The request timed out".into()
+        "请求超时".into()
     } else if e.is_connect() {
-        "Could not connect to the server".into()
+        "无法连接服务器".into()
     } else {
         // reqwest errors can contain the URL; strip it so a key in a query string is never shown
         e.without_url().to_string()

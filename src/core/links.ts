@@ -34,7 +34,7 @@ export function backlinksTo(digests: Record<string, MapDigest>, mapId: string, n
       if (l.mapId === mapId && (nodeId === undefined || l.nodeId === nodeId)) out.push({ fromMapId, fromMapTitle: g.title, from: l.from, fromText: l.fromText })
     }
   }
-  return out.sort((a, b) => a.fromMapTitle.localeCompare(b.fromMapTitle) || a.fromText.localeCompare(b.fromText))
+  return out.sort((a, b) => a.fromMapTitle.localeCompare(b.fromMapTitle, 'zh-CN') || a.fromText.localeCompare(b.fromText, 'zh-CN'))
 }
 
 export type LinkStatus = 'ok' | 'trashed' | 'missing'

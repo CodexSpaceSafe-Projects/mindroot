@@ -38,7 +38,7 @@ pub struct Meta {
 /// Every rule about what may be sent, in one place that needs no network to test.
 pub fn check(meta: &Meta, body_len: usize) -> CmdResult<(Method, Url, HeaderMap)> {
     if body_len > MAX_BODY {
-        return Err("The request body is too large (limit 16 MB)".into());
+        return Err("请求正文超过 16 MB 上限".into());
     }
     let method = match meta.method.to_ascii_uppercase().as_str() {
         "GET" => Method::GET,
@@ -46,17 +46,17 @@ pub fn check(meta: &Meta, body_len: usize) -> CmdResult<(Method, Url, HeaderMap)
         "POST" => Method::POST,
         "DELETE" => Method::DELETE,
         "HEAD" => Method::HEAD,
-        other => return Err(format!("Method not allowed: {other:?}")),
+        other => return Err(format!("不支持此 HTTP 方法： {other:?}")),
     };
     let url = check_url(&meta.url)?;
     let mut headers = HeaderMap::new();
     for (k, v) in &meta.headers {
         let lower = k.to_ascii_lowercase();
         if !SEND_HEADERS.contains(&lower.as_str()) {
-            return Err(format!("Header not allowed: {k:?}"));
+            return Err(format!("不支持此请求头： {k:?}"));
         }
-        let name = HeaderName::from_bytes(lower.as_bytes()).map_err(|_| format!("Bad header name: {k:?}"))?;
-        let value = HeaderValue::from_str(v).map_err(|_| format!("Bad header value for {k:?}"))?;
+        let name = HeaderName::from_bytes(lower.as_bytes()).map_err(|_| format!("无效的请求头名称： {k:?}"))?;
+        let value = HeaderValue::from_str(v).map_err(|_| format!("请求头的值无效： {k:?}"))?;
         headers.insert(name, value);
     }
     Ok((method, url, headers))
@@ -73,10 +73,10 @@ pub fn frame(status: u16, headers: &BTreeMap<String, String>, body: &[u8]) -> Ve
 
 #[tauri::command]
 pub async fn cloud_request(request: Request<'_>) -> CmdResult<Response> {
-    let InvokeBody::Raw(body) = request.body() else { return Err("expected a raw body".into()) };
+    let InvokeBody::Raw(body) = request.body() else { return Err("请求正文必须为原始字节".into()) };
     let body = body.clone();
-    let raw = request.headers().get("cloud-request").and_then(|v| v.to_str().ok()).ok_or("missing cloud-request header")?;
-    let meta: Meta = serde_json::from_str(raw).map_err(|_| "bad cloud-request header".to_string())?;
+    let raw = request.headers().get("cloud-request").and_then(|v| v.to_str().ok()).ok_or("缺少 cloud-request 请求头")?;
+    let meta: Meta = serde_json::from_str(raw).map_err(|_| "cloud-request 请求头格式无效".to_string())?;
     let (method, url, headers) = check(&meta, body.len())?;
     // No redirects: a redirect could send the request (and its token) to a host the checks never saw.
     let client = reqwest::Client::builder().redirect(Policy::none()).timeout(TIMEOUT).user_agent("Mindroot").build().map_err(|e| e.to_string())?;
@@ -95,7 +95,7 @@ pub async fn cloud_request(request: Request<'_>) -> CmdResult<Response> {
     let mut buf: Vec<u8> = Vec::new();
     while let Some(chunk) = res.chunk().await.map_err(describe)? {
         if buf.len() + chunk.len() > MAX_BODY {
-            return Err("The response is too large (limit 16 MB)".into());
+            return Err("响应超过 16 MB 上限".into());
         }
         buf.extend_from_slice(&chunk);
     }

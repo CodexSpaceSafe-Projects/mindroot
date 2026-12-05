@@ -50,7 +50,7 @@ function stop() {
 async function share(ctx: PluginContext) {
   const doc = ctx.docs.current()
   const mapId = ctx.docs.openId()
-  if (!doc || !mapId) return ctx.ui.toast('Open a map first', 'info')
+  if (!doc || !mapId) return ctx.ui.toast('请先打开一张思维导图', 'info')
   const cfg = await ctx.settings.get(COLLAB_DEFAULTS)
   const secret = (await ctx.secrets!.get(SECRET_KEY)) ?? ''
   const existing = cfg.connections[mapId]
@@ -60,11 +60,11 @@ async function share(ctx: PluginContext) {
     return copyInvite(ctx)
   }
   if (!cfg.serverUrl || !secret) {
-    ctx.ui.toast('Set the server address and the secret first (Settings → Live collaboration)', 'error')
+    ctx.ui.toast('请先在「设置 → 实时协作」中填写服务器地址和密钥', 'error')
     return ctx.ui.openSettings()
   }
   if (!validServerUrl(cfg.serverUrl)) {
-    ctx.ui.toast('The server address must start with wss:// (ws:// only for this computer)', 'error')
+    ctx.ui.toast('服务器地址必须以 wss:// 开头，仅本机可以使用 ws://', 'error')
     return ctx.ui.openSettings()
   }
   // a fresh random part in every share: stopping and sharing again makes a NEW room, so old invites lead nowhere
@@ -82,13 +82,13 @@ async function copyInvite(ctx: PluginContext) {
   const cfg = await ctx.settings.get(COLLAB_DEFAULTS)
   const conn = cfg.connections[doc.meta.id]
   const token = (await ctx.secrets!.get(tokenKey(doc.meta.id))) ?? ''
-  if (!conn || !token) return ctx.ui.toast('This map is not shared yet. Use “Share this map live…” first.', 'info')
+  if (!conn || !token) return ctx.ui.toast('此思维导图尚未共享。请先选择「实时共享此思维导图…」。', 'info')
   const text = encodeInvite({ serverUrl: conn.serverUrl, room: conn.room, token, mapId: doc.meta.id, title: doc.meta.title })
   try {
     await navigator.clipboard.writeText(text)
-    ctx.ui.toast('Invite copied. It opens this one map only. Send it privately: anyone who has it can read and edit the map.', 'success')
+    ctx.ui.toast('已复制邀请。它仅能打开这一张思维导图，请私下发送，因为持有邀请的人都能查看和编辑此导图。', 'success')
   } catch {
-    ctx.ui.toast('Could not copy the invite to the clipboard.', 'error')
+    ctx.ui.toast('无法将邀请复制到剪贴板。', 'error')
   }
 }
 
@@ -100,7 +100,7 @@ async function unshare(ctx: PluginContext) {
   await ctx.settings.set({ ...cfg, connections: rest })
   await ctx.secrets!.remove(tokenKey(mapId))
   stop()
-  ctx.ui.toast('Stopped sharing this map. Everyone keeps their own copy.', 'info')
+  ctx.ui.toast('已停止共享此思维导图。每位参与者都会保留自己的副本。', 'info')
 }
 
 /** Try the credentials of an invite: connect, wait for the first sync, and report. Never stores anything. */
@@ -116,8 +116,8 @@ async function fetchSharedMap(invite: Invite): Promise<{ ok: true; ydoc: Y.Doc; 
     provider.on('sync', (s: boolean) => s && (clearTimeout(timer), resolve('ok')))
     provider.on('connection-close', (e: CloseEvent | null) => e?.code === 4401 && (clearTimeout(timer), resolve('denied')))
   })
-  if (got === 'denied') return close(), { ok: false, message: 'The server did not accept this invite.' }
-  if (got === 'timeout') return close(), { ok: false, message: 'Could not reach the server. Check the invite and your connection.' }
+  if (got === 'denied') return close(), { ok: false, message: '服务器拒绝了此邀请。' }
+  if (got === 'timeout') return close(), { ok: false, message: '无法连接服务器，请检查邀请和网络连接。' }
   return { ok: true, ydoc, close }
 }
 
@@ -130,7 +130,7 @@ async function fetchSharedMap(invite: Invite): Promise<{ ok: true; ydoc: Y.Doc; 
  */
 export async function joinFromInvite(ctx: PluginContext, text: string): Promise<{ ok: boolean; message: string }> {
   const invite = decodeInvite(text)
-  if (!invite) return { ok: false, message: 'That is not a valid invite.' }
+  if (!invite) return { ok: false, message: '此邀请无效。' }
   const cfg = await ctx.settings.get(COLLAB_DEFAULTS)
   const existing = cfg.connections[invite.mapId]
   const local = await store.load(invite.mapId)
@@ -138,28 +138,28 @@ export async function joinFromInvite(ctx: PluginContext, text: string): Promise<
 
   if (existing && (existing.serverUrl !== invite.serverUrl || existing.room !== invite.room)) {
     const yes = await ctx.ui.confirm({
-      title: 'Replace how this map is shared?',
-      body: `This map is already shared through ${new URL(existing.serverUrl).host}. The invite is for ${host}. Only continue if you trust whoever sent it.`,
-      confirmLabel: 'Replace',
+      title: '更改此思维导图的共享连接？',
+      body: `此思维导图当前通过 ${new URL(existing.serverUrl).host} 共享。此邀请会改为通过 ${host} 共享。请确认你信任发送邀请的人。`,
+      confirmLabel: '更改',
       danger: true,
     })
-    if (!yes) return { ok: false, message: 'Cancelled. Nothing was changed.' }
+    if (!yes) return { ok: false, message: '操作已取消。' }
   } else if (local && !existing) {
     const yes = await ctx.ui.confirm({
-      title: 'Merge with the shared map?',
-      body: `You already have a map with this id. Joining merges it with the shared map on ${host}, and what you changed here becomes visible to the others. Only continue if you trust whoever sent the invite.`,
-      confirmLabel: 'Join and merge',
+      title: '与共享的思维导图合并？',
+      body: `本机已有一张标识相同的思维导图。加入后，它会与 ${host} 上的导图合并，本机的更改也会对其他参与者可见。请确认你信任发送邀请的人。`,
+      confirmLabel: '加入并合并',
     })
-    if (!yes) return { ok: false, message: 'Cancelled. Nothing was changed.' }
+    if (!yes) return { ok: false, message: '操作已取消。' }
   }
 
   if (!local) {
     const r = await fetchSharedMap(invite)
     if (!r.ok) return r
     try {
-      if (isEmptyY(r.ydoc)) return { ok: false, message: 'That shared map is empty or no longer shared.' }
+      if (isEmptyY(r.ydoc)) return { ok: false, message: '此思维导图为空或已停止共享。' }
       const now = Date.now()
-      const doc = yToDoc(r.ydoc, { id: invite.mapId, title: invite.title || 'Shared map', createdAt: now, updatedAt: now, nodeCount: 0, tags: [] })
+      const doc = yToDoc(r.ydoc, { id: invite.mapId, title: invite.title || '共享思维导图', createdAt: now, updatedAt: now, nodeCount: 0, tags: [] })
       prepareForSave(doc)
       await store.save(doc)
       await refreshLibrary()
@@ -171,24 +171,24 @@ export async function joinFromInvite(ctx: PluginContext, text: string): Promise<
   await ctx.secrets!.set(tokenKey(invite.mapId), invite.token)
   await ctx.settings.set({ ...cfg, connections: { ...cfg.connections, [invite.mapId]: { serverUrl: invite.serverUrl, room: invite.room } } })
   goTo({ name: 'editor', id: invite.mapId })
-  return { ok: true, message: 'Joined. The map is open.' }
+  return { ok: true, message: '已加入并打开思维导图。' }
 }
 
 export const collabPlugin: Plugin = {
   manifest: {
     id: 'mindroot.collab',
-    name: 'Live collaboration',
+    name: '实时协作',
     version: '1.0.0',
-    description: 'Edit a map together with other people at the same time, through a small relay server you run. Offline edits merge when you reconnect.',
+    description: '通过自行运行的中继服务器，与他人同时编辑同一张思维导图。离线编辑会在重新联网后合并。',
     permissions: ['secrets'],
   },
   activate(ctx) {
-    const cmd = (id: string, title: string, run: () => void | Promise<void>) => ctx.commands.register({ id, title, group: 'Collaboration', run })
-    cmd('share', 'Share this map live…', () => share(ctx))
-    cmd('invite', 'Copy the invite for this shared map', () => copyInvite(ctx))
-    cmd('stop', 'Stop sharing this map', () => unshare(ctx))
-    cmd('join', 'Join a shared map…', () => ctx.ui.openSettings())
-    ctx.settingsPanel.register({ title: 'Live collaboration', render: () => <CollabSettings ctx={ctx} /> })
+    const cmd = (id: string, title: string, run: () => void | Promise<void>) => ctx.commands.register({ id, title, group: '协作', run })
+    cmd('share', '实时共享此思维导图…', () => share(ctx))
+    cmd('invite', '复制此思维导图的共享邀请', () => copyInvite(ctx))
+    cmd('stop', '停止共享此思维导图', () => unshare(ctx))
+    cmd('join', '加入共享思维导图…', () => ctx.ui.openSettings())
+    ctx.settingsPanel.register({ title: '实时协作', render: () => <CollabSettings ctx={ctx} /> })
     ctx.status.register({ id: 'live', order: 20, render: () => <LiveChip /> })
     ctx.events.on('doc:opened', (p) => void connect(ctx, (p as { id: string }).id).catch((e) => console.error('live session failed', e)))
     ctx.events.on('doc:closed', stop)
@@ -206,11 +206,11 @@ function LiveChip() {
   const { status, others, message } = useCollab()
   if (status === 'off') return null
   const text = {
-    connecting: 'Connecting…',
-    live: others > 0 ? `Live · ${others} ${others === 1 ? 'other' : 'others'} here` : 'Live · just you',
-    offline: 'Offline · edits kept',
-    denied: 'Not allowed',
-    error: 'Sharing problem',
+    connecting: '连接中…',
+    live: others > 0 ? `协作中 · 另有 ${others} 人在线` : '协作中 · 仅你在线',
+    offline: '离线 · 已保留编辑',
+    denied: '无权加入',
+    error: '共享异常',
   }[status]
   const color = status === 'live' ? '#16a34a' : status === 'connecting' ? '#d97706' : '#dc2626'
   return (

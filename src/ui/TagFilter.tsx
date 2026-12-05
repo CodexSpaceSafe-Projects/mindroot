@@ -33,12 +33,12 @@ export function TagFilter() {
   if (!tags.length) return null
   return (
     <div ref={ref} className="relative">
-      <button className={`btn ${filter.length ? 'on' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-label="Filter by tag" title="Filter by tag" onClick={() => setOpen((v) => !v)}>
+      <button className={`btn ${filter.length ? 'on' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-label="按标签筛选" title="按标签筛选" onClick={() => setOpen((v) => !v)}>
         <Hash size={16} />
         {filter.length > 0 && <span className="text-[12px] tabular-nums">{filter.length}</span>}
       </button>
       {open && (
-        <div role="menu" aria-label="Tags" className="glass rise absolute right-0 top-10 z-30 max-h-72 w-56 overflow-y-auto rounded-xl p-1.5" style={{ background: 'var(--panel-solid)' }}>
+        <div role="menu" aria-label="标签" className="glass rise absolute right-0 top-10 z-30 max-h-72 w-56 overflow-y-auto rounded-xl p-1.5" style={{ background: 'var(--panel-solid)' }}>
           {tags.map(({ tag, count }) => {
             const on = filter.includes(tag)
             return (
@@ -53,7 +53,7 @@ export function TagFilter() {
           })}
           {filter.length > 0 && (
             <button className="mt-1 w-full rounded-md border-t border-line px-2.5 py-1.5 pt-2 text-left text-[12px] text-muted hover:text-ink" onClick={() => ui.setTagFilter([])}>
-              Clear filter
+              清除筛选
             </button>
           )}
         </div>

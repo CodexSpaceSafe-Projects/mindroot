@@ -67,5 +67,5 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
     builder
         .run(tauri::generate_context!())
-        .expect("error while running Mindroot");
+        .expect("Mindroot 运行出错");
 }

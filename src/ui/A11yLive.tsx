@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
+import { PLACEHOLDER } from '../core/measure'
 import { useDoc } from '../state/doc'
 
-/** What a screen reader hears when the selection moves or a branch folds: "Child, level 3, expanded, 2 children". */
+/** Example screen reader announcement when the selection moves or a branch folds: “子节点，第 3 层，已展开，包含 2 个子节点”。 */
 function describe(s = useDoc.getState()): string {
   const id = s.selection[s.selection.length - 1]
   const n = id && s.doc?.nodes[id]
   if (!n) return ''
   const level = (s.layout?.depth[id] ?? 0) + 1
   const kids = n.children.length
-  const state = kids ? (n.collapsed ? `, collapsed, ${kids} hidden` : `, expanded, ${kids} ${kids === 1 ? 'child' : 'children'}`) : ''
-  return `${n.text.replace(/\s+/g, ' ').trim() || 'New idea'}, level ${level}${state}`
+  const state = kids ? (n.collapsed ? `，已折叠，隐藏了 ${kids} 个子节点` : `，已展开，包含 ${kids} 个子节点`) : ''
+  return `${n.text.replace(/\s+/g, ' ').trim() || PLACEHOLDER}，第 ${level} 层${state}`
 }
 
 export function A11yLive() {

@@ -7,13 +7,13 @@ import { SyncStatus } from './SyncStatus'
 export const syncPlugin: Plugin = {
   manifest: {
     id: 'mindroot.sync',
-    name: 'Git sync',
+    name: 'Git 同步',
     version: '1.0.0',
-    description: 'Back up your maps to a private Git repository and keep several computers in step.',
+    description: '将思维导图备份到私有 Git 仓库，并在多台电脑间同步。',
     permissions: ['native'],
   },
   async activate(ctx) {
-    ctx.settingsPanel.register({ title: 'Git sync', render: () => <SyncPanel desktop={ctx.isDesktop} /> })
+    ctx.settingsPanel.register({ title: 'Git 同步', render: () => <SyncPanel desktop={ctx.isDesktop} /> })
     if (!ctx.isDesktop || !ctx.native) return
     const c = new SyncController(ctx)
     setController(c)

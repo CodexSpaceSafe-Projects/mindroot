@@ -1,98 +1,98 @@
 # Mindroot
 
-Mindroot is a free, open-source mind-mapping app. It runs as a desktop app on macOS, Windows and Linux, and as a web app at https://mindroot.app/app/. It is local-first: maps are plain files on the user's disk, and the app needs no account. An optional Cloud sync service exists for using the same maps on several devices. It is keyboard-first: a user can build a full map without the mouse. The license is MIT.
+Mindroot 是一款免费开源的思维导图应用，桌面版支持 macOS、Windows 和 Linux，网页版位于 https://mindroot.app/app/ 。应用以本地存储为主，桌面版将导图保存为本地普通文件，无需账号。可以选择使用云同步服务在多台设备上打开同一张导图。应用也以键盘操作为主，仅用键盘就能绘制完整的导图。项目使用 MIT 许可证。
 
-- Website: https://mindroot.app
-- Web version (the app in the browser): https://mindroot.app/app/
-- Source code: https://github.com/falhad/mindroot
-- Download: https://github.com/falhad/mindroot/releases/latest
-- Author: Farhad (GitHub: falhad)
+- 官网：https://mindroot.app
+- 网页版：https://mindroot.app/app/
+- 源代码：https://github.com/falhad/mindroot
+- 发行版本：https://github.com/CodexSpaceSafe-Projects/mindroot/releases
+- 作者：Farhad（GitHub：falhad）
 
-## Who it is for
+## 适用人群
 
-- People who want a fast mind-mapping tool that works offline and keeps data on their own computer.
-- Developers and writers who prefer the keyboard and plain files, and who already use Git.
-- People who write in Persian, Arabic or Hebrew and need a correct right-to-left layout.
-- People who look for a free, open-source alternative to a paid or cloud-based mind-mapping service.
+- 需要可以离线使用、在自己设备上保存数据的思维导图工具的人。
+- 偏好键盘操作和纯文本文件、已经在使用 Git 的开发者和写作者。
+- 使用波斯语、阿拉伯语或希伯来语，需要从右到左排版的人。
+- 为付费或基于云的思维导图服务寻找免费开源替代方案的人。
 
-## Main features
+## 主要功能
 
-- Infinite canvas with six layouts: mind map (both sides), right tree, left tree, org chart down, org chart up, radial.
-- Keyboard-first editing: Tab adds a child idea, Enter adds a sibling, the arrow keys move, Ctrl/Cmd+K opens a command palette with all commands.
-- Each idea can have a colour, shape, icon, tags, a due date, a checklist, attached files, and a link to another map.
-- Notes on each idea in Markdown, with code highlighting and LaTeX formulas.
-- Cross-links between ideas, groups, summary brackets, floating ideas and sticky notes.
-- Outline view (edit the map as a list), focus mode (work on one branch), and presentation mode (one idea or one branch at a time).
-- A library for all maps: search in titles and idea text, stars, tags, trash, templates, and a tasks page with the open tasks of all maps.
-- Three line styles, six colour themes, light and dark.
-- Right-to-left maps: Persian, Arabic and Hebrew maps mirror the whole layout. The Vazirmatn font is bundled and embedded in exports.
-- Compare two maps, or two versions of one map.
-- Quick capture (desktop): a system-wide shortcut puts a thought into an Inbox map.
+- 无限画布提供六种布局：双侧思维导图、右向树、左向树、向下组织结构图、向上组织结构图和放射布局。
+- 快捷键编辑：按 Tab 添加子节点，按 Enter 添加同级节点，用方向键移动，按 Ctrl/Cmd+K 打开包含全部命令的命令面板。
+- 为节点添加颜色、形状、图标、标签、截止日期、清单、附件和指向其他导图的链接。
+- 为每个节点添加 Markdown 笔记，支持代码高亮和 LaTeX 公式。
+- 支持节点间连线、分组、概要括号、浮动节点和便笺。
+- 大纲视图以列表形式编辑导图，专注模式聚焦在一个分支，演示模式每次展示一个节点或一个分支。
+- 导图库支持搜索标题和节点文本、星标、标签、回收站、模板，以及汇总所有导图中待完成任务的页面。
+- 三种连线样式、六种配色主题，支持浅色和深色外观。
+- 波斯语、阿拉伯语和希伯来语导图支持从右到左排版，镜像整个布局。应用内置 Vazirmatn 字体，并在导出时嵌入字体。
+- 比较两张导图，也可比较同一张导图的两个版本。
+- 在桌面端可用全局快捷键将想法快速记录到收件箱导图。
 
-## Data and privacy
+## 数据与隐私
 
-- No account needed. Nothing leaves the device unless the user turns on sync: with their own Git repository, with the optional Cloud sync (an account; the sync server can read the maps).
-- Desktop: each map is one JSON Lines file in a local folder ("vault"). Files are written atomically.
-- Web version: maps are stored in the browser (IndexedDB) and are not sent to a server. The website counts visits with Cloudflare Web Analytics, which sets no cookies.
-- The desktop app sends no data unless the user turns on Git sync, live collaboration, the AI assistant or the update check.
+- 使用应用无需账号。导图默认留在设备上，可通过自己的 Git 仓库或可选的云同步服务同步。后者需要账号，同步服务器可以读取导图。
+- 桌面版将每张导图原子写入本地文件夹（导图库）中的一个 JSON Lines 文件。
+- 网页版将导图保存在浏览器的 IndexedDB 中。官网通过 Cloudflare Web Analytics 统计访问量，该服务不设置 Cookie。
+- 桌面版在用户启用 Git 同步、实时协作、AI 助手或更新检查后才会发送相关数据。
 
-## Sync and collaboration
+## 同步与协作
 
-- Git sync: the user points the app at their own private Git repository (for example on GitHub, GitLab or a private server). Maps sync between computers. When two computers edit the same map, Mindroot merges the changes idea by idea, not line by line, so both edits survive.
-- History: restore an old version of a map, or one idea from it (desktop, with Git sync).
-- Live collaboration: several people edit one map in real time through a small relay server that the user runs (Node, Docker). There is no hosted collaboration service.
+- Git 同步使用用户自己的私有仓库，可以位于 GitHub、GitLab 或私有服务器。两台电脑编辑同一张导图时，Mindroot 逐个节点合并变更，保留双方的编辑。
+- 启用 Git 同步的桌面版可以从历史记录恢复整张导图的旧版本，也可恢复其中的单个节点。
+- 实时协作允许多人同时编辑一张导图。用户通过 Node 或 Docker 运行轻量中继服务器，项目目前没有托管的实时协作服务。
 
-## AI assistant
+## AI 助手
 
-- Optional. The user brings their own API key for an OpenAI-compatible or Anthropic-compatible service (for example OpenAI, Anthropic, OpenRouter, or a custom address).
-- Commands: make a new map from a topic or a pasted text; expand an idea; find what is missing in a branch; summarize a branch into notes; rewrite the text of an idea.
-- Only the text that the user typed, or the selected branch, is sent to the service the user configured.
-- Mindroot has no AI service of its own and adds no cost.
+- 这是可选功能，使用用户提供的 API 密钥连接兼容 OpenAI 或 Anthropic 的服务，例如 OpenAI、Anthropic、OpenRouter 或自定义地址。
+- 可以根据一个主题或粘贴的文本新建导图、扩展节点、查找分支中遗漏的内容、将分支总结为笔记，或改写节点文本。
+- 只有用户输入的内容或选中的分支会发送给其配置的服务。
+- Mindroot 没有自建的 AI 服务，也不额外收费。
 
-## Import and export
+## 导入与导出
 
-- Import: Markdown and indented outlines, FreeMind (.mm), OPML, XMind, Obsidian canvas, Mindroot JSON, and generic JSON with text and children.
-- Export: JSON, Markdown, OPML, PNG, SVG, PDF (vector with selectable text, or image), and a single-file web page that opens in any browser.
+- 导入 Markdown 和缩进大纲、FreeMind（.mm）、OPML、XMind、Obsidian 画布、Mindroot JSON，以及以 `text` 和 `children` 为字段的通用 JSON。
+- 导出 JSON、Markdown、OPML、PNG、SVG、PDF（文本可选的矢量版或图像版），以及可用浏览器打开的单文件网页。
 
-## Plugins
+## 插件
 
-Git sync, the AI assistant and live collaboration are plugins on a public plugin API. Other people can write plugins that add commands, header chips, settings panels and event listeners. Plugins install from a gallery.
+Git 同步、AI 助手和实时协作都是基于公开插件 API 的插件。开发者可以用这套 API 添加命令、顶栏状态标签、设置面板和事件监听器。用户可通过插件库安装插件。
 
-## Platforms and install
+## 平台与安装
 
-- Web: https://mindroot.app/app/ (no install). Git sync and quick capture need the desktop app.
-- macOS: .dmg for Apple Silicon and for Intel.
-- Windows: .exe installer or .msi.
-- Linux: AppImage, .deb, .rpm (x86-64).
-- The installers are not code-signed yet, so the system shows a warning at the first start. On macOS: System Settings → Privacy & Security → "Open Anyway", or run `xattr -dr com.apple.quarantine /Applications/Mindroot.app`. On Windows: "More info" → "Run anyway".
-- The desktop app updates itself; updates are signature-checked.
+- 网页版：https://mindroot.app/app/ ，无需安装。Git 同步和快速记录需要桌面版。
+- macOS：适用于 Apple 芯片和 Intel 芯片的 .dmg 安装包。
+- 旧版本可能提供 Windows 的 .exe 或 .msi 安装包。
+- 旧版本可能提供 Linux 的 AppImage、.deb 和 .rpm 安装包（x86-64）。
+- 安装包尚未签名，首次打开时可能出现系统警告。macOS 用户可打开「系统设置」→「隐私与安全性」，选择「仍要打开」，或运行 `xattr -dr com.apple.quarantine /Applications/Mindroot.app`。Windows 用户可单击「更多信息」，再单击「仍要运行」。
+- 桌面版支持自动更新，并会验证更新包签名。
 
-## Technology
+## 技术栈
 
-Tauri 2 (Rust) for the desktop shell, React 19, TypeScript, Vite, Tailwind 4 and Zustand. Tauri uses the system web view, so the macOS and Windows installers are about 5 MB and the app starts fast.
+桌面外壳使用 Tauri 2（Rust），界面使用 React 19、TypeScript、Vite、Tailwind 4 和 Zustand。Tauri 使用系统自带的 WebView，因此 macOS 和 Windows 安装包约为 5 MB，应用启动速度快。
 
-## Known limits
+## 已知限制
 
-- No mobile app yet. The web version works on a phone browser.
-- No public share links. The single-file web page export is the closest today.
-- Installers are not code-signed yet.
-- In the web version, some AI services refuse requests that come directly from a browser; the desktop app has no such limit.
-- No Linux build for ARM yet.
+- 目前没有独立的移动应用，可通过手机浏览器使用网页版。
+- 目前没有公开分享链接，可导出单文件网页进行分享。
+- 安装包尚未签名。
+- 某些 AI 服务会拒绝浏览器直接发出的请求。遇到这类限制时可使用桌面版。
+- 目前没有适用于 ARM 架构的 Linux 安装包。
 
-## Common questions
+## 常见问题
 
-**Is Mindroot free?** Yes. It is free and open source (MIT). There is no paid plan.
+**Mindroot 免费吗？** 应用本身免费，使用 MIT 许可证开源。可选的云同步服务提供免费和付费方案。
 
-**Does it need an account?** No.
+**需要账号吗？** 打开应用即可使用。只有启用可选的云同步服务才需要 Mindroot 账号。
 
-**Where are my maps?** Desktop: in a folder on your disk, one file for each map. Web: in your browser's storage.
+**导图在哪里？** 桌面版将每张导图保存在本地文件夹中的一个文件里，网页版保存在浏览器存储中。
 
-**Can I use it offline?** Yes, with the desktop app: it works fully offline. The web version needs a connection to load the page.
+**能离线使用吗？** 桌面版支持离线编辑。网页版首次加载需要网络连接，之后可离线打开。
 
-**How do I sync between two computers?** Turn on Git sync and give it a private Git repository that you own.
+**如何在两台电脑间同步？** 启用 Git 同步并填入自己拥有的私有 Git 仓库地址，也可以使用可选的云同步服务。
 
-**Can I open my XMind or FreeMind maps?** Yes. Import supports XMind, FreeMind (.mm), OPML, Markdown and Obsidian canvas.
+**可以打开 XMind 或 FreeMind 导图吗？** 可以。应用支持导入 XMind、FreeMind（.mm）、OPML、Markdown 和 Obsidian 画布。
 
-**Does it work for Persian, Arabic or Hebrew?** Yes. Right-to-left maps mirror the full layout, and exports embed the font.
+**支持波斯语、阿拉伯语或希伯来语吗？** 支持。从右到左的导图采用镜像布局，导出时会嵌入字体。
 
-**How does it compare with cloud mind-mapping services?** Mindroot stores data locally in an open format, has no subscription, and syncs through the user's own Git repository. It has no hosted real-time service and no mobile app.
+**与基于云的思维导图服务有何区别？** Mindroot 以开放格式在本地保存导图。应用本身无需订阅，可以通过用户自己的 Git 仓库同步。项目目前没有托管的实时协作服务或独立移动应用。

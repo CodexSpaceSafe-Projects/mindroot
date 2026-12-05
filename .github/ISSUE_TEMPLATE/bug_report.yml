@@ -1,45 +1,45 @@
-name: Bug report
-description: Something does not work as it should
+name: 缺陷报告
+description: 报告功能异常
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
-      label: What occurred?
-      description: Say what you saw, and what you expected.
+      label: 发生了什么？
+      description: 请说明实际结果和预期结果。
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
+      label: 复现步骤
       placeholder: |
-        1. Open a map
-        2. Press ...
-        3. ...
+        1. 打开一张导图
+        2. 按下……
+        3. ……
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Mindroot version
-      description: The version in the name of the installer file, or in package.json if you build from source.
+      label: Mindroot 版本
+      description: 请查看安装包文件名中的版本号。如果从源码构建，请查看 package.json。
     validations:
       required: true
   - type: dropdown
     id: os
     attributes:
-      label: System
+      label: 系统
       options:
         - macOS (Apple Silicon)
         - macOS (Intel)
         - Windows
         - Linux
-        - Browser (pnpm dev)
+        - 浏览器 (pnpm dev)
     validations:
       required: true
   - type: textarea
     id: extra
     attributes:
-      label: Screenshots, files, logs
-      description: An exported map (JSON) that shows the problem helps a lot. Remove private content first.
+      label: 截图、文件和日志
+      description: 可以附上能复现问题的导出导图（JSON）。提交前请移除私密内容。

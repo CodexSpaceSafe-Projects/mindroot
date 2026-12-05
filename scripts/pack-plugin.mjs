@@ -12,12 +12,12 @@ const dir = args.find((a) => !a.startsWith('--'))
 const authorAt = args.indexOf('--author')
 const author = authorAt >= 0 ? args[authorAt + 1] : undefined
 if (!dir) {
-  console.error('Usage: node scripts/pack-plugin.mjs <plugin-folder> [--author "Name"]')
+  console.error('用法：node scripts/pack-plugin.mjs <插件目录> [--author "作者姓名"]')
   process.exit(1)
 }
 
 const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
-if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(manifest.id ?? '')) throw new Error('manifest.json has no valid "id"')
+if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(manifest.id ?? '')) throw new Error('manifest.json 缺少有效的 id')
 
 const files = {}
 const walk = (d) => {
@@ -52,4 +52,4 @@ const at = index.plugins.findIndex((p) => p.id === manifest.id)
 if (at >= 0) index.plugins[at] = { ...index.plugins[at], ...entry }
 else index.plugins.push(entry)
 writeFileSync(indexPath, JSON.stringify(index, null, 2) + '\n')
-console.log(`${zipName}  ${zip.length} bytes  sha256 ${sha256}`)
+console.log(`${zipName}  ${zip.length} 字节  SHA-256 ${sha256}`)

@@ -35,7 +35,7 @@ function Inner() {
     setLoading(true)
     loadVersionDoc(current.meta.id, sha)
       .then((d) => alive && setOld(d))
-      .catch((e) => alive && toast(`Could not read that version: ${e instanceof Error ? e.message : e}`, 'error'))
+      .catch((e) => alive && toast(`无法读取该版本：${e instanceof Error ? e.message : e}`, 'error'))
       .finally(() => alive && setLoading(false))
     return () => { alive = false }
   }, [sha, current.meta.id])
@@ -45,33 +45,33 @@ function Inner() {
 
   const restoreAll = async () => {
     if (!old) return
-    if (!(await askConfirm({ title: 'Restore this version?', body: 'The map goes back to how it was. You can undo this with Undo, and the next sync saves it as a new version.', confirmLabel: 'Restore' }))) return
-    if (restoreWholeMap(old)) { toast('Version restored', 'success'); close() } else toast('That version could not be restored', 'error')
+    if (!(await askConfirm({ title: '恢复此版本？', body: '导图将恢复为此版本。你可以撤销此操作，下次同步时会将当前状态保存为新版本。', confirmLabel: '恢复' }))) return
+    if (restoreWholeMap(old)) { toast('已恢复此版本', 'success'); close() } else toast('无法恢复此版本', 'error')
   }
   const restoreIdea = (id: string) => {
     if (!old) return
     let back: string | null = null
     commit((d) => { back = restoreSubtree(d, old, id) })
-    if (back) { select([back]); toast('Idea restored', 'success') }
+    if (back) { select([back]); toast('已恢复想法', 'success') }
   }
 
   return (
-    <Modal onClose={close} label="Map history" width={900} top="7vh">
+    <Modal onClose={close} label="导图历史" width={900} top="7vh">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold"><HistoryIcon size={17} className="text-accent" /> History of “{current.meta.title}”</h2>
-        <button className="btn icon" aria-label="Close" onClick={close}><X size={16} /></button>
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold"><HistoryIcon size={17} className="text-accent" /> “{current.meta.title}”的版本历史</h2>
+        <button className="btn icon" aria-label="关闭" onClick={close}><X size={16} /></button>
       </div>
       {error ? (
         <p className="p-6 text-[13px]" style={{ color: 'var(--danger)' }} role="alert">{error}</p>
       ) : !result ? (
         <div className="grid h-48 place-items-center"><Loader2 className="animate-spin text-muted" /></div>
       ) : !result.available ? (
-        <p className="p-6 text-[13px] text-muted">History comes from Git, so it is only in the desktop app, and only after you turn on Git sync in Settings.</p>
+        <p className="p-6 text-[13px] text-muted">版本历史来自 Git。请在桌面应用的设置中启用 Git 同步后查看。</p>
       ) : result.versions.length === 0 ? (
-        <p className="p-6 text-[13px] text-muted">There are no saved versions of this map yet. Every Git sync saves one. Turn on Git sync in Settings and sync once.</p>
+        <p className="p-6 text-[13px] text-muted">此导图尚无已保存的版本。每次 Git 同步都会保存一个版本。请在设置中启用 Git 同步并同步一次。</p>
       ) : (
         <div className="grid min-h-[360px] sm:grid-cols-[300px_1fr]">
-          <ul className="max-h-[62vh] overflow-y-auto border-line p-2 sm:border-r" aria-label="Versions">
+          <ul className="max-h-[62vh] overflow-y-auto border-line p-2 sm:border-r" aria-label="版本列表">
             {result.versions.map((v) => (
               <li key={v.sha}>
                 <button className={`w-full rounded-lg px-3 py-2 text-left hover:bg-hover ${sha === v.sha ? 'bg-active' : ''}`} aria-pressed={sha === v.sha} onClick={() => setSha(v.sha)}>
@@ -84,26 +84,26 @@ function Inner() {
           </ul>
           <div className="p-5">
             {!sha ? (
-              <p className="text-[13px] text-muted">Pick a version on the left to see what changed since then.</p>
+              <p className="text-[13px] text-muted">在左侧选择一个版本，查看此后的变更。</p>
             ) : loading || !old || !diff ? (
               <Loader2 className="animate-spin text-muted" />
             ) : (
               <div className="space-y-4">
                 <p className="text-[13px]" data-testid="history-summary">
-                  Since this version: <b>{diff.added.length}</b> ideas added, <b>{diff.removed.length}</b> removed, <b>{diff.changed.length}</b> changed.
+                  与此版本相比，新增 <b>{diff.added.length}</b> 个想法，移除 <b>{diff.removed.length}</b> 个，修改 <b>{diff.changed.length}</b> 个。
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button className="btn bordered" onClick={() => { close(); ui.setCompare({ a: old, b: current, labelA: `Version from ${ago(result.versions.find((v) => v.sha === sha)!.at)}`, labelB: 'Now' }) }}><GitCompare size={15} /> Compare side by side</button>
-                  <button className="btn primary" onClick={() => void restoreAll()}><RotateCcw size={15} /> Restore this version</button>
+                  <button className="btn bordered" onClick={() => { close(); ui.setCompare({ a: old, b: current, labelA: `${ago(result.versions.find((v) => v.sha === sha)!.at)}的版本`, labelB: '当前版本' }) }}><GitCompare size={15} /> 并排比较</button>
+                  <button className="btn primary" onClick={() => void restoreAll()}><RotateCcw size={15} /> 恢复此版本</button>
                 </div>
                 {diff.removed.length > 0 && (
                   <div>
-                    <div className="label mb-1.5">Ideas that are gone now</div>
-                    <ul className="max-h-48 space-y-1 overflow-y-auto" aria-label="Removed ideas">
+                    <div className="label mb-1.5">已移除的想法</div>
+                    <ul className="max-h-48 space-y-1 overflow-y-auto" aria-label="已移除的想法">
                       {diff.removed.slice(0, 100).map((id) => (
                         <li key={id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[13px]">
-                          <span className="min-w-0 flex-1 truncate" dir="auto">{old.nodes[id].text || 'New idea'}</span>
-                          <button className="btn" style={{ height: 26 }} onClick={() => restoreIdea(id)}>Bring back</button>
+                          <span className="min-w-0 flex-1 truncate" dir="auto">{old.nodes[id].text || '新想法'}</span>
+                          <button className="btn" style={{ height: 26 }} onClick={() => restoreIdea(id)}>恢复</button>
                         </li>
                       ))}
                     </ul>

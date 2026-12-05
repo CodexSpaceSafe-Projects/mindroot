@@ -42,8 +42,8 @@ async function installCapture() {
   const { listen } = await import('@tauri-apps/api/event')
   await listen<{ text: string }>('capture:add', (e) => {
     appendToInbox(e.payload.text)
-      .then(() => toast('Added to your Inbox', 'success'))
-      .catch((err) => toast(`Could not add to the Inbox: ${err instanceof Error ? err.message : err}`, 'error'))
+      .then(() => toast('已添加到收件箱', 'success'))
+      .catch((err) => toast(`无法添加到收件箱：${err instanceof Error ? err.message : err}`, 'error'))
   })
   await registerCaptureShortcut(getShortcut())
   installUpdateCheck()
@@ -55,7 +55,7 @@ function installUpdateCheck() {
   setTimeout(() => {
     void updater.check().then(() => {
       const s = useUpdater.getState().state
-      if (s.kind === 'available') toast(`Mindroot ${s.version} is available`, 'info', { label: 'See details', run: () => ui.setSettings(true, 'general') }, 12_000)
+      if (s.kind === 'available') toast(`Mindroot ${s.version} 已发布`, 'info', { label: '查看详情', run: () => ui.setSettings(true, 'general') }, 12_000)
     })
   }, 8000)
 }
@@ -91,7 +91,7 @@ export function App() {
   useEffect(() => {
     if (!started) {
       started = true
-      void boot().catch((e) => console.error('startup failed', e))
+      void boot().catch((e) => console.error('启动失败', e))
     }
     const onPop = () => useUi.setState({ route: parseRoute(location.hash) })
     addEventListener('popstate', onPop)
@@ -107,6 +107,7 @@ export function App() {
     addEventListener('dragover', stop)
     addEventListener('drop', stop)
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault()
         ui.setSettings(!useUi.getState().settingsOpen, 'general')

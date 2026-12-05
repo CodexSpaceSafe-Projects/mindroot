@@ -42,10 +42,10 @@ interface Store {
 /** A short message a person can act on. Never raw addresses or stack text. */
 export function describeUpdateError(e: unknown): string {
   const text = e instanceof Error ? e.message : String(e)
-  if (/signature|verif/i.test(text)) return 'The update could not be verified, so it was not installed. Try again later.'
-  if (/valid release json|404|not found|status code/i.test(text)) return 'Could not find update information. The release may not be published yet, or it is not public.'
-  if (/dns|network|connect|timed? ?out|sending request|offline|resolve/i.test(text)) return 'Could not reach the update server. Check your internet connection and try again.'
-  return 'Could not check for updates. Try again later.'
+  if (/signature|verif/i.test(text)) return '更新包验证失败，安装已取消。请稍后重试。'
+  if (/valid release json|404|not found|status code/i.test(text)) return '找不到更新信息。此版本可能尚未发布或公开。'
+  if (/dns|network|connect|timed? ?out|sending request|offline|resolve/i.test(text)) return '无法连接更新服务器。请检查网络连接后重试。'
+  return '无法检查更新。请稍后重试。'
 }
 
 export function createUpdater(deps: UpdaterDeps) {

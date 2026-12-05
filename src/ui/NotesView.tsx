@@ -20,7 +20,7 @@ export function NotesView({ md }: { md: string }) {
   }, [md])
 
   if (failed) return <pre className="notes-md whitespace-pre-wrap text-[13px]" dir="auto">{md}</pre>
-  if (!md.trim()) return <p className="text-[12px] text-muted">Nothing to preview yet.</p>
+  if (!md.trim()) return <p className="text-[12px] text-muted">暂无可预览的内容。</p>
   return (
     <div
       className="notes-md"

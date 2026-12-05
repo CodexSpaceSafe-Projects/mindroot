@@ -75,9 +75,9 @@ function checkUrl(raw: string): URL {
   try {
     u = new URL(raw)
   } catch {
-    throw new Error('Invalid URL')
+    throw new Error('网址无效')
   }
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocalHost(u))) throw new Error('Only https:// addresses are allowed (http only for localhost)')
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocalHost(u))) throw new Error('请使用 https:// 地址，只有本机地址可以使用 http')
   return u
 }
 
@@ -92,6 +92,8 @@ export async function netRequest(req: NetRequest): Promise<NetResponse> {
   try {
     const res = await fetch(req.url, { method: req.method ?? 'GET', headers: req.headers, body: req.body, signal: ctl.signal })
     return { status: res.status, body: await res.text() }
+  } catch (error) {
+    throw new Error(ctl.signal.aborted ? '请求超时' : '无法连接服务器，请检查网络连接', { cause: error })
   } finally {
     clearTimeout(timer)
   }
@@ -136,7 +138,7 @@ function createContext(plugin: Plugin, l: Loaded, isBuiltin: boolean): PluginCon
     },
     commands: {
       register(c) {
-        const entry = { id: `${pid}:${c.id}`, title: c.title, group: c.group ?? m.name, hint: c.hint, run: () => void Promise.resolve(c.run()).catch((e) => toast(`${m.name}: ${e instanceof Error ? e.message : e}`, 'error')), pluginId: pid }
+        const entry = { id: `${pid}:${c.id}`, title: c.title, group: c.group ?? m.name, hint: c.hint, run: () => void Promise.resolve(c.run()).catch((e) => toast(`${m.name}：${e instanceof Error ? e.message : e}`, 'error')), pluginId: pid }
         set((s) => ({ commands: [...s.commands.filter((x) => x.id !== entry.id), entry] }))
         return track(l, { dispose: () => set((s) => ({ commands: s.commands.filter((x) => x.id !== entry.id) })) })
       },
@@ -179,7 +181,7 @@ function createContext(plugin: Plugin, l: Loaded, isBuiltin: boolean): PluginCon
     },
     newMap: {
       register(action) {
-        const entry = { ...action, id: `${pid}:${action.id}`, pluginId: pid, run: () => void Promise.resolve(action.run()).catch((e) => toast(`${m.name}: ${e instanceof Error ? e.message : e}`, 'error')) }
+        const entry = { ...action, id: `${pid}:${action.id}`, pluginId: pid, run: () => void Promise.resolve(action.run()).catch((e) => toast(`${m.name}：${e instanceof Error ? e.message : e}`, 'error')) }
         set((s) => ({ newMap: [...s.newMap.filter((x) => x.id !== entry.id), entry] }))
         return track(l, { dispose: () => set((s) => ({ newMap: s.newMap.filter((x) => x.id !== entry.id) })) })
       },

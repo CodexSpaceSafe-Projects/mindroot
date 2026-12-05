@@ -14,7 +14,7 @@ import { resolve } from 'node:path'
 const args = process.argv.slice(2)
 const flag = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback)
 if (args.includes('--help') || args.includes('-h')) {
-  console.log('Usage: node scripts/readme-shots.mjs [--out docs/screenshots] [--url http://localhost:1420]')
+  console.log('用法：node scripts/readme-shots.mjs [--out docs/screenshots] [--url http://localhost:1420]')
   process.exit(0)
 }
 const OUT = resolve(flag('--out', 'docs/screenshots'))
@@ -37,96 +37,96 @@ function makeMap(title, tree, extra = {}) {
   return JSON.stringify({ v: 1, meta: { title, tags: extra.tags ?? [] }, root: id, nodes, relations: [], layout: 'mindmap', edge: 'curve', themeId: 'mint', bg: 'dots', ...extra })
 }
 
-const NOTES = `## Interview plan
+const NOTES = `## 访谈计划
 
-Talk to **8 people** who plan trips more than twice a year.
+采访 **8 位** 每年规划两次以上旅行的用户。
 
-- What did they use the last time?
-- Where did they lose time?
-- What would they pay for?
+- 上次用什么工具规划旅行？
+- 哪个环节最耗时？
+- 愿意为哪些功能付费？
 
 \`\`\`text
-30 minutes each, record with consent
+每人 30 分钟，录音前征得同意
 \`\`\`
 `
 
 // All content below is invented demo data.
 const heroMap = makeMap(
-  'Product launch plan',
+  '产品发布计划',
   {
-    id: 'root', text: 'Product launch plan', icon: 'lucide:rocket',
+    id: 'root', text: '产品发布计划', icon: 'lucide:rocket',
     kids: [
       {
-        text: 'Research', icon: 'lucide:search', side: 'right',
+        text: '调研', icon: 'lucide:search', side: 'right',
         kids: [
-          { id: 'local', text: 'User interviews', icon: 'lucide:users', notes: NOTES, notesFmt: 'md', tags: ['discovery'] },
-          { text: 'Competitor review', icon: 'lucide:chart', tags: ['discovery'] },
-          { id: 'insights', text: 'Key insights', icon: 'lucide:lightbulb' },
+          { id: 'local', text: '用户访谈', icon: 'lucide:users', notes: NOTES, notesFmt: 'md', tags: ['调研'] },
+          { text: '竞品分析', icon: 'lucide:chart', tags: ['调研'] },
+          { id: 'insights', text: '主要发现', icon: 'lucide:lightbulb' },
         ],
       },
       {
-        text: 'Design', icon: 'lucide:edit', side: 'right',
+        text: '设计', icon: 'lucide:edit', side: 'right',
         kids: [
-          { id: 'wire', text: 'Wireframes', icon: 'lucide:image' },
-          { text: 'Usability test', icon: 'lucide:target' },
-          { text: 'Brand and colours', icon: 'emoji:🎨' },
+          { id: 'wire', text: '线框图', icon: 'lucide:image' },
+          { text: '可用性测试', icon: 'lucide:target' },
+          { text: '品牌与配色', icon: 'emoji:🎨' },
         ],
       },
       {
-        text: 'Launch checklist', icon: 'lucide:flag', side: 'right',
+        text: '发布清单', icon: 'lucide:flag', side: 'right',
         kids: [
-          { id: 't1', text: 'Landing page', done: true, tags: ['launch'] },
-          { id: 't2', text: 'Demo video', done: true, tags: ['launch'] },
-          { id: 't3', text: 'Press kit', done: false, due: '2027-03-12', tags: ['launch'] },
-          { text: 'Announcement', done: false, due: '2027-03-15', tags: ['launch'] },
+          { id: 't1', text: '落地页', done: true, tags: ['发布'] },
+          { id: 't2', text: '演示视频', done: true, tags: ['发布'] },
+          { id: 't3', text: '媒体资料', done: false, due: '2027-03-12', tags: ['发布'] },
+          { text: '发布公告', done: false, due: '2027-03-15', tags: ['发布'] },
         ],
       },
       {
-        text: 'Build', icon: 'lucide:code', side: 'left',
+        text: '开发', icon: 'lucide:code', side: 'left',
         kids: [
-          { text: 'Prototype', icon: 'lucide:zap' },
-          { text: 'Beta with 50 users', icon: 'emoji:🧪' },
-          { text: 'Fix the top 10 problems', icon: 'emoji:🐛' },
+          { text: '原型', icon: 'lucide:zap' },
+          { text: '邀请 50 位用户测试', icon: 'emoji:🧪' },
+          { text: '修复 10 个主要问题', icon: 'emoji:🐛' },
         ],
       },
       {
-        text: 'Marketing', icon: 'lucide:bell', side: 'left',
+        text: '营销', icon: 'lucide:bell', side: 'left',
         kids: [
-          { text: 'Newsletter' },
-          { text: 'Launch post' },
-          { text: 'Community events' },
-          { text: 'Partner outreach', icon: 'lucide:mail' },
+          { text: '订阅通讯' },
+          { text: '发布文章' },
+          { text: '社区活动' },
+          { text: '联系合作伙伴', icon: 'lucide:mail' },
         ],
       },
       {
-        text: 'Team', icon: 'lucide:heart', side: 'left',
+        text: '团队', icon: 'lucide:heart', side: 'left',
         kids: [
-          { text: 'Weekly sync, 30 minutes' },
-          { text: 'Shared roadmap' },
-          { text: 'Budget', icon: 'lucide:money' },
+          { text: '每周沟通 30 分钟' },
+          { text: '共享路线图' },
+          { text: '预算', icon: 'lucide:money' },
         ],
       },
     ],
   },
   {
-    tags: ['launch', 'planning'],
-    relations: [{ id: 'r1', from: 'insights', to: 'wire', label: 'informs', arrow: 'end', dash: 'dashed' }],
+    tags: ['发布', '规划'],
+    relations: [{ id: 'r1', from: 'insights', to: 'wire', label: '依据', arrow: 'end', dash: 'dashed' }],
     groups: [{ id: 'g1', ids: ['t1', 't2', 't3'] }],
   },
 )
 
 const travelMap = makeMap(
-  'Trip to Japan',
+  '日本旅行',
   {
-    text: 'Trip to Japan', icon: 'lucide:pin',
+    text: '日本旅行', icon: 'lucide:pin',
     kids: [
-      { text: 'Tokyo', kids: [{ text: 'Museums' }, { text: 'Food tour' }] },
-      { text: 'Kyoto', kids: [{ text: 'Temples' }, { text: 'Tea house' }] },
-      { text: 'Before we go', kids: [{ text: 'Rail pass', done: true }, { text: 'Book hotels', done: false }] },
-      { text: 'Budget', kids: [{ text: 'Flights' }, { text: 'Daily costs' }] },
+      { text: '东京', kids: [{ text: '博物馆' }, { text: '美食之旅' }] },
+      { text: '京都', kids: [{ text: '寺庙' }, { text: '茶馆' }] },
+      { text: '出发前准备', kids: [{ text: '铁路通票', done: true }, { text: '预订酒店', done: false }] },
+      { text: '预算', kids: [{ text: '机票' }, { text: '每天开销' }] },
     ],
   },
-  { themeId: 'grape', tags: ['travel'] },
+  { themeId: 'grape', tags: ['旅行'] },
 )
 
 const rtlMap = makeMap(
@@ -158,44 +158,44 @@ const arabicMap = makeMap(
 )
 
 const orgMap = makeMap(
-  'Team structure',
+  '团队结构',
   {
-    text: 'Product team', icon: 'lucide:users',
+    text: '产品团队', icon: 'lucide:users',
     kids: [
-      { text: 'Design', kids: [{ text: 'Research' }, { text: 'Interface' }] },
-      { text: 'Engineering', kids: [{ text: 'Desktop' }, { text: 'Sync' }, { text: 'Plugins' }] },
-      { text: 'Growth', kids: [{ text: 'Docs' }, { text: 'Community' }] },
+      { text: '设计', kids: [{ text: '调研' }, { text: '界面设计' }] },
+      { text: '工程', kids: [{ text: '桌面版' }, { text: '同步' }, { text: '插件' }] },
+      { text: '增长', kids: [{ text: '文档' }, { text: '社区' }] },
     ],
   },
-  { layout: 'down', edge: 'elbow', themeId: 'ocean', tags: ['team'] },
+  { layout: 'down', edge: 'elbow', themeId: 'ocean', tags: ['团队'] },
 )
 
 const radialMap = makeMap(
-  'Book notes: Deep Work',
+  '读书笔记：《深度工作》',
   {
-    text: 'Deep Work', icon: 'lucide:book',
+    text: '深度工作', icon: 'lucide:book',
     kids: [
-      { text: 'Work deeply', kids: [{ text: 'Rituals' }, { text: 'Grand gestures' }] },
-      { text: 'Embrace boredom', kids: [{ text: 'Schedule the internet' }] },
-      { text: 'Quit shallow work', kids: [{ text: 'Fixed schedule' }, { text: 'Say no' }] },
-      { text: 'Measure', kids: [{ text: 'Deep hours each day' }] },
-      { text: 'Rest', kids: [{ text: 'Shutdown ritual' }] },
+      { text: '专注工作', kids: [{ text: '建立习惯' }, { text: '投入资源' }] },
+      { text: '适应无聊', kids: [{ text: '安排上网时段' }] },
+      { text: '减少浮浅工作', kids: [{ text: '固定日程' }, { text: '学会拒绝' }] },
+      { text: '衡量进度', kids: [{ text: '每天专注时长' }] },
+      { text: '休息', kids: [{ text: '下班前收尾' }] },
     ],
   },
-  { layout: 'radial', themeId: 'sunset', tags: ['reading'] },
+  { layout: 'radial', themeId: 'sunset', tags: ['阅读'] },
 )
 
 const weekMap = makeMap(
-  'Weekly review',
+  '每周回顾',
   {
-    text: 'Weekly review', icon: 'lucide:calendar',
+    text: '每周回顾', icon: 'lucide:calendar',
     kids: [
-      { text: 'Wins', kids: [{ text: 'Finished the draft' }, { text: 'Ran three times' }] },
-      { text: 'Blocked', kids: [{ text: 'Waiting for feedback' }] },
-      { text: 'Next', kids: [{ text: 'Plan the workshop', done: false }, { text: 'Read two chapters', done: false }] },
+      { text: '本周成果', kids: [{ text: '完成初稿' }, { text: '跑步三次' }] },
+      { text: '遇到的阻碍', kids: [{ text: '等待反馈' }] },
+      { text: '下一步', kids: [{ text: '规划工作坊', done: false }, { text: '读完两章', done: false }] },
     ],
   },
-  { layout: 'right', themeId: 'forest', tags: ['review'] },
+  { layout: 'right', themeId: 'forest', tags: ['回顾'] },
 )
 
 // ---------- browser steps ----------
@@ -210,32 +210,32 @@ async function reachable(url) {
 
 async function ensureServer() {
   if (await reachable(URL_)) return null
-  console.log('Starting pnpm dev ...')
+  console.log('正在启动 pnpm dev…')
   const child = spawn('pnpm', ['dev'], { stdio: 'ignore', detached: true })
   for (let i = 0; i < 120; i++) {
     if (await reachable(URL_)) return child
     await new Promise((r) => setTimeout(r, 500))
   }
   process.kill(-child.pid)
-  throw new Error(`No answer from ${URL_} after 60 s`)
+  throw new Error(`等待 60 秒后，${URL_} 仍无响应`)
 }
 
 const banner = (page) => page.getByRole('banner')
 
 async function importMap(page, name, json) {
   await page.goto(URL_)
-  await banner(page).getByRole('button', { name: 'New map' }).waitFor()
+  await banner(page).getByRole('button', { name: '新建导图' }).waitFor()
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await page.getByRole('button', { name: '导入', exact: true }).click()
   await (await chooser).setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(json) })
   await page.locator('[data-node-id]').first().waitFor()
   await page.waitForTimeout(900) // autosave (600 ms) and the dashboard thumbnail
-  await page.getByText('Imported', { exact: true }).waitFor({ state: 'hidden', timeout: 10_000 })
+  await page.getByText('已导入', { exact: true }).waitFor({ state: 'hidden', timeout: 10_000 })
 }
 
 /** Open or close the side panel (the state is remembered between maps). */
 async function sidePanel(page, open) {
-  const btn = page.getByRole('button', { name: 'Toggle side panel' })
+  const btn = page.getByRole('button', { name: '切换侧边栏' })
   if (((await btn.getAttribute('aria-pressed')) === 'true') !== open) await btn.click()
   await page.waitForTimeout(350)
 }
@@ -249,7 +249,7 @@ async function shot(page, name, scheme) {
 }
 
 const fit = async (page) => {
-  await page.getByRole('button', { name: 'Fit to screen' }).click()
+  await page.getByRole('button', { name: '适应屏幕' }).click()
   await page.waitForTimeout(500)
 }
 
@@ -292,18 +292,18 @@ async function main() {
     // notes: select a node with Markdown notes; the side panel shows them
     await page.locator('[data-node-id="local"]').click() // before the panel opens: the panel covers this node
     await sidePanel(page, true)
-    await page.getByRole('button', { name: 'Preview', exact: true }).or(page.getByRole('tab', { name: 'Preview', exact: true })).first().click()
-    await page.getByText('Interview plan').last().scrollIntoViewIfNeeded()
-    await page.getByText('record with consent').last().scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: '预览', exact: true }).or(page.getByRole('tab', { name: '预览', exact: true })).first().click()
+    await page.getByText('访谈计划').last().scrollIntoViewIfNeeded()
+    await page.getByText('录音前征得同意').last().scrollIntoViewIfNeeded()
     await shot(page, 'notes-light', 'light')
     await page.keyboard.press('Escape')
     await sidePanel(page, false)
 
     // outline beside the map
-    await page.getByRole('button', { name: 'Toggle outline' }).click()
+    await page.getByRole('button', { name: '切换大纲' }).click()
     await fit(page)
     await shot(page, 'outline-dark', 'dark')
-    await page.getByRole('button', { name: 'Toggle outline' }).click()
+    await page.getByRole('button', { name: '切换大纲' }).click()
 
     // presentation
     await page.locator('[data-node-id="root"]').click()
@@ -316,8 +316,8 @@ async function main() {
     await page.keyboard.press('Escape')
 
     // dashboard
-    await page.getByRole('button', { name: 'All maps' }).click()
-    await banner(page).getByRole('button', { name: 'New map' }).waitFor()
+    await page.getByRole('button', { name: '全部导图' }).click()
+    await banner(page).getByRole('button', { name: '新建导图' }).waitFor()
     await page.waitForTimeout(600)
     await shot(page, 'dashboard-dark', 'dark')
     await shot(page, 'dashboard-light', 'light')
@@ -325,7 +325,7 @@ async function main() {
     await browser.close()
     if (server) process.kill(-server.pid)
   }
-  console.log(`Done: ${OUT}`)
+  console.log(`截图已保存到 ${OUT}`)
 }
 
 main().catch((e) => {

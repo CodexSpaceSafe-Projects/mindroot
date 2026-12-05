@@ -31,18 +31,18 @@ const HEX = /^#[0-9a-fA-F]{6}$/
  * cross link instead. Several separate roots get a central idea. A canvas group becomes a boundary
  * when all its cards are siblings.
  */
-export function fromObsidianCanvas(text: string, fallbackTitle = 'Imported canvas'): MapDoc {
+export function fromObsidianCanvas(text: string, fallbackTitle = '导入的画布'): MapDoc {
   let data: { nodes?: unknown; edges?: unknown }
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error('This is not an Obsidian canvas (the file is not valid JSON)')
+    throw new Error('无法识别为 Obsidian 画布，文件的 JSON 格式无效')
   }
-  if (!data || !Array.isArray(data.nodes)) throw new Error('This is not an Obsidian canvas (no "nodes" list)')
+  if (!data || !Array.isArray(data.nodes)) throw new Error('无法识别为 Obsidian 画布，缺少 "nodes" 列表')
   const all = (data.nodes as CanvasNode[]).filter((n) => n && typeof n.id === 'string' && Number.isFinite(n.x) && Number.isFinite(n.y))
   const cards = all.filter((n) => n.type !== 'group')
   const groups = all.filter((n) => n.type === 'group')
-  if (!cards.length) throw new Error('This canvas has no cards to import (it is empty)')
+  if (!cards.length) throw new Error('此画布中没有可导入的卡片')
   const byId = new Map(cards.map((c) => [c.id, c]))
   const edges = (Array.isArray(data.edges) ? (data.edges as CanvasEdge[]) : []).filter((e) => e && byId.has(e.fromNode) && byId.has(e.toNode) && e.fromNode !== e.toNode)
 

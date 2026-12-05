@@ -83,7 +83,7 @@ export function Minimap({ doc, layout }: { doc: MapDoc; layout: LayoutResult }) 
   return (
     <canvas
       ref={ref}
-      aria-label="Minimap"
+      aria-label="缩略图"
       className="glass absolute bottom-3 left-3 z-10 hidden cursor-pointer rounded-xl sm:block"
       style={{ width: W, height: H, touchAction: 'none' }}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); panTo(e) }}

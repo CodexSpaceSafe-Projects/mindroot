@@ -34,24 +34,24 @@ async function waitForLink(email: string, known: number): Promise<string> {
 async function openCloudPanel(page: Page) {
   await expect(async () => {
     if (!(await page.getByRole('dialog').count())) await page.keyboard.press('Control+,')
-    await page.getByRole('button', { name: /^Cloud sync/ }).click({ timeout: 1500 })
+    await page.getByRole('button', { name: '云同步' }).click({ timeout: 1500 })
   }).toPass({ timeout: 15_000 })
 }
 
 /** Only the signed-in panel has the storage meter. (The email address alone is not enough: the "Check your email" card shows it too.) */
-const signedInPanel = (page: Page) => page.getByRole('progressbar', { name: 'Storage' })
+const signedInPanel = (page: Page) => page.getByRole('progressbar', { name: '存储空间' })
 
 async function signIn(page: Page, email: string) {
   await openCloudPanel(page)
-  await page.getByText('Advanced: use another server').click()
-  await page.getByLabel('Server address').fill(SERVER!)
-  await page.getByRole('button', { name: 'Save address' }).click()
-  await page.getByLabel('Email').fill(email)
+  await page.getByText('高级选项：使用其他服务器').click()
+  await page.getByLabel('服务器地址').fill(SERVER!)
+  await page.getByRole('button', { name: '保存地址' }).click()
+  await page.getByLabel('邮箱').fill(email)
   const known = links().length
-  await page.getByRole('button', { name: 'Send sign-in link' }).click()
-  await expect(page.getByText('Check your email')).toBeVisible()
-  await page.getByLabel('Sign-in link').fill(await waitForLink(email, known))
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: '发送登录链接' }).click()
+  await expect(page.getByText('查看邮箱')).toBeVisible()
+  await page.getByLabel('登录链接').fill(await waitForLink(email, known))
+  await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(signedInPanel(page)).toBeVisible()
   await expect(page.getByText(email, { exact: true })).toBeVisible()
 }
@@ -66,9 +66,9 @@ async function twoDevices(browser: Browser) {
 async function syncNow(page: Page) {
   await openCloudPanel(page)
   const started = page.waitForResponse((r) => r.url().includes('/api/v1/changes'))
-  await page.getByRole('button', { name: 'Sync now' }).click()
+  await page.getByRole('button', { name: '立即同步' }).click()
   await started
-  await expect(page.getByText('Syncing…')).toHaveCount(0)
+  await expect(page.getByText('同步中…')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
@@ -117,29 +117,29 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     const { a } = await twoDevices(browser)
     await openApp(a)
     await openCloudPanel(a)
-    await expect(a.getByRole('button', { name: 'Send sign-in link' })).toBeVisible()
+    await expect(a.getByRole('button', { name: '发送登录链接' })).toBeVisible()
     await shoot(a, 'cloud-signed-out')
 
-    await a.getByLabel('Email').fill('not-an-address')
-    await a.getByRole('button', { name: 'Send sign-in link' }).click()
-    await expect(a.getByRole('alert')).toContainText('valid email')
+    await a.getByLabel('邮箱').fill('not-an-address')
+    await a.getByRole('button', { name: '发送登录链接' }).click()
+    await expect(a.getByRole('alert')).toContainText('有效的邮箱地址')
     await shoot(a, 'cloud-error')
 
-    await a.getByText('Advanced: use another server').click()
-    await a.getByLabel('Server address').fill(SERVER!)
-    await a.getByRole('button', { name: 'Save address' }).click()
-    await a.getByLabel('Email').fill(email)
+    await a.getByText('高级选项：使用其他服务器').click()
+    await a.getByLabel('服务器地址').fill(SERVER!)
+    await a.getByRole('button', { name: '保存地址' }).click()
+    await a.getByLabel('邮箱').fill(email)
     const known = links().length
-    await a.getByRole('button', { name: 'Send sign-in link' }).click()
-    await expect(a.getByText('Check your email')).toBeVisible()
+    await a.getByRole('button', { name: '发送登录链接' }).click()
+    await expect(a.getByText('查看邮箱')).toBeVisible()
     await shoot(a, 'cloud-link-sent')
 
-    await a.getByLabel('Sign-in link').fill('nonsense')
-    await expect(a.getByRole('alert')).toContainText('does not look like a sign-in link')
-    await expect(a.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled()
+    await a.getByLabel('登录链接').fill('nonsense')
+    await expect(a.getByRole('alert')).toContainText('无法识别此登录链接')
+    await expect(a.getByRole('button', { name: '登录', exact: true })).toBeDisabled()
 
-    await a.getByLabel('Sign-in link').fill(await waitForLink(email, known))
-    await a.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await a.getByLabel('登录链接').fill(await waitForLink(email, known))
+    await a.getByRole('button', { name: '登录', exact: true }).click()
     await expect(signedInPanel(a)).toBeVisible()
     await expect(a.getByText(email, { exact: true })).toBeVisible()
     await shoot(a, 'cloud-signed-in')
@@ -158,24 +158,24 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     await openApp(page)
     await signIn(page, email)
 
-    await page.getByLabel('Name for this passkey').fill('E2E laptop')
-    await page.getByRole('button', { name: 'Add a passkey' }).click()
+    await page.getByLabel('通行密钥名称').fill('E2E laptop')
+    await page.getByRole('button', { name: '添加通行密钥' }).click()
     await expect(page.getByRole('list').getByText('E2E laptop')).toBeVisible()
     await shoot(page, 'cloud-passkeys')
 
     // sign out, then sign in again with the passkey alone: no email is typed
-    await page.getByRole('button', { name: 'Sign out' }).click()
-    await page.getByRole('dialog', { name: 'Sign out of cloud sync?' }).getByRole('button', { name: 'Sign out' }).click()
-    await expect(page.getByRole('button', { name: 'Send sign-in link' })).toBeVisible()
-    await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
+    await page.getByRole('button', { name: '退出登录' }).click()
+    await page.getByRole('dialog', { name: '退出云同步？' }).getByRole('button', { name: '退出登录' }).click()
+    await expect(page.getByRole('button', { name: '发送登录链接' })).toBeVisible()
+    await page.getByRole('button', { name: '使用通行密钥登录' }).click()
     await expect(signedInPanel(page)).toBeVisible()
     await expect(page.getByText(email, { exact: true })).toBeVisible()
     await expect(page.getByRole('list').getByText('E2E laptop')).toBeVisible()
 
     // remove it: it no longer signs in
-    await page.getByRole('button', { name: 'Remove passkey E2E laptop' }).click()
-    await page.getByRole('dialog', { name: 'Remove this passkey?' }).getByRole('button', { name: 'Remove' }).click()
-    await expect(page.getByText('No passkeys yet')).toBeVisible()
+    await page.getByRole('button', { name: '移除通行密钥「E2E laptop」' }).click()
+    await page.getByRole('dialog', { name: '移除此通行密钥？' }).getByRole('button', { name: '移除' }).click()
+    await expect(page.getByText('还没有通行密钥')).toBeVisible()
   })
 
   test('billing: Upgrade opens the payment page, and the app notices when the plan changes', async ({ browser }) => {
@@ -196,17 +196,17 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     })
     await openApp(page)
     await signIn(page, `e2e-billing-${Date.now()}@example.com`)
-    await expect(page.getByText('Free plan', { exact: true })).toBeVisible()
+    await expect(page.getByText('免费套餐', { exact: true })).toBeVisible()
     await shoot(page, 'cloud-upgrade')
 
     const opened = context.waitForEvent('page')
-    await page.getByRole('button', { name: 'Upgrade' }).click()
+    await page.getByRole('button', { name: '升级' }).click()
     expect((await opened).url()).toContain('#/mock-checkout') // the payment page, in its own tab
 
-    await expect(page.getByText(/Your plan is now paid/)).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByText('Paid plan', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Manage plan' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Upgrade' })).toHaveCount(0)
+    await expect(page.getByText(/已切换为付费套餐/)).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('付费套餐', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '管理套餐' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '升级' })).toHaveCount(0)
     await shoot(page, 'cloud-paid')
   })
 
@@ -219,10 +219,10 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     await signIn(a, `e2e-phone-${Date.now()}@example.com`)
     await a.keyboard.press('Escape')
     await expect(a.getByRole('dialog')).toHaveCount(0)
-    await a.getByTitle(/Synced with the cloud|Syncing with the cloud/).click()
+    await a.getByTitle(/已与云端同步|正在与云端同步/).click()
     const dialog = a.getByRole('dialog')
-    const nav = a.getByRole('navigation', { name: 'Settings sections' })
-    const tab = nav.getByRole('button', { name: /^Cloud sync/ })
+    const nav = a.getByRole('navigation', { name: '设置分类' })
+    const tab = nav.getByRole('button', { name: '云同步' })
     await expect(tab).toHaveAttribute('aria-current', 'page')
     // what the user sees is the dialog: the open tab must lie inside it, so the strip must have scrolled to it
     await expect(async () => {
@@ -235,7 +235,7 @@ test.describe('cloud sync (two browsers, the real server)', () => {
       const strip = await nav.evaluate((el) => ({ right: el.getBoundingClientRect().right, inner: innerWidth, sw: el.scrollWidth, cw: el.clientWidth }))
       expect(strip.right <= strip.inner + 1 && strip.sw > strip.cw, JSON.stringify(strip)).toBe(true)
     }).toPass({ timeout: 3000 })
-    await expect(a.getByRole('progressbar', { name: 'Storage' })).toBeInViewport()
+    await expect(a.getByRole('progressbar', { name: '存储空间' })).toBeInViewport()
   })
 
   test('a link that someone else made asks for consent before it signs this browser in', async ({ browser }) => {
@@ -246,13 +246,13 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     const askForLink = async (email: string) => {
       await openApp(stranger)
       await openCloudPanel(stranger)
-      await stranger.getByText('Advanced: use another server').click()
-      await stranger.getByLabel('Server address').fill(SERVER!)
-      const save = stranger.getByRole('button', { name: 'Save address' })
+      await stranger.getByText('高级选项：使用其他服务器').click()
+      await stranger.getByLabel('服务器地址').fill(SERVER!)
+      const save = stranger.getByRole('button', { name: '保存地址' })
       if (await save.isEnabled()) await save.click() // already saved on the second visit: the button is off
-      await stranger.getByLabel('Email').fill(email)
+      await stranger.getByLabel('邮箱').fill(email)
       const known = links().length
-      await stranger.getByRole('button', { name: 'Send sign-in link' }).click()
+      await stranger.getByRole('button', { name: '发送登录链接' }).click()
       return waitForLink(email, known)
     }
     // the victim's browser knows the server, but never asked for a link
@@ -260,21 +260,21 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     const victim = await (await browser.newContext({ storageState: victimState })).newPage()
 
     await victim.goto(await askForLink(strangerEmail))
-    const ask = victim.getByRole('dialog', { name: `Sign in as ${strangerEmail}?` })
+    const ask = victim.getByRole('dialog', { name: `以 ${strangerEmail} 登录？` })
     await expect(ask).toBeVisible()
-    await expect(ask).toContainText('maps on this device will be copied to that account')
+    await expect(ask).toContainText('本机的思维导图将复制到该账号')
     await shoot(victim, 'cloud-consent')
-    await ask.getByRole('button', { name: 'Cancel' }).click()
+    await ask.getByRole('button', { name: '取消' }).click()
     await expect(victim.getByRole('dialog')).toHaveCount(0)
     expect(victim.url()).not.toContain('/auth/') // the token is not left in the address
     await openCloudPanel(victim)
-    await expect(victim.getByText('Not signed in')).toBeVisible() // nothing happened
-    await expect(victim.getByRole('progressbar', { name: 'Storage' })).toHaveCount(0)
+    await expect(victim.getByText('未登录')).toBeVisible() // nothing happened
+    await expect(victim.getByRole('progressbar', { name: '存储空间' })).toHaveCount(0)
     await victim.keyboard.press('Escape')
 
     // the same, and the person agrees: now it signs in
     await victim.goto(await askForLink(strangerEmail))
-    await victim.getByRole('dialog', { name: `Sign in as ${strangerEmail}?` }).getByRole('button', { name: 'Sign in', exact: true }).click()
+    await victim.getByRole('dialog', { name: `以 ${strangerEmail} 登录？` }).getByRole('button', { name: '登录', exact: true }).click()
     await openCloudPanel(victim)
     await expect(signedInPanel(victim)).toBeVisible()
   })
@@ -284,15 +284,15 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     const { a } = await twoDevices(browser)
     await openApp(a)
     await openCloudPanel(a)
-    await a.getByText('Advanced: use another server').click()
-    await a.getByLabel('Server address').fill(SERVER!)
-    await a.getByRole('button', { name: 'Save address' }).click()
-    await a.getByLabel('Email').fill(email)
+    await a.getByText('高级选项：使用其他服务器').click()
+    await a.getByLabel('服务器地址').fill(SERVER!)
+    await a.getByRole('button', { name: '保存地址' }).click()
+    await a.getByLabel('邮箱').fill(email)
     const known = links().length
-    await a.getByRole('button', { name: 'Send sign-in link' }).click()
+    await a.getByRole('button', { name: '发送登录链接' }).click()
     const link = await waitForLink(email, known)
-    await a.getByLabel('Sign-in link').fill(link)
-    await a.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await a.getByLabel('登录链接').fill(link)
+    await a.getByRole('button', { name: '登录', exact: true }).click()
     await expect(signedInPanel(a)).toBeVisible()
 
     await a.reload() // still signed in: the session is kept
@@ -304,13 +304,13 @@ test.describe('cloud sync (two browsers, the real server)', () => {
     const other = await (await browser.newContext({ storageState: TOUR_OFF })).newPage()
     await openApp(other)
     await openCloudPanel(other)
-    await other.getByText('Advanced: use another server').click()
-    await other.getByLabel('Server address').fill(SERVER!)
-    await other.getByRole('button', { name: 'Save address' }).click()
-    await other.getByLabel('Email').fill(email)
-    await other.getByRole('button', { name: 'Send sign-in link' }).click()
-    await other.getByLabel('Sign-in link').fill(link) // the first link: already used
-    await other.getByRole('button', { name: 'Sign in', exact: true }).click()
-    await expect(other.getByRole('alert')).toContainText(/expired|already used/)
+    await other.getByText('高级选项：使用其他服务器').click()
+    await other.getByLabel('服务器地址').fill(SERVER!)
+    await other.getByRole('button', { name: '保存地址' }).click()
+    await other.getByLabel('邮箱').fill(email)
+    await other.getByRole('button', { name: '发送登录链接' }).click()
+    await other.getByLabel('登录链接').fill(link) // the first link: already used
+    await other.getByRole('button', { name: '登录', exact: true }).click()
+    await expect(other.getByRole('alert')).toContainText(/已过期或已使用/)
   })
 })

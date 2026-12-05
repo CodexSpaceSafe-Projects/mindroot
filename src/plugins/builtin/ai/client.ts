@@ -26,7 +26,7 @@ export const MAP_MAX_TOKENS = 4096
 
 function base(cfg: AiConfig): string {
   const b = cfg.baseUrl.trim().replace(/\/+$/, '')
-  if (!/^https?:\/\/[^\s/]+/i.test(b)) throw new Error('Enter the API address in Settings → AI (it starts with https://)')
+  if (!/^https?:\/\/[^\s/]+/i.test(b)) throw new Error('请在「设置 → AI 助手」中输入 API 地址（例如 https:// 开头的地址）')
   return b
 }
 
@@ -60,7 +60,7 @@ export function parseResponse(kind: AiKind, body: string): string {
     // some gateways stream the answer even when asked not to: server-sent events ("data: {...}" lines)
     if (/^\s*(event:|data:)/m.test(body)) return parseSse(kind, body)
     const snippet = body.replace(/\s+/g, ' ').trim().slice(0, 120)
-    throw new Error(`Could not understand the reply from the AI service${snippet ? `: "${snippet}"` : ' (it was empty)'}`)
+    throw new Error(`无法解析 AI 服务的响应${snippet ? `：「${snippet}」` : '（响应为空）'}`)
   }
   let text = ''
   if (kind === 'anthropic') {
@@ -69,7 +69,7 @@ export function parseResponse(kind: AiKind, body: string): string {
     const c = data?.choices?.[0]?.message?.content
     text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((p: any) => (typeof p?.text === 'string' ? p.text : '')).join('') : ''
   }
-  if (!text.trim()) throw new Error('The AI service returned nothing')
+  if (!text.trim()) throw new Error('AI 服务返回了空响应')
   return text
 }
 
@@ -91,7 +91,7 @@ function parseSse(kind: AiKind, body: string): string {
       /* a keep-alive or comment line */
     }
   }
-  if (!text.trim()) throw new Error('The AI service returned nothing')
+  if (!text.trim()) throw new Error('AI 服务返回了空响应')
   return text
 }
 
@@ -106,13 +106,13 @@ function errorDetail(body: string, key: string): string {
   }
   if (key) msg = msg.split(key).join('…')
   msg = msg.replace(/\s+/g, ' ').trim().slice(0, 200)
-  return msg ? `: ${msg}` : ''
+  return msg ? `：${msg}` : ''
 }
 
 export async function chat(cfg: AiConfig, key: string, messages: ChatMessage[], net: { request(r: NetRequest): Promise<NetResponse> }, maxTokens?: number): Promise<string> {
-  if (!key.trim()) throw new Error('Add your API key in Settings → AI')
+  if (!key.trim()) throw new Error('请在「设置 → AI 助手」中添加 API 密钥')
   const res = await net.request(buildRequest(cfg, key.trim(), messages, maxTokens))
-  if (res.status < 200 || res.status >= 300) throw new Error(`The AI service answered ${res.status}${errorDetail(res.body, key.trim())}`)
+  if (res.status < 200 || res.status >= 300) throw new Error(`AI 服务返回 HTTP ${res.status}${errorDetail(res.body, key.trim())}`)
   try {
     return parseResponse(cfg.kind, res.body)
   } catch (e) {

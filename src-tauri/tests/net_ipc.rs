@@ -101,7 +101,7 @@ fn net_and_secrets_work_the_way_the_frontend_calls_them() {
     // the response size is capped at 2 MB
     let (port, h) = serve("200 OK", vec![b'x'; 3 * 1024 * 1024]);
     let e = call(&w, "net_request", json!({ "req": { "url": format!("http://127.0.0.1:{port}/") } })).unwrap_err();
-    assert!(e.as_str().unwrap().contains("too large"), "{e}");
+    assert!(e.as_str().unwrap().contains("超过 2 MB 上限"), "{e}");
     let _ = h.join();
 
     // a slow server hits the timeout
@@ -112,7 +112,7 @@ fn net_and_secrets_work_the_way_the_frontend_calls_them() {
         std::thread::sleep(std::time::Duration::from_millis(1500));
     });
     let e = call(&w, "net_request", json!({ "req": { "url": format!("http://127.0.0.1:{port}/"), "timeoutMs": 300 } })).unwrap_err();
-    assert!(e.as_str().unwrap().to_lowercase().contains("time"), "{e}");
+    assert!(e.as_str().unwrap().contains("超时"), "{e}");
     let _ = hold.join();
 
     // gallery: download, check the hash, install; refuse everything else
@@ -136,7 +136,7 @@ fn net_and_secrets_work_the_way_the_frontend_calls_them() {
     // the entry names a different plugin than the zip contains
     let (port, h) = serve("200 OK", z.clone());
     let e = call(&w, "plugin_install", json!({ "url": format!("http://127.0.0.1:{port}/p.zip"), "sha256": sha_hex(&z), "id": "acme.someone-else", "permissions": [] })).unwrap_err();
-    assert!(e.as_str().unwrap().contains("gallery entry"), "{e}");
+    assert!(e.as_str().unwrap().contains("插件库条目"), "{e}");
     h.join().unwrap();
     // uninstall
     call(&w, "plugin_uninstall", json!({ "id": "acme.gallery-test" })).unwrap();

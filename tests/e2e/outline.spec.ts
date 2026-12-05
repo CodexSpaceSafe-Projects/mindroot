@@ -8,8 +8,8 @@ const stable = async (page: P, text: string) => page.locator(`[data-outline-row=
 
 test('outline: typing edits the canvas, Enter adds, Tab indents, selection follows', async ({ page }) => {
   await newMap(page, '# Root\n- A\n- B')
-  await page.getByRole('button', { name: 'Toggle outline' }).click()
-  await expect(page.getByRole('complementary', { name: 'Outline' })).toBeVisible()
+  await page.getByRole('button', { name: '切换大纲' }).click()
+  await expect(page.getByRole('complementary', { name: '大纲' })).toBeVisible()
   await expect(page.locator('[data-outline-row]')).toHaveCount(3)
 
   // edit text in the outline: the canvas node changes
@@ -35,9 +35,9 @@ test('outline: typing edits the canvas, Enter adds, Tab indents, selection follo
 
 test('outline: Backspace on an empty leaf deletes it, and collapsed branches hide their rows', async ({ page }) => {
   await newMap(page, '# Root\n- A\n  - A1\n- B')
-  await page.getByRole('button', { name: 'Toggle outline' }).click()
+  await page.getByRole('button', { name: '切换大纲' }).click()
   await expect(page.locator('[data-outline-row]')).toHaveCount(4)
-  await row(page, 'A').getByRole('button', { name: 'Collapse' }).click()
+  await row(page, 'A').getByRole('button', { name: '折叠' }).click()
   await expect(page.locator('[data-outline-row]')).toHaveCount(3)
   const b = (await stable(page, 'B')).locator('input')
   await b.click()
@@ -53,7 +53,7 @@ test('outline: a big map only renders the visible rows', async ({ page }) => {
     for (let j = 0; j < 40; j++) lines.push(`  - Leaf ${i}-${j}`)
   }
   await newMap(page, lines.join('\n')) // 1,641 ideas
-  await page.getByRole('button', { name: 'Toggle outline' }).click()
+  await page.getByRole('button', { name: '切换大纲' }).click()
   await expect(page.getByTestId('outline-scroll')).toBeVisible()
   const rendered = await page.locator('[data-outline-row]').count()
   expect(rendered).toBeLessThan(80)

@@ -1,7 +1,8 @@
 {
   "name": "Mindroot",
   "short_name": "Mindroot",
-  "description": "Fast, keyboard-first mind mapping. Your maps stay on your device.",
+  "lang": "zh-CN",
+  "description": "快捷键优先的思维导图应用。导图默认保存在你的设备上。",
   "start_url": "/app/",
   "scope": "/",
   "display": "standalone",

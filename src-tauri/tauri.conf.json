@@ -23,7 +23,7 @@
       },
       {
         "label": "capture",
-        "title": "Quick capture",
+        "title": "快速记录",
         "url": "index.html#/capture",
         "width": 560,
         "height": 96,
@@ -46,6 +46,12 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
+    "shortDescription": "本地优先的思维导图工具",
+    "longDescription": "Mindroot 是一款支持快捷键编辑、插件、Git 同步和实时协作的本地优先思维导图工具。",
+    "windows": {
+      "wix": { "language": ["zh-CN", "en-US"] },
+      "nsis": { "languages": ["SimpChinese"] }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -59,7 +65,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkzNEVDQkE4NDBBMzFFNDUKUldSRkhxTkFxTXRPa3dWWTY5Zk9Zb0M5UUhTQ2ZpN0NhRlFvMzdwMU9zTjJpU3lIZHlwa3B6NkIK",
       "endpoints": [
-        "https://github.com/falhad/mindroot/releases/latest/download/latest.json"
+        "https://github.com/CodexSpaceSafe-Projects/mindroot/releases/latest/download/latest.json"
       ]
     }
   }

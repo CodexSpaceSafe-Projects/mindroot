@@ -40,7 +40,7 @@ describe('AI: "New map" in the app', async () => {
 
   it('the plugin adds a dashboard button and a command', async () => {
     await setup(reply(MAP))
-    expect(useRegistry.getState().newMap.map((a) => [a.id, a.title])).toEqual([['mindroot.ai:generate', 'Generate with AI']])
+    expect(useRegistry.getState().newMap.map((a) => [a.id, a.title])).toEqual([['mindroot.ai:generate', '用 AI 生成']])
     expect(useRegistry.getState().commands.some((c) => c.id === 'mindroot.ai:generate')).toBe(true)
   })
 
@@ -51,12 +51,12 @@ describe('AI: "New map" in the app', async () => {
     useRegistry.getState().newMap[0].run()
     await settle()
     const req = useUi.getState().prompt!
-    expect(req.title).toBe('New map with AI')
+    expect(req.title).toBe('用 AI 新建思维导图')
     const steps: string[] = []
     const problem = await req.submit!('Plan a trip to Japan', { cancelled: () => false, status: (t) => void steps.push(t) })
     expect(problem).toBeUndefined()
     // the dialog is told what happens: the model is asked, the answer is read, the map is built
-    expect(steps).toEqual(['Asking m for the map…', 'Reading the answer…', 'Building the map (5 ideas)…'])
+    expect(steps).toEqual(['正在请求 m 生成思维导图…', '正在读取回复…', '正在创建思维导图（5 个节点）…'])
 
     const made = (await ids()).filter((id) => !before.includes(id))
     expect(made).toHaveLength(1)

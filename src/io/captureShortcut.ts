@@ -29,7 +29,7 @@ export async function registerCaptureShortcut(shortcut: string): Promise<boolean
     current = shortcut
     return true
   } catch (e) {
-    console.warn('could not register the capture shortcut', e)
+    console.warn('无法注册快速记录快捷键', e)
     return false
   }
 }

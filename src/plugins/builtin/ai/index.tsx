@@ -18,7 +18,7 @@ async function run(ctx: PluginContext, task: Task) {
   const cfg = await ctx.settings.get(AI_DEFAULTS)
   const key = (await ctx.secrets!.get('apikey')) ?? ''
   if (!key.trim()) {
-    ctx.ui.toast('Add your API key first (Settings → AI assistant)', 'error')
+    ctx.ui.toast('请先在「设置 → AI 助手」中添加 API 密钥', 'error')
     ctx.ui.openSettings()
     return
   }
@@ -27,44 +27,44 @@ async function run(ctx: PluginContext, task: Task) {
   const sel = ctx.docs.selection()
   const id = sel[sel.length - 1]
   if (!doc || !mapId || !id || !doc.nodes[id]) {
-    ctx.ui.toast('Select an idea first', 'info')
+    ctx.ui.toast('请先选择一个节点', 'info')
     return
   }
-  if (WORKING.has(mapId)) return ctx.ui.toast('The AI is still working on this map', 'info')
+  if (WORKING.has(mapId)) return ctx.ui.toast('AI 正在处理此思维导图', 'info')
   const messages: ChatMessage[] = { expand: expandMessages, gaps: gapsMessages, summarize: summarizeMessages, rewrite: rewriteMessages }[task](doc, id)
 
-  const name = (doc.nodes[id].text.replace(/\s+/g, ' ').trim() || 'this idea').slice(0, 40)
-  const activity = beginActivity(`${{ expand: 'Expanding', gaps: 'Finding gaps under', summarize: 'Summarizing', rewrite: 'Rewriting' }[task]} “${name}”`, `asking ${shortModel(cfg.model)}`)
+  const name = (doc.nodes[id].text.replace(/\s+/g, ' ').trim() || '此节点').slice(0, 40)
+  const activity = beginActivity(`${{ expand: '正在扩展', gaps: '正在查找缺漏', summarize: '正在总结', rewrite: '正在改写' }[task]}「${name}」`, `正在请求 ${shortModel(cfg.model)}`)
   WORKING.add(mapId)
   try {
     const answer = await chat(cfg, key, messages, ctx.net!)
     // the map may have changed or closed while the model was thinking
     if (ctx.docs.openId() !== mapId || !ctx.docs.current()?.nodes[id]) {
-      ctx.ui.toast('The map changed while the AI was working, so its answer was not used', 'info')
+      ctx.ui.toast('AI 处理期间思维导图已更改，本次结果未应用', 'info')
       return
     }
-    activity.step('reading the answer')
+    activity.step('正在读取回复')
     const json = parseAiJson(answer)
     if (task === 'expand' || task === 'gaps') {
       const items = parseItems(json)
-      if (!items) return ctx.ui.toast('The AI did not give a usable list. Nothing was changed.', 'error')
-      ctx.docs.edit(task === 'expand' ? 'AI: expand' : 'AI: find gaps', (d) => {
+      if (!items) return ctx.ui.toast('AI 未返回可用的列表，思维导图未更改。', 'error')
+      ctx.docs.edit(task === 'expand' ? 'AI：扩展节点' : 'AI：查找缺漏', (d) => {
         for (const text of items) {
           const nid = addChild(d, id, text)
           if (task === 'gaps') d.nodes[nid].tags = [normalizeTag('ai-gap')]
         }
       })
-      ctx.ui.toast(`Added ${items.length} ideas. Undo removes them all.`, 'success')
+      ctx.ui.toast(`已添加 ${items.length} 个节点，可一次撤销。`, 'success')
     } else {
       const text = parseText(json)
-      if (!text) return ctx.ui.toast('The AI did not give a usable answer. Nothing was changed.', 'error')
-      ctx.docs.edit(task === 'summarize' ? 'AI: summarize' : 'AI: rewrite', (d) => {
+      if (!text) return ctx.ui.toast('AI 未返回可用的内容，思维导图未更改。', 'error')
+      ctx.docs.edit(task === 'summarize' ? 'AI：总结分支' : 'AI：改写节点', (d) => {
         if (task === 'summarize') {
           d.nodes[id].notes = text
           d.nodes[id].notesFmt = 'md'
         } else setText(d, id, text)
       })
-      ctx.ui.toast(task === 'summarize' ? 'Summary written to the notes.' : 'Text rewritten. Undo restores it.', 'success')
+      ctx.ui.toast(task === 'summarize' ? '摘要已写入笔记。' : '已改写文本，可撤销以恢复原文。', 'success')
     }
   } catch (e) {
     ctx.ui.toast(e instanceof Error ? e.message : String(e), 'error')
@@ -79,31 +79,31 @@ async function generate(ctx: PluginContext) {
   const cfg = await ctx.settings.get(AI_DEFAULTS)
   const key = (await ctx.secrets!.get('apikey')) ?? ''
   if (!key.trim()) {
-    ctx.ui.toast('Add your API key first (Settings → AI assistant)', 'error')
+    ctx.ui.toast('请先在「设置 → AI 助手」中添加 API 密钥', 'error')
     ctx.ui.openSettings()
     return
   }
   await ctx.ui.prompt({
-    title: 'New map with AI',
-    body: `Type a topic, or paste notes or an article. It is sent to the AI service you set up (${cfg.model}). Long text is cut at ${MAX_SOURCE_CHARS.toLocaleString('en')} characters.`,
-    placeholder: 'For example: Plan a product launch for a mobile app',
+    title: '用 AI 新建思维导图',
+    body: `输入主题，或粘贴笔记、文章。内容将发送到你配置的 AI 服务（${cfg.model}），最多发送 ${MAX_SOURCE_CHARS.toLocaleString('zh-CN')} 个字符。`,
+    placeholder: '例如：制定移动应用的发布计划',
     multiline: true,
-    confirmLabel: 'Make the map',
+    confirmLabel: '生成思维导图',
     submit: async (source, state) => {
       let answer: string
-      state.status(`Asking ${shortModel(cfg.model)} for the map…`)
+      state.status(`正在请求 ${shortModel(cfg.model)} 生成思维导图…`)
       try {
         answer = await chat(cfg, key, generateMessages(source), ctx.net!, MAP_MAX_TOKENS)
       } catch (e) {
         return e instanceof Error ? e.message : String(e)
       }
       if (state.cancelled()) return
-      state.status('Reading the answer…')
+      state.status('正在读取回复…')
       const map = parseTree(parseAiJson(answer))
-      if (!map) return 'The AI did not give a usable map. Try again, or use a different model.'
-      state.status(`Building the map (${map.count} ideas)…`)
+      if (!map) return 'AI 未返回可用的思维导图。请重试或更换模型。'
+      state.status(`正在创建思维导图（${map.count} 个节点）…`)
       await ctx.library.create(map.tree, { open: true })
-      ctx.ui.toast(`The AI made a map with ${map.count} ideas`, 'success')
+      ctx.ui.toast(`AI 已创建包含 ${map.count} 个节点的思维导图`, 'success')
     },
   })
 }
@@ -111,20 +111,20 @@ async function generate(ctx: PluginContext) {
 export const aiPlugin: Plugin = {
   manifest: {
     id: 'mindroot.ai',
-    name: 'AI assistant',
+    name: 'AI 助手',
     version: '1.1.0',
-    description: 'Make a new map from a topic or a pasted text. Expand an idea, summarize a branch, find gaps, or rewrite text. Works with a model you choose (OpenAI-compatible or Anthropic-compatible). Only the text you give or the selected branch is sent.',
+    description: '根据主题或粘贴的文本新建思维导图，也可以扩展节点、总结分支、查找缺漏或改写文本。支持自选兼容 OpenAI 或 Anthropic 的模型，仅发送你提供的文本或选中的分支。',
     permissions: ['net', 'secrets'],
   },
   activate(ctx) {
     const cmd = (id: Task, title: string) => ctx.commands.register({ id, title, group: 'AI', run: () => run(ctx, id) })
-    cmd('expand', 'AI: Expand this idea')
-    cmd('gaps', 'AI: Find what is missing under this idea')
-    cmd('summarize', 'AI: Summarize this branch into notes')
-    cmd('rewrite', 'AI: Rewrite this idea’s text')
-    ctx.commands.register({ id: 'generate', title: 'AI: New map from a topic or text', group: 'AI', run: () => generate(ctx) })
-    ctx.newMap.register({ id: 'generate', title: 'Generate with AI', hint: 'Make a new map from a topic or a pasted text', icon: <Sparkles size={15} />, run: () => generate(ctx) })
+    cmd('expand', 'AI：扩展此节点')
+    cmd('gaps', 'AI：查找此节点下的缺漏')
+    cmd('summarize', 'AI：将此分支总结到笔记')
+    cmd('rewrite', 'AI：改写此节点的文本')
+    ctx.commands.register({ id: 'generate', title: 'AI：根据主题或文本新建思维导图', group: 'AI', run: () => generate(ctx) })
+    ctx.newMap.register({ id: 'generate', title: '用 AI 生成', hint: '根据主题或粘贴的文本新建思维导图', icon: <Sparkles size={15} />, run: () => generate(ctx) })
     ctx.status.register({ id: 'working', order: 10, render: () => <AiStatus /> })
-    ctx.settingsPanel.register({ title: 'AI assistant', render: () => <AiSettings ctx={ctx} /> })
+    ctx.settingsPanel.register({ title: 'AI 助手', render: () => <AiSettings ctx={ctx} /> })
   },
 }

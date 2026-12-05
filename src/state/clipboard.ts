@@ -33,9 +33,9 @@ export function handleCopy(e: ClipboardEvent, cut = false) {
   e.clipboardData?.setData('text/plain', internal.text)
   e.preventDefault()
   if (cut) {
-    if (ids.includes(doc.root)) toast("The central idea can't be cut, only copied", 'info')
+    if (ids.includes(doc.root)) toast("中心主题仅支持复制", 'info')
     deleteSelection()
-  } else toast(`Copied ${ids.length > 1 ? ids.length + ' branches' : 'branch'}`, 'info')
+  } else toast(`已复制 ${ids.length} 个分支`, 'info')
 }
 
 function insertOutline(d: Parameters<Parameters<typeof commit>[0]>[0], parent: string, o: OutNode): string {
@@ -61,7 +61,7 @@ export async function handlePaste(e: ClipboardEvent) {
       const img = await readImage(files[0])
       commit((d) => T.setNodeImage(d, target, img))
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not paste the image', 'error')
+      toast(err instanceof Error ? err.message : '无法粘贴图片', 'error')
     }
     return
   }

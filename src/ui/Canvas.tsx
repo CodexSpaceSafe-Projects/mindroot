@@ -427,7 +427,7 @@ export function Canvas({ doc, layout, onContext }: Props) {
       tabIndex={-1}
       data-testid="canvas"
       role="tree"
-      aria-label="Mind map"
+      aria-label="思维导图"
       aria-multiselectable="true"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -509,17 +509,17 @@ export function Canvas({ doc, layout, onContext }: Props) {
           return (
             <input
               autoFocus
-              aria-label="Link label"
+              aria-label="连线标签"
               className="field"
               dir="auto"
               defaultValue={r.label ?? ''}
-              placeholder="Label"
+              placeholder="标签"
               style={{ position: 'absolute', left: mid.x, top: mid.y, transform: 'translate(-50%, -50%)', width: 140, height: 28, textAlign: 'center', zIndex: 6 }}
               onPointerDown={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
                 e.stopPropagation()
-                if (e.nativeEvent.isComposing) return
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return
                 if (e.key === 'Enter') done(true, e.currentTarget.value)
                 else if (e.key === 'Escape') done(false, '')
               }}

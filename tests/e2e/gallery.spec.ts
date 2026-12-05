@@ -15,24 +15,24 @@ test('plugin gallery lists plugins with permissions, skips invalid entries, and 
     route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(index) }),
   )
   await openApp(page)
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByRole('button', { name: /^Plugins/ }).click()
-  const gallery = page.getByRole('region', { name: 'Plugin gallery' })
+  await page.getByRole('button', { name: '设置' }).click()
+  await page.getByRole('button', { name: '插件' }).click()
+  const gallery = page.getByRole('region', { name: '插件库' })
   await expect(gallery.locator('[data-gallery-entry]')).toHaveCount(2)
   const notes = gallery.locator('[data-gallery-entry="acme.notes"]')
   await expect(notes).toContainText('Smart notes')
   await expect(notes.locator('[data-permission="net"]')).toBeVisible()
   await expect(notes.locator('[data-permission="secrets"]')).toBeVisible()
   await expect(gallery.locator('[data-gallery-entry="acme.plain"] [data-permission]')).toHaveCount(0)
-  await expect(gallery.getByText(/1 entry was skipped/)).toBeVisible()
-  await expect(notes.getByRole('button', { name: /Install/ })).toBeDisabled() // browser build
+  await expect(gallery.getByText(/已跳过 1 个无效条目/)).toBeVisible()
+  await expect(notes.getByRole('button', { name: '安装' })).toBeDisabled() // browser build
   await shoot(page, 'gallery')
 })
 
 test('plugin gallery: a failing list address shows a readable error', async ({ page }) => {
   await page.route('https://raw.githubusercontent.com/**', (route) => route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: 'not found' }))
   await openApp(page)
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByRole('button', { name: /^Plugins/ }).click()
+  await page.getByRole('button', { name: '设置' }).click()
+  await page.getByRole('button', { name: '插件' }).click()
   await expect(page.getByRole('alert').filter({ hasText: /404/ })).toBeVisible()
 })

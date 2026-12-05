@@ -6,9 +6,9 @@ import { childrenNamed, parseXml, safeLink } from './xml'
 export function fromOpml(xml: string): MapDoc {
   const dom = parseXml(xml, 'OPML')
   const root = dom.documentElement
-  if (root.tagName !== 'opml') throw new Error('This is not an OPML file (no <opml> element)')
+  if (root.tagName !== 'opml') throw new Error('无法识别为 OPML 文件，缺少 <opml> 元素')
   const body = childrenNamed(root, 'body')[0]
-  const title = childrenNamed(childrenNamed(root, 'head')[0] ?? root, 'title')[0]?.textContent?.trim() || 'Imported outline'
+  const title = childrenNamed(childrenNamed(root, 'head')[0] ?? root, 'title')[0]?.textContent?.trim() || '导入的大纲'
 
   const convert = (el: Element): OutNode => {
     const note = el.getAttribute('_note') ?? el.getAttribute('note') ?? ''
@@ -21,6 +21,6 @@ export function fromOpml(xml: string): MapDoc {
     }
   }
   const forest = body ? childrenNamed(body, 'outline').map(convert) : []
-  if (!forest.length) throw new Error('This OPML file is empty (no outline items)')
+  if (!forest.length) throw new Error('此 OPML 文件中没有大纲条目')
   return buildOutlineDoc(forest, title).doc
 }

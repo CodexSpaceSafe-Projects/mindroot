@@ -80,7 +80,7 @@ describe('format (JSON Lines)', () => {
   it('ignores unknown record types and rejects broken lines', () => {
     const text = serializeDoc(sample(), noImages) + '{"t":"future-thing","x":1}\n'
     expect(Object.keys(sanitizeDoc(parseDocText(text)).nodes)).toHaveLength(5)
-    expect(() => parseDocText(serializeDoc(sample(), noImages) + '{ broken\n')).toThrow(/line/)
+    expect(() => parseDocText(serializeDoc(sample(), noImages) + '{ broken\n')).toThrow(/第 \d+ 行/)
     expect(() => parseDocText('')).toThrow()
   })
 })

@@ -35,10 +35,10 @@ export async function refreshTemplates() {
       }
       return { id, name: plainTitle(doc), thumb, doc }
     })
-    items.sort((a, b) => a.name.localeCompare(b.name))
+    items.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
     useTemplates.setState({ items, loaded: true })
   } catch (e) {
-    console.error('could not read templates', e)
+    console.error('无法读取模板', e)
     useTemplates.setState({ loaded: true })
   }
 }
@@ -46,7 +46,7 @@ export async function refreshTemplates() {
 /** Save the open map as a template. Returns the template id. */
 export async function saveAsTemplate(name?: string): Promise<string> {
   const doc = useDoc.getState().doc
-  if (!doc) throw new Error('Open a map first')
+  if (!doc) throw new Error('请先打开一张导图')
   const tpl = templateDoc(doc, name ?? plainTitle(doc))
   const id = uid(12)
   await templateStore.save(id, tpl)
@@ -62,7 +62,7 @@ export async function deleteTemplate(id: string) {
 /** A new map from a user template (every node gets a new id). Returns the new map id. */
 export async function createMapFromUserTemplate(id: string): Promise<string> {
   const t = useTemplates.getState().items.find((x) => x.id === id)
-  if (!t) throw new Error('That template is gone')
+  if (!t) throw new Error('找不到该模板')
   const doc = cloneDocWithNewIds(t.doc)
   const now = Date.now()
   doc.meta = { id: uid(12), title: t.name, createdAt: now, updatedAt: now, nodeCount: Object.keys(doc.nodes).length, tags: [], trashedAt: null }

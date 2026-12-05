@@ -44,6 +44,15 @@ describe('quick capture', () => {
     expect(texts(inbox()!)).toEqual(['one', 'two'])
   })
 
+  it('keeps using an older default Inbox without changing its title', async () => {
+    const olderInbox = T.createDoc('Inbox')
+    mem.set(olderInbox.meta.id, olderInbox)
+    await appendToInbox('旧导图中的新记录')
+    expect(mem.size).toBe(1)
+    expect(mem.get(olderInbox.meta.id)?.meta.title).toBe('Inbox')
+    expect(texts(mem.get(olderInbox.meta.id)!)).toEqual(['旧导图中的新记录'])
+  })
+
   it('two quick captures at the same time both land, and only one Inbox is made', async () => {
     await Promise.all([appendToInbox('a'), appendToInbox('b'), appendToInbox('c')])
     expect(mem.size).toBe(1)
@@ -70,7 +79,7 @@ describe('quick capture', () => {
     expect(inbox()!.meta.title).toBe('Ideas to sort')
     expect(getInboxName()).toBe('Ideas to sort')
     setInboxName('   ')
-    expect(getInboxName()).toBe('Inbox') // an empty name falls back to the default
+    expect(getInboxName()).toBe('收件箱') // an empty name falls back to the default
   })
 
   it('adds to the Inbox while it is open as one undo step', async () => {

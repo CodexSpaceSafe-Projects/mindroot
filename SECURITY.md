@@ -1,31 +1,29 @@
-# Security
+# 安全政策
 
-## Report a vulnerability
+## 报告漏洞
 
-Do not open a public issue for a security problem.
+安全问题请通过 GitHub 的[私密漏洞报告](https://github.com/falhad/mindroot/security/advisories/new)提交，避免在公开议题中披露。请注明版本、复现步骤和影响。维护者将在 7 天内回复。
 
-Use GitHub's private report: **[Report a vulnerability](https://github.com/falhad/mindroot/security/advisories/new)**. Include the version, the steps to reproduce, and the effect. You get an answer within 7 days.
+安全修复仅适用于最新发行版。
 
-Only the latest release gets security fixes.
+## 受理范围
 
-## What is in scope
+- 桌面应用的文件存储、Git 执行器（`src-tauri/src/git.rs`）、网络命令（`src-tauri/src/net.rs`）、密钥存储、插件安装和更新程序。
+- 协作中继（`server/relay`）的身份验证、房间令牌和资源限制。
+- 从他人处获取的导图、`.mm`、OPML、XMind、Canvas 等文件的导入，以及 Markdown 或 LaTeX 笔记。
+- 导出的单文件网页。
 
-- The desktop app: file storage, the Git runner (`src-tauri/src/git.rs`), the network command (`src-tauri/src/net.rs`), secret storage, plugin install and the updater.
-- The collaboration relay (`server/relay`): authentication, room tokens, limits.
-- Import of files from other people (a crafted map, `.mm`, OPML, XMind or canvas file), and Markdown or LaTeX notes.
-- The exported single-file web page.
+## 应用的安全措施
 
-## How the app protects you
+- **本地优先。** 启用 Git 同步、实时协作、AI 助手、更新检查或云同步后，应用才会根据相应功能发送数据。
+- **密钥**（AI API 密钥、中继密钥）不会写入导图文件或 Git。可以在「设置 → 常规 → 密钥」中选择存储位置。应用数据目录中的 `secrets.json` 权限为 600，仅当前用户可读，文件内容未加密，以当前账户运行的程序可以读取。也可选择保护更强的系统钥匙串。macOS 默认使用应用文件，Windows 和 Linux 默认使用钥匙串。由于应用尚未获得 Apple 签名，macOS 的钥匙串会在每次应用更新后要求输入密码。
+- **Git 命令**仅可从允许列表调用。如果引擎执行了不在列表中的命令，契约测试会失败。
+- **笔记**经 DOMPurify 清理后才会显示。
+- **更新包**带有签名，应用只接受签名与内置公钥匹配的更新包。
+- **插件库中的插件**会在安装前校验 SHA-256 哈希。
+- **协作邀请**包含单个房间的令牌。中继主密钥不会随邀请发送，见[实时协作指南](docs/collab.md)。
 
-- **Local-first.** The app sends no data anywhere unless you turn on Git sync, live collaboration, the AI assistant, or the update check.
-- **Secrets** (AI keys, relay secrets) never go to map files or to Git. You choose the place in Settings → General → Secret keys: a file in the app data folder that only your user account can read (`secrets.json`, mode 600), or the operating system keychain. The file is the default on macOS, the keychain on Windows and Linux. The file is not encrypted: a program that runs under your user account can read it. The keychain is the stronger choice; on macOS it asks for your password after each update, because the app is not signed by Apple yet.
-- **Git** runs through an allow-list of calls. A contract test fails if the engine makes a call that is not on the list.
-- **Notes** are sanitised (DOMPurify) before the app shows them.
-- **Updates** are signed. The app refuses an update whose signature does not match the public key in the app.
-- **Gallery plugins** are checked against a SHA-256 hash before install.
-- **Collaboration invites** hold a token for one room, never the relay's master secret. See [docs/collab.md](docs/collab.md).
+## 已知限制
 
-## Known limits
-
-- **Plugins are trusted code.** An enabled plugin has the same power as the app. Enable only plugins you trust. See [docs/plugins.md](docs/plugins.md).
-- The installers are not code-signed yet.
+- **插件拥有与应用相同的权限。** 请只启用你信任的插件。见[插件开发指南](docs/plugins.md)。
+- 安装包尚未签名。

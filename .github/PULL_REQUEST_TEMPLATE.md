@@ -1,15 +1,15 @@
-## What and why
+## 改动及原因
 
-<!-- What does this change, and what problem does it solve? Link the issue: Fixes #123 -->
+<!-- 说明改动内容和所解决的问题。用 Fixes #123 关联议题。 -->
 
-## How I tested it
+## 测试方式
 
-<!-- Commands you ran, and what you checked by hand. -->
+<!-- 列出已运行的命令和手动验证的项目。 -->
 
-## Checklist
+## 检查清单
 
-- [ ] `pnpm typecheck` and `pnpm test` pass
-- [ ] `cargo test --manifest-path src-tauri/Cargo.toml` passes (if Rust changed)
-- [ ] A bug fix has a test that fails without the fix
-- [ ] UI change: screenshots attached (light and dark; right-to-left if layout changed)
-- [ ] Docs updated (`README.md` or `docs/`) if behaviour changed
+- [ ] `pnpm typecheck` 和 `pnpm test` 均通过
+- [ ] 如修改 Rust，已通过 `cargo test --manifest-path src-tauri/Cargo.toml`
+- [ ] 修复缺陷时，已添加一项在修复前会失败的测试
+- [ ] 修改界面时，已附上浅色和深色截图。布局有变动时，也已附上从右到左的布局截图
+- [ ] 行为有变化时，已更新 `README.md` 或 `docs/` 下的文档

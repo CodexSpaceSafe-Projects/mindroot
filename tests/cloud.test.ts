@@ -237,7 +237,7 @@ describe('cloudSyncOnce: when something goes wrong', () => {
     server.failAt(3, 401) // changes, then the first map, then the session ends
     const r = await b.sync()
     expect(r).toMatchObject({ ok: false, errorCode: 'unauthorized' })
-    expect(r.error).toMatch(/sign in/i)
+    expect(r.error).toMatch(/登录/)
     expect(b.cursorValue).toBe(0)
     expect(b.files.size).toBe(1) // only the map that was complete
     for (const [id, text] of b.files) expect(text).toBe(server.mapText(id))

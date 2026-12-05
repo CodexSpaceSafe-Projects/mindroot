@@ -1,82 +1,83 @@
-# Git sync and the vault
+# Git 同步与资料库
 
-> Git sync is one of two ways to sync. The other, **Cloud sync**, needs no Git and works on phones and in the browser: see [sync-cloud.md](sync-cloud.md). A vault uses one of them at a time.
+> Mindroot 有两种同步方式。另一种是[云同步](sync-cloud.md)，无需 Git，可在手机和浏览器中使用。一个资料库每次只能启用一种同步方式。
 
-Mindroot keeps all maps in one folder, the **vault**. Git sync (a built-in plugin) turns that folder into a Git repository and keeps it in step with a private repo, like the Obsidian Git plugin does for a notes vault.
-
-```
-<app data>/vault/              <- the Git repository
-  maps/<id>.jsonl                one file per map
-  assets/<sha256>.png|jpg|webp   images, shared by content
-  .gitignore                     ignores *.tmp
-<app data>/cache/<id>.json     thumbnails + search text (never synced; rebuilt on demand)
-```
-
-On macOS `<app data>` is `~/Library/Application Support/app.mindroot.desktop`.
-
-## Set it up
-
-1. Create a **private** repository (for example `you/mindroot-vault`). Leave it empty.
-2. Make sure `git` can reach it without a prompt: an SSH key in your agent, or `gh auth setup-git` for https. Check with `git ls-remote <address>`.
-3. In Mindroot open **Settings → Git sync**, paste the address, press **Connect and sync**.
-4. On a second computer, do the same with the same address. Its maps are downloaded and merged with any local ones.
-
-Sync runs on start, every N minutes, about 30 seconds after you stop editing, when you close the app, and on **Sync now**. The header shows its state ("Synced 2 min ago", "Sync problem"). The status text explains failures in plain words (no internet, login refused, repository not found).
-
-## What one sync does
-
-1. Saves the open map, commits everything in the vault (`Sync from <device> at <time>`).
-2. `git fetch`. A device that has no commits yet adopts the remote history first.
-3. If the remote has new commits, merges them. Git merges what it can; for map files it cannot merge, Mindroot merges them itself (below).
-4. `git push`. If someone pushed in between, it fetches, merges and pushes again (up to 4 times).
-5. Reloads the open map if its file changed. If you typed during the sync, your unsaved edits are merged into the incoming version, not lost.
-
-Every sync is a normal Git commit, so history is your version history: `git log -- maps/<id>.jsonl` and `git checkout <commit> -- maps/<id>.jsonl` work in the vault folder.
-
-## The map file (format version 3, JSON Lines)
-
-Version 3 only **adds** optional things to version 2: more node fields, and `group` and `sum` records. A version 2 file opens as it is and is written as version 3 on the next save. The reader keeps every field and every record type it does not know and writes them back unchanged, so a newer file passes through this version without losing data. An older app (version 2) does not know the new records and drops them when it saves, so keep all your devices on the same version family.
-
-One record per line. Records are sorted by id, keys have a fixed order, so an edit changes only the lines of the ideas that changed and Git merges edits to different ideas without conflicts.
+Mindroot 将所有导图保存在一个称为**资料库**的文件夹中。内置的 Git 同步插件将该文件夹变为 Git 仓库，并与私有仓库同步，类似 Obsidian Git 同步笔记库的方式。
 
 ```
+<app data>/vault/              <- Git 仓库
+  maps/<id>.jsonl                每张导图一个文件
+  assets/<sha256>.png|jpg|webp   图片按内容共享
+  .gitignore                     忽略 *.tmp
+<app data>/cache/<id>.json     缩略图和搜索文本，按需重建，不参与同步
+```
+
+在 macOS 上，`<app data>` 为 `~/Library/Application Support/app.mindroot.desktop`。
+
+## 设置同步
+
+1. 新建一个空的**私有**仓库，例如 `you/mindroot-vault`。
+2. 确保 `git` 不经交互即可访问仓库，例如在 SSH 代理中加载密钥，或在通过 HTTPS 访问时运行 `gh auth setup-git`。可用 `git ls-remote <address>` 检查。
+3. 在 Mindroot 中打开「设置 → Git 同步」，粘贴地址，单击「连接并同步」。
+4. 在第二台电脑上使用同一地址重复操作。应用会下载远程导图，并与已有本地导图合并。
+
+应用会在启动时、每隔设定的分钟数、停止编辑约 30 秒后、关闭应用时，以及单击「立即同步」时同步。顶栏显示「2 分钟前已同步」「同步异常」等状态。同步失败时会说明原因，例如无网络、身份验证被拒绝或仓库不存在。
+
+## 每次同步的步骤
+
+1. 保存当前打开的导图，并提交资料库中的所有修改（`从 <device> 同步于 <time>`）。
+2. 运行 `git fetch`。尚无本地提交的设备会先采用远程历史。
+3. 如果远程含有新提交，则合并。Git 不能自动合并的导图由 Mindroot 处理，见下文。
+4. 运行 `git push`。若其他人已推送新提交，重新拉取、合并并推送，最多 4 次。
+5. 如果当前导图的文件发生变化，则重新加载导图。同步期间未保存的编辑会合并入新版本。
+
+每次同步都对应普通的 Git 提交。可在资料库中运行 `git log -- maps/<id>.jsonl` 查看版本历史，或运行 `git checkout <commit> -- maps/<id>.jsonl` 取出旧版本。
+
+## 导图文件（格式版本 3，JSON Lines）
+
+版本 3 在版本 2 的基础上添加可选的节点字段，以及 `group` 和 `sum` 两种记录。版本 2 的文件仍能直接打开，并在下次保存时写为版本 3。读取器会原样保留未知的字段和记录类型，因此较新格式的文件在此版本中打开再保存时也不会丢失数据。旧版应用（版本 2）会在保存时丢弃无法识别的新记录，请在所有设备上使用兼容的版本。
+
+每行一条记录。记录按 ID 排序，字段顺序固定。因此，编辑只会改变所编辑节点对应的行，Git 可以无冲突地合并发生在不同节点上的修改。
+
+```jsonl
 {"t":"map","v":2,"meta":{"id":"…","title":"…","createdAt":1,"updatedAt":2,"nodeCount":3,"tags":[]},"root":"a1","layout":"mindmap","edge":"curve","themeId":"mint","bg":"dots"}
-{"t":"node","id":"a1","parentId":null,"children":["b2"],"text":"Root"}
-{"t":"node","id":"b2","parentId":"a1","children":[],"text":"Child","image":{"asset":"<sha256>.png","w":200,"h":120}}
+{"t":"node","id":"a1","parentId":null,"children":["b2"],"text":"根节点"}
+{"t":"node","id":"b2","parentId":"a1","children":[],"text":"子节点","image":{"asset":"<sha256>.png","w":200,"h":120}}
 {"t":"rel","id":"r1","from":"a1","to":"b2"}
 ```
 
-- Positions are not stored: layout is recomputed from the tree. The one exception is a **floating** idea (no parent): it keeps `pos`.
-- New node fields: `tags`, `due`, `done`, `mapLink` (`{mapId, nodeId?}`), `attachments`, `pos`, `sticky`, `notesFmt`. New relation fields: `arrow`, `dash`.
-- New records: `{"t":"group","id":…,"ids":[…],"label":…}` (a boundary around sibling ideas) and `{"t":"sum","id":…,"parentId":…,"from":…,"to":…,"label":…}` (a bracket). New header fields: `font`, `dir`, `customTheme`.
-- Attachments are files in `assets/` named by their SHA-256, like images, so they sync with the vault. Templates are `templates/<id>.jsonl` and sync the same way.
-- Images are files in `assets/`, named by their SHA-256, so the same image is stored once.
-- Thumbnails and search text are derived data and live outside the vault.
-- Maps from earlier versions (`<id>.json`, one JSON document) still open and are rewritten in the new format on the next save.
-- Unknown record types are ignored, so newer files still open.
+- 布局根据节点树重新计算，普通节点无需保存位置。没有父节点的浮动节点会保留 `pos`。
+- 新增节点字段包括 `tags`、`due`、`done`、`mapLink`（`{mapId, nodeId?}`）、`attachments`、`pos`、`sticky` 和 `notesFmt`。新增关系字段包括 `arrow` 和 `dash`。
+- 新增记录包括 `{"t":"group","id":…,"ids":[…],"label":…}`（围绕同级节点的边界）和 `{"t":"sum","id":…,"parentId":…,"from":…,"to":…,"label":…}`（概要括号）。文件头新增 `font`、`dir` 和 `customTheme`。
+- 附件和图片都保存在 `assets/`，以 SHA-256 命名，随资料库同步。同一图片只保存一次。模板保存在 `templates/<id>.jsonl`，也会同步。
+- 缩略图和搜索文本是派生数据，保存在资料库之外。
+- 早期版本的导图（`<id>.json`，保存为一个 JSON 文档）仍可打开，下次保存时会转换为新格式。
+- 解析时会跳过未知类型的记录，较新格式的导图仍能打开。
 
-## How two devices' edits are merged
+## 两台设备的修改如何合并
 
-The merge is per idea and per field (`src/sync/merge.ts`):
+应用按节点和字段合并修改，实现在 `src/sync/merge.ts` 中。
 
-| Situation | Result |
+| 情况 | 结果 |
 |---|---|
-| Different ideas or fields edited | Both changes kept. |
-| Same field changed on both sides | The newer edit wins; you get a message ("N edits overlapped"). |
-| Both added children to the same idea | Both kept. |
-| Edited on one device, deleted on the other | The edit is kept (nothing is lost silently). |
-| Concurrent moves that would create a loop | No idea is lost; the affected ideas are attached to the central idea. |
-| A map file one side damaged | The readable side wins; the damaged version stays in Git history. |
-| Merge impossible for another reason | Yours is kept and the other version becomes "<title> (conflict copy)". |
+| 编辑了不同的节点或字段 | 保留两边的修改。 |
+| 两边修改了同一字段 | 保留较新的修改，并提示有若干处修改冲突。 |
+| 两边向同一节点添加子节点 | 保留两边新增的节点。 |
+| 一台设备编辑，另一台删除 | 保留编辑。 |
+| 两边同时移动节点，可能形成循环 | 保留所有节点，将受影响的节点放到中心节点下。 |
+| 一边的导图文件损坏 | 使用可读的一版，损坏的一版留在 Git 历史中。 |
+| 由于其他原因无法合并 | 保留本地版本，并把另一版保存为「<标题>（冲突副本）」。 |
 
-## Map history
+<a name="map-history"></a>
 
-Every sync is a commit, so each map has a version history. **⌘K → History of this map…** lists the commits that changed the map file, shows what changed since a version, lets you **compare** it side by side, **restore** the whole map (one undo step), or **bring back** a single deleted idea. It reads Git only and never changes the repository. It needs the desktop app with Git sync set up.
+## 导图历史记录
 
-## Limits to know
+每次同步都会生成一个提交，每张导图因此有自己的版本历史。按 `⌘K` 后选择「查看此导图的历史记录…」，可查看改过该文件的提交及各版本的变化，也可并排比较版本、恢复整张导图（可一次撤销），或找回单个已删除的节点。该功能只读取 Git 历史，需要在桌面应用中配置 Git 同步。
 
-- Needs `git` installed. Desktop app only.
-- Both devices should have the same Mindroot version family; an older app may not read newer files.
-- A synced repo contains your maps and images in clear text. Keep the repository private.
-- If Git cannot ask for a password (no key, no stored https login), sync reports "GitHub did not accept the login" instead of hanging.
-- A long, offline editing session on two devices is merged idea by idea, but if both changed the same text the newer one wins.
+## 使用限制
+
+- 仅桌面应用支持 Git 同步，需要安装 `git`。
+- 各设备应使用兼容的 Mindroot 版本，旧版应用可能无法读取新版文件。
+- 同步仓库以明文存储导图和图片，请使用私有仓库。
+- 未配置密钥或保存 HTTPS 凭据时，Git 无法交互式询问密码。应用会提示「GitHub 身份验证失败」，避免一直等待。
+- 在两台设备上长时间离线编辑后，应用仍会按节点合并。如果两边更改了同一处文字，则保留时间较晚的编辑。

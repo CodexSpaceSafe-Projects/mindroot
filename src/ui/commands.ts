@@ -1,6 +1,6 @@
 import { THEMES } from '../core/themes'
 import type { BgKind, EdgeKind, FontId, LayoutKind } from '../core/types'
-import { isTauri, modKey } from '../io/env'
+import { isMac, isTauri, modKey } from '../io/env'
 import {
   addChild, addFloatAt, addSibling, commit, deleteSelection, duplicateSelection, expandToLevel, floatSelection, groupSelection, indent, outdent, redo, reorder, select,
   selectAll, setConnectFrom, toggleFocus, startEdit, summarizeSelection, toggleCollapse, undo, ungroupSelection, useDoc, primary,
@@ -24,23 +24,23 @@ export interface Command {
   run: () => void
 }
 
-export const LAYOUTS: { id: LayoutKind; name: string }[] = [
-  { id: 'mindmap', name: 'Mind map (both sides)' },
-  { id: 'right', name: 'Right tree' },
-  { id: 'left', name: 'Left tree' },
-  { id: 'down', name: 'Org chart (down)' },
-  { id: 'up', name: 'Org chart (up)' },
-  { id: 'radial', name: 'Radial' },
+export const LAYOUTS: { id: LayoutKind; name: string; shortName: string }[] = [
+  { id: 'mindmap', name: '思维导图（两侧）', shortName: '思维导图' },
+  { id: 'right', name: '向右树状图', shortName: '向右树状图' },
+  { id: 'left', name: '向左树状图', shortName: '向左树状图' },
+  { id: 'down', name: '向下组织结构图', shortName: '向下组织图' },
+  { id: 'up', name: '向上组织结构图', shortName: '向上组织图' },
+  { id: 'radial', name: '放射布局', shortName: '放射布局' },
 ]
 export const EDGES: { id: EdgeKind; name: string }[] = [
-  { id: 'curve', name: 'Curved' },
-  { id: 'elbow', name: 'Elbow' },
-  { id: 'straight', name: 'Straight' },
+  { id: 'curve', name: '曲线' },
+  { id: 'elbow', name: '折线' },
+  { id: 'straight', name: '直线' },
 ]
 export const BGS: { id: BgKind; name: string }[] = [
-  { id: 'dots', name: 'Dots' },
-  { id: 'grid', name: 'Grid' },
-  { id: 'none', name: 'Plain' },
+  { id: 'dots', name: '圆点' },
+  { id: 'grid', name: '网格' },
+  { id: 'none', name: '纯色' },
 ]
 
 export const setLayout = (layout: LayoutKind) => {
@@ -100,77 +100,78 @@ function centre(): [number, number] {
 
 export function buildCommands(): Command[] {
   const c = (group: string, id: string, title: string, run: () => void, hint?: string): Command => ({ group, id, title, run, hint })
+  const altKey = isMac ? '⌥' : 'Alt'
   const list: Command[] = [
-    c('Edit', 'child', 'Add child', () => addChild(), 'Tab'),
-    c('Edit', 'sibling', 'Add sibling', () => addSibling(), 'Enter'),
-    c('Edit', 'sibling-before', 'Add sibling above', () => addSibling(true), 'Shift Enter'),
-    c('Edit', 'edit', 'Edit text', () => startEdit(), 'F2'),
-    c('Edit', 'dup', 'Duplicate', duplicateSelection, `${modKey} D`),
-    c('Edit', 'del', 'Delete', deleteSelection, 'Del'),
-    c('Edit', 'undo', 'Undo', undo, `${modKey} Z`),
-    c('Edit', 'redo', 'Redo', redo, `${modKey} ⇧ Z`),
-    c('Edit', 'selall', 'Select all', selectAll, `${modKey} A`),
-    c('Edit', 'indent', 'Indent (make child of previous)', indent, '⌥ →'),
-    c('Edit', 'outdent', 'Outdent (move up a level)', outdent, '⌥ ←'),
-    c('Edit', 'up', 'Move up among siblings', () => reorder(-1), '⌥ ↑'),
-    c('Edit', 'down', 'Move down among siblings', () => reorder(1), '⌥ ↓'),
-    c('Edit', 'connect', 'Link to another node…', () => {
+    c('编辑', 'child', '添加子节点', () => addChild(), 'Tab'),
+    c('编辑', 'sibling', '添加同级节点', () => addSibling(), 'Enter'),
+    c('编辑', 'sibling-before', '在上方添加同级节点', () => addSibling(true), '⇧ Enter'),
+    c('编辑', 'edit', '编辑文字', () => startEdit(), 'F2'),
+    c('编辑', 'dup', '创建副本', duplicateSelection, `${modKey} D`),
+    c('编辑', 'del', '删除', deleteSelection, 'Del'),
+    c('编辑', 'undo', '撤销', undo, `${modKey} Z`),
+    c('编辑', 'redo', '重做', redo, `${modKey} ⇧ Z`),
+    c('编辑', 'selall', '全选', selectAll, `${modKey} A`),
+    c('编辑', 'indent', '增加缩进（成为上一个节点的子节点）', indent, `${altKey} →`),
+    c('编辑', 'outdent', '减少缩进（上移一层）', outdent, `${altKey} ←`),
+    c('编辑', 'up', '在同级节点中上移', () => reorder(-1), `${altKey} ↑`),
+    c('编辑', 'down', '在同级节点中下移', () => reorder(1), `${altKey} ↓`),
+    c('编辑', 'connect', '连线到另一个节点…', () => {
       const p = primary()
       if (p) {
         setConnectFrom(p)
-        toast('Click the node to link to · Esc to cancel')
+        toast('点击要连接的节点，按 Esc 取消')
       }
     }),
-    c('Arrange', 'group', 'Group selected siblings (boundary)', () => {
-      if (!groupSelection()) toast('Select nodes that share the same parent to group them')
+    c('整理', 'group', '为选中的同级节点添加分组边界', () => {
+      if (!groupSelection()) toast('请选择父节点相同的节点进行分组')
     }),
-    c('Arrange', 'ungroup', 'Remove group around selection', () => {
-      if (!ungroupSelection()) toast('The selection is not in a group')
+    c('整理', 'ungroup', '取消选中节点的分组', () => {
+      if (!ungroupSelection()) toast('选中的节点不在分组中')
     }),
-    c('Arrange', 'summary', 'Add summary bracket over selected siblings', () => {
-      if (!summarizeSelection()) toast('Select two or more neighbouring siblings for a bracket')
+    c('整理', 'summary', '为选中的同级节点添加概要括号', () => {
+      if (!summarizeSelection()) toast('请选择至少两个相邻的同级节点以添加概要括号')
     }),
-    c('Arrange', 'float', 'Make selection a floating branch', () => {
-      if (!floatSelection()) toast('Select a node that is not the central idea')
+    c('整理', 'float', '将选中的节点变为浮动分支', () => {
+      if (!floatSelection()) toast('请选择中心主题以外的节点')
     }),
-    c('Arrange', 'new-float', 'Add floating node', () => addFloatAt(...centre())),
-    c('Arrange', 'new-sticky', 'Add sticky note', () => addFloatAt(...centre(), true)),
-    c('View', 'present', 'Present: one idea at a time', () => { if (!startPresentation('node')) toast('Add some ideas to present first') }, 'F5'),
-    c('View', 'present-branch', 'Present: one branch at a time', () => { if (!startPresentation('branch')) toast('Add some ideas to present first') }),
-    c('View', 'focus', 'Focus on selected branch / leave focus', () => { toggleFocus(); setTimeout(fitCurrent, 30) }, `${modKey} .`),
-    c('View', 'collapse', 'Collapse / expand', () => toggleCollapse(), 'Space'),
-    c('View', 'expand-all', 'Expand all', () => expandToLevel(null)),
-    c('View', 'collapse-1', 'Collapse to level 1', () => expandToLevel(1)),
-    c('View', 'collapse-2', 'Collapse to level 2', () => expandToLevel(2)),
-    c('View', 'fit', 'Fit map to screen', () => fitCurrent(), `${modKey} 0`),
-    c('View', 'fit-sel', 'Zoom to selection', fitSelection),
-    c('View', 'zoom100', 'Actual size', resetZoom, `${modKey} 1`),
-    c('View', 'zin', 'Zoom in', () => zoomBy(1.25), `${modKey} =`),
-    c('View', 'zout', 'Zoom out', () => zoomBy(0.8), `${modKey} -`),
-    c('View', 'outline', 'Toggle outline panel', ui.toggleOutline, `${modKey} ⇧ O`),
-    c('View', 'inspector', 'Toggle side panel', ui.toggleInspector, `${modKey} I`),
-    c('View', 'theme-mode', 'Switch light / dark / system', cycleTheme),
-    c('View', 'clear-tags', 'Clear tag filter', () => ui.setTagFilter([])),
-    c('Map', 'dir-rtl', 'Direction: right to left (mirror the map)', () => setDirection('rtl')),
-    c('Map', 'dir-ltr', 'Direction: left to right', () => setDirection('ltr')),
-    c('Map', 'search', 'Find in map', () => ui.setSearch(true), `${modKey} F`),
-    c('Map', 'export', 'Export…', () => ui.setExport(true), `${modKey} E`),
-    c('Map', 'history', 'History of this map…', () => ui.setHistory(true)),
-    c('Map', 'compare', 'Compare with another map…', () => { if (!useLibrary.getState().loaded) void refreshLibrary(); ui.setComparePicker(true) }),
-    c('Map', 'save-template', 'Save this map as a template', () => {
-      void saveAsTemplate().then(() => toast('Saved as a template. Find it on the maps page.', 'success')).catch((e) => toast(String(e instanceof Error ? e.message : e), 'error'))
+    c('整理', 'new-float', '添加浮动节点', () => addFloatAt(...centre())),
+    c('整理', 'new-sticky', '添加便签', () => addFloatAt(...centre(), true)),
+    c('视图', 'present', '演示：逐个想法', () => { if (!startPresentation('node')) toast('请先添加想法，再开始演示') }, 'F5'),
+    c('视图', 'present-branch', '演示：逐个分支', () => { if (!startPresentation('branch')) toast('请先添加想法，再开始演示') }),
+    c('视图', 'focus', '专注于选中的分支或退出专注模式', () => { toggleFocus(); setTimeout(fitCurrent, 30) }, `${modKey} .`),
+    c('视图', 'collapse', '折叠或展开', () => toggleCollapse(), '空格'),
+    c('视图', 'expand-all', '展开全部', () => expandToLevel(null)),
+    c('视图', 'collapse-1', '折叠至第 1 层', () => expandToLevel(1)),
+    c('视图', 'collapse-2', '折叠至第 2 层', () => expandToLevel(2)),
+    c('视图', 'fit', '使导图适应屏幕', () => fitCurrent(), `${modKey} 0`),
+    c('视图', 'fit-sel', '缩放至选中节点', fitSelection),
+    c('视图', 'zoom100', '实际大小', resetZoom, `${modKey} 1`),
+    c('视图', 'zin', '放大', () => zoomBy(1.25), `${modKey} =`),
+    c('视图', 'zout', '缩小', () => zoomBy(0.8), `${modKey} -`),
+    c('视图', 'outline', '切换大纲', ui.toggleOutline, `${modKey} ⇧ O`),
+    c('视图', 'inspector', '切换侧边栏', ui.toggleInspector, `${modKey} I`),
+    c('视图', 'theme-mode', '切换浅色、深色或跟随系统', cycleTheme),
+    c('视图', 'clear-tags', '清除标签筛选', () => ui.setTagFilter([])),
+    c('导图', 'dir-rtl', '方向：从右到左（镜像导图）', () => setDirection('rtl')),
+    c('导图', 'dir-ltr', '方向：从左到右', () => setDirection('ltr')),
+    c('导图', 'search', '在导图中查找', () => ui.setSearch(true), `${modKey} F`),
+    c('导图', 'export', '导出…', () => ui.setExport(true), `${modKey} E`),
+    c('导图', 'history', '查看此导图的历史记录…', () => ui.setHistory(true)),
+    c('导图', 'compare', '与另一个导图比较…', () => { if (!useLibrary.getState().loaded) void refreshLibrary(); ui.setComparePicker(true) }),
+    c('导图', 'save-template', '将此导图另存为模板', () => {
+      void saveAsTemplate().then(() => toast('已保存为模板，可在导图库中找到。', 'success')).catch((e) => toast(String(e instanceof Error ? e.message : e), 'error'))
     }),
-    c('Map', 'new', 'New map', () => void newMapAndOpen()),
-    c('Map', 'home', 'All maps', () => void goHome()),
-    { ...c('Help', 'help', 'Keyboard shortcuts', () => ui.setHelp(true), '?'), keywords: '? shortcut keys hotkeys cheat sheet' },
-    { ...c('Help', 'tour', 'Show the quick tour', () => startTour(true)), keywords: 'tutorial guide intro start' },
-    c('Help', 'settings', 'Settings and plugins…', () => ui.setSettings(true, 'general'), `${modKey} ,`),
+    c('导图', 'new', '新建导图', () => void newMapAndOpen()),
+    c('导图', 'home', '全部导图', () => void goHome()),
+    { ...c('帮助', 'help', '键盘快捷键', () => ui.setHelp(true), '?'), keywords: '帮助 ? ？ help shortcut keys hotkeys cheat sheet' },
+    { ...c('帮助', 'tour', '查看快速入门', () => startTour(true)), keywords: '教程 指南 tutorial guide intro start' },
+    c('帮助', 'settings', '设置与插件…', () => ui.setSettings(true, 'general'), `${modKey} ,`),
   ]
-  if (!isTauri) list.push({ ...c('Help', 'download', 'Download the desktop app', () => ui.setDownload(true)), keywords: 'install installer mac windows linux dmg exe app' })
-  for (const l of LAYOUTS) list.push(c('Layout', `layout-${l.id}`, `Layout: ${l.name}`, () => setLayout(l.id)))
-  for (const e of EDGES) list.push(c('Lines', `edge-${e.id}`, `Lines: ${e.name}`, () => setEdge(e.id)))
-  for (const t of THEMES) list.push(c('Theme', `theme-${t.id}`, `Colour theme: ${t.name}`, () => setMapTheme(t.id)))
-  for (const b of BGS) list.push(c('Theme', `bg-${b.id}`, `Background: ${b.name}`, () => setBg(b.id)))
+  if (!isTauri) list.push({ ...c('帮助', 'download', '下载桌面应用', () => ui.setDownload(true)), keywords: '安装 install installer mac windows linux dmg exe app' })
+  for (const l of LAYOUTS) list.push(c('布局', `layout-${l.id}`, `布局：${l.name}`, () => setLayout(l.id)))
+  for (const e of EDGES) list.push(c('连线', `edge-${e.id}`, `连线：${e.name}`, () => setEdge(e.id)))
+  for (const t of THEMES) list.push(c('主题', `theme-${t.id}`, `配色：${t.name}`, () => setMapTheme(t.id)))
+  for (const b of BGS) list.push(c('主题', `bg-${b.id}`, `背景：${b.name}`, () => setBg(b.id)))
   for (const p of useRegistry.getState().commands) list.push({ id: p.id, title: p.title, group: p.group, hint: p.hint, run: p.run })
   return list
 }

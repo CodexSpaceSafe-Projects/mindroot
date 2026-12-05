@@ -36,7 +36,7 @@ export async function createRelay(opts) {
     saveDelayMs = 2000,
     idleMs = 60_000,
   } = opts
-  if (typeof secret !== 'string' || secret.length < 16) throw new Error('SECRET must be at least 16 characters')
+  if (typeof secret !== 'string' || secret.length < 16) throw new Error('SECRET 必须至少包含 16 个字符')
   mkdirSync(dataDir, { recursive: true })
 
   /** @type {Map<string, any>} */
@@ -195,7 +195,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     port: Number(process.env.PORT ?? 8787),
     host: process.env.HOST ?? '127.0.0.1',
   })
-  console.log(`Mindroot relay listening on port ${relay.port}`)
+  console.log(`Mindroot 中继服务正在监听端口 ${relay.port}`)
   const stop = async () => {
     await relay.close()
     process.exit(0)

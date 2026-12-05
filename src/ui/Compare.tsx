@@ -69,17 +69,17 @@ export function CompareView() {
   const counts = { added: diff.added.length, removed: diff.removed.length, changed: diff.changed.length, moved: diff.moved.length }
 
   return (
-    <Modal onClose={close} label="Compare versions" width={1280} top="4vh">
+    <Modal onClose={close} label="版本比较" width={1280} top="4vh">
       <div className="flex items-center gap-3 border-b border-line px-5 py-3">
         <GitCompare size={17} className="text-accent" aria-hidden />
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold" dir="auto">{compare.labelA} <span className="text-muted">vs</span> {compare.labelB}</h2>
-        <ul className="hidden items-center gap-3 text-[12.5px] sm:flex" aria-label="Differences">
-          <li data-count="added" style={{ color: '#16a34a' }}>{counts.added} added</li>
-          <li data-count="removed" style={{ color: '#dc2626' }}>{counts.removed} removed</li>
-          <li data-count="changed" style={{ color: '#d97706' }}>{counts.changed} changed</li>
-          <li data-count="moved" style={{ color: '#2563eb' }}>{counts.moved} moved</li>
+        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold" dir="auto">{compare.labelA} <span className="text-muted">对比</span> {compare.labelB}</h2>
+        <ul className="hidden items-center gap-3 text-[12.5px] sm:flex" aria-label="差异统计">
+          <li data-count="added" style={{ color: '#16a34a' }}>新增 {counts.added} 项</li>
+          <li data-count="removed" style={{ color: '#dc2626' }}>移除 {counts.removed} 项</li>
+          <li data-count="changed" style={{ color: '#d97706' }}>修改 {counts.changed} 项</li>
+          <li data-count="moved" style={{ color: '#2563eb' }}>移动 {counts.moved} 项</li>
         </ul>
-        <button className="btn icon" aria-label="Close" onClick={close}><X size={16} /></button>
+        <button className="btn icon" aria-label="关闭" onClick={close}><X size={16} /></button>
       </div>
       <div className="grid h-[72vh] grid-rows-2 gap-px bg-[var(--line)] md:grid-cols-2 md:grid-rows-1">
         {(['a', 'b'] as const).map((side, i) => (
@@ -125,7 +125,7 @@ function Pane({ label, image, view, onView, paneRef, side }: { label: string; im
         onPointerUp={() => { drag.current = null }}
       >
         {image ? (
-          <img src={image.url} alt={`Map: ${label}`} draggable={false} className="max-w-none select-none" style={{ width: image.w, height: image.h, transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transformOrigin: '0 0' }} />
+          <img src={image.url} alt={`导图：${label}`} draggable={false} className="max-w-none select-none" style={{ width: image.w, height: image.h, transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transformOrigin: '0 0' }} />
         ) : (
           <div className="grid h-full place-items-center"><Loader2 className="animate-spin text-muted" /></div>
         )}
@@ -147,9 +147,9 @@ export function ComparePicker() {
     try {
       const other = await store.load(id)
       const current = useDoc.getState().doc
-      if (!other || !current) throw new Error('That map could not be opened')
+      if (!other || !current) throw new Error('无法打开该导图')
       ui.setComparePicker(false)
-      ui.setCompare({ a: other as MapDoc, b: current, labelA: title || 'Untitled map', labelB: `${current.meta.title} (open)` })
+      ui.setCompare({ a: other as MapDoc, b: current, labelA: title || '未命名导图', labelB: `${current.meta.title}（当前导图）` })
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), 'error')
     } finally {
@@ -157,17 +157,17 @@ export function ComparePicker() {
     }
   }
   return (
-    <Modal onClose={() => ui.setComparePicker(false)} label="Compare with another map" width={460} top="14vh">
+    <Modal onClose={() => ui.setComparePicker(false)} label="与其他导图比较" width={460} top="14vh">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <h2 className="text-[15px] font-semibold">Compare with…</h2>
-        <button className="btn icon" aria-label="Close" onClick={() => ui.setComparePicker(false)}><X size={16} /></button>
+        <h2 className="text-[15px] font-semibold">选择要比较的导图</h2>
+        <button className="btn icon" aria-label="关闭" onClick={() => ui.setComparePicker(false)}><X size={16} /></button>
       </div>
-      <ul className="max-h-[52vh] overflow-y-auto p-2" aria-label="Maps">
-        {maps.length === 0 && <li className="px-3 py-6 text-center text-[13px] text-muted">You have no other maps to compare with.</li>}
+      <ul className="max-h-[52vh] overflow-y-auto p-2" aria-label="导图列表">
+        {maps.length === 0 && <li className="px-3 py-6 text-center text-[13px] text-muted">暂无其他导图可供比较。</li>}
         {maps.map((m) => (
           <li key={m.id}>
             <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13.5px] hover:bg-hover" disabled={busy !== null} onClick={() => void pick(m.id, m.title)}>
-              <span className="min-w-0 flex-1 truncate" dir="auto">{m.title || 'Untitled map'}</span>
+              <span className="min-w-0 flex-1 truncate" dir="auto">{m.title || '未命名导图'}</span>
               {busy === m.id && <Loader2 size={14} className="animate-spin" />}
             </button>
           </li>

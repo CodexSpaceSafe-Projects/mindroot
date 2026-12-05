@@ -20,7 +20,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('dashboard and settings', async ({ page }) => {
       await openApp(page)
       await scan(page, 'dashboard')
-      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.getByRole('button', { name: '设置' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await scan(page, 'settings')
     })
@@ -29,16 +29,16 @@ for (const scheme of ['light', 'dark'] as const) {
       await newMap(page, '# Root\n- Alpha\n  - Child\n- Beta')
       await node(page, 'Alpha').click()
       await scan(page, 'editor')
-      await page.getByRole('button', { name: 'Toggle outline' }).click()
+      await page.getByRole('button', { name: '切换大纲' }).click()
       await scan(page, 'editor with outline')
-      await page.getByRole('button', { name: 'Export' }).first().click()
-      await expect(page.getByRole('dialog', { name: 'Export' })).toBeVisible()
+      await page.getByRole('button', { name: '导出' }).first().click()
+      await expect(page.getByRole('dialog', { name: '导出' })).toBeVisible()
       await scan(page, 'export dialog')
     })
 
     test('tasks view', async ({ page }) => {
       await openApp(page)
-      await page.getByRole('button', { name: 'Tasks' }).click()
+      await page.getByRole('button', { name: '任务' }).click()
       await scan(page, 'tasks view')
     })
   })
@@ -46,7 +46,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('the map is a tree: items have levels, expansion and selection, and the selection is announced', async ({ page }) => {
   await newMap(page, '# Root\n- Alpha\n  - Child\n- Beta')
-  const tree = page.getByRole('tree', { name: /mind map/i })
+  const tree = page.getByRole('tree', { name: '思维导图' })
   await expect(tree).toBeVisible()
   const alpha = tree.getByRole('treeitem', { name: /^Alpha/ })
   await expect(alpha).toHaveAttribute('aria-level', '2')
@@ -61,14 +61,14 @@ test('the map is a tree: items have levels, expansion and selection, and the sel
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('Space')
   await expect(tree.getByRole('treeitem', { name: /^Alpha/ })).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByTestId('a11y-live')).toContainText(/collapsed/i)
+  await expect(page.getByTestId('a11y-live')).toContainText(/已折叠/)
 })
 
 test('dashboard cards can be reached and opened with the keyboard', async ({ page }) => {
   await newMap(page, '# Keyboard map\n- One')
   await page.waitForTimeout(900)
-  await page.getByRole('button', { name: 'All maps' }).click()
-  const card = page.getByRole('button', { name: /Open Keyboard map/ })
+  await page.getByRole('button', { name: '全部导图' }).click()
+  const card = page.getByRole('button', { name: '打开“Keyboard map”' })
   await card.focus()
   await expect(card).toBeFocused()
   await page.keyboard.press('Enter')
@@ -77,7 +77,7 @@ test('dashboard cards can be reached and opened with the keyboard', async ({ pag
 
 test('a dialog keeps focus inside and gives it back to the button that opened it', async ({ page }) => {
   await openApp(page)
-  const opener = page.getByRole('button', { name: 'Settings' })
+  const opener = page.getByRole('button', { name: '设置' })
   await opener.focus()
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog')

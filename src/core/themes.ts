@@ -11,42 +11,42 @@ export interface MapTheme {
 export const THEMES: MapTheme[] = [
   {
     id: 'mint',
-    name: 'Mint',
+    name: '薄荷',
     root: { light: ['#0f766e', '#0d9488'], dark: ['#14b8a6', '#2dd4bf'] },
     light: ['#0d9488', '#2563eb', '#7c3aed', '#db2777', '#ea580c', '#ca8a04', '#16a34a', '#475569'],
     dark: ['#2dd4bf', '#60a5fa', '#a78bfa', '#f472b6', '#fb923c', '#facc15', '#4ade80', '#94a3b8'],
   },
   {
     id: 'ocean',
-    name: 'Ocean',
+    name: '海洋',
     root: { light: ['#1e3a8a', '#1d4ed8'], dark: ['#3b82f6', '#60a5fa'] },
     light: ['#0369a1', '#1d4ed8', '#4f46e5', '#0891b2', '#0f766e', '#6d28d9', '#0284c7', '#475569'],
     dark: ['#38bdf8', '#60a5fa', '#818cf8', '#22d3ee', '#2dd4bf', '#a78bfa', '#7dd3fc', '#94a3b8'],
   },
   {
     id: 'sunset',
-    name: 'Sunset',
+    name: '落日',
     root: { light: ['#be123c', '#e11d48'], dark: ['#fb7185', '#fda4af'] },
     light: ['#e11d48', '#ea580c', '#d97706', '#c026d3', '#9333ea', '#dc2626', '#b45309', '#57534e'],
     dark: ['#fb7185', '#fb923c', '#fbbf24', '#e879f9', '#c084fc', '#f87171', '#fcd34d', '#a8a29e'],
   },
   {
     id: 'forest',
-    name: 'Forest',
+    name: '森林',
     root: { light: ['#14532d', '#166534'], dark: ['#22c55e', '#4ade80'] },
     light: ['#15803d', '#0f766e', '#4d7c0f', '#a16207', '#047857', '#3f6212', '#0d9488', '#44403c'],
     dark: ['#4ade80', '#2dd4bf', '#a3e635', '#fbbf24', '#34d399', '#bef264', '#5eead4', '#a8a29e'],
   },
   {
     id: 'grape',
-    name: 'Grape',
+    name: '葡萄',
     root: { light: ['#581c87', '#6d28d9'], dark: ['#a855f7', '#c084fc'] },
     light: ['#7c3aed', '#c026d3', '#db2777', '#4f46e5', '#9333ea', '#be185d', '#6d28d9', '#52525b'],
     dark: ['#a78bfa', '#e879f9', '#f472b6', '#818cf8', '#c084fc', '#f9a8d4', '#c4b5fd', '#a1a1aa'],
   },
   {
     id: 'mono',
-    name: 'Mono',
+    name: '单色',
     root: { light: ['#18181b', '#27272a'], dark: ['#e4e4e7', '#fafafa'] },
     light: ['#3f3f46', '#52525b', '#71717a', '#27272a', '#57534e', '#44403c', '#334155', '#1e293b'],
     dark: ['#d4d4d8', '#a1a1aa', '#e4e4e7', '#a8a29e', '#cbd5e1', '#94a3b8', '#d6d3d1', '#f4f4f5'],
@@ -59,7 +59,7 @@ const HEX6 = /^#[0-9a-fA-F]{6}$/
 
 /** A theme made of eight chosen colours (used in light and dark). The root gradient uses the first two. */
 export function customTheme(colors: string[]): MapTheme {
-  return { id: 'custom', name: 'Custom', root: { light: [colors[0], colors[1]], dark: [colors[0], colors[1]] }, light: [...colors], dark: [...colors] }
+  return { id: 'custom', name: '自定义', root: { light: [colors[0], colors[1]], dark: [colors[0], colors[1]] }, light: [...colors], dark: [...colors] }
 }
 
 /** The palette a map uses: its own eight colours if it has them, else the chosen built-in theme. */

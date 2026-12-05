@@ -35,7 +35,7 @@ pub fn display_file_name(display: &str, asset: &str) -> String {
     let cleaned = cleaned.trim().trim_start_matches('.').to_string();
     let mut base: String = cleaned.chars().take(100).collect();
     if base.is_empty() {
-        base = "attachment".into();
+        base = "附件".into();
     }
     if base.to_lowercase().ends_with(&format!(".{ext}")) { base } else { format!("{base}.{ext}") }
 }
@@ -45,7 +45,7 @@ pub fn display_file_name(display: &str, asset: &str) -> String {
 /// planted link or file cannot redirect the write.
 pub fn prepare_copy(assets: &Path, private: &Path, asset: &str, display: &str) -> CmdResult<PathBuf> {
     validate_asset_name(asset)?;
-    let bytes = fs::read(assets.join(asset)).map_err(|e| format!("Could not read the attachment: {e}"))?;
+    let bytes = fs::read(assets.join(asset)).map_err(|e| format!("无法读取附件：{e}"))?;
     let dir = private.join(&asset[..16]);
     let _ = fs::remove_dir_all(&dir); // a viewer may still hold the old copy on Windows; then create_new below fails clearly
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -56,7 +56,7 @@ pub fn prepare_copy(assets: &Path, private: &Path, asset: &str, display: &str) -
         let _ = fs::set_permissions(&dir, fs::Permissions::from_mode(0o700));
     }
     let target = dir.join(display_file_name(display, asset));
-    let mut f = fs::OpenOptions::new().write(true).create_new(true).open(&target).map_err(|e| format!("Could not create the copy: {e}"))?;
+    let mut f = fs::OpenOptions::new().write(true).create_new(true).open(&target).map_err(|e| format!("无法创建附件副本：{e}"))?;
     f.write_all(&bytes).map_err(|e| e.to_string())?;
     f.sync_all().map_err(|e| e.to_string())?;
     Ok(target)
@@ -87,7 +87,7 @@ mod tests {
     fn display_names_are_safe() {
         assert_eq!(display_file_name("../../etc/passwd", &format!("{H}.txt")), "_.._etc_passwd.txt");
         assert_eq!(display_file_name("Plan.PDF", &format!("{H}.pdf")), "Plan.PDF");
-        assert_eq!(display_file_name("", &format!("{H}.pdf")), "attachment.pdf");
+        assert_eq!(display_file_name("", &format!("{H}.pdf")), "附件.pdf");
         assert_eq!(display_file_name("report", &format!("{H}.pdf")), "report.pdf");
         assert_eq!(display_file_name(".hidden", &format!("{H}.pdf")), "hidden.pdf");
         assert_eq!(display_file_name("a\nb", &format!("{H}.pdf")), "a_b.pdf");

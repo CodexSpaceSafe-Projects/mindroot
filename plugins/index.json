@@ -3,9 +3,9 @@
   "plugins": [
     {
       "id": "example.word-count",
-      "name": "Word count",
+      "name": "词数统计",
       "version": "1.0.0",
-      "description": "Shows how many words and ideas the open map has. A small example of a Mindroot plugin.",
+      "description": "显示当前思维导图的词数和节点数。这是一个 Mindroot 示例插件。",
       "author": "Mindroot",
       "permissions": [],
       "url": "https://raw.githubusercontent.com/falhad/mindroot/main/plugins/dist/example.word-count-1.0.0.zip",

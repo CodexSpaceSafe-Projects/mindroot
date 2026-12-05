@@ -106,7 +106,7 @@ export const idbAssets: AssetIO = {
   save: async (name, bytes) => void (await idbTx('assets', 'readwrite', (s) => s.put(bytes, name))),
   load: async (name) => {
     const v = await idbTx<Uint8Array | undefined>('assets', 'readonly', (s) => s.get(name))
-    if (!v) throw new Error('missing asset')
+    if (!v) throw new Error('找不到附件资源')
     return v
   },
 }

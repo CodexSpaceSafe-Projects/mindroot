@@ -96,6 +96,22 @@ const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8')
 
 const CODES: Record<number, CloudErrorCode> = { 400: 'bad_request', 401: 'unauthorized', 402: 'quota_exceeded', 404: 'not_found', 409: 'conflict', 413: 'too_large', 429: 'rate_limited' }
+const ERROR_MESSAGES: Record<CloudErrorCode, string> = {
+  unauthorized: '请登录后继续',
+  conflict: '服务器上的版本已更改',
+  too_large: '文件超出了服务器允许的大小',
+  quota_exceeded: '已超出套餐额度',
+  rate_limited: '请求过于频繁，请稍后重试',
+  network: '无法连接同步服务器',
+  server: '同步服务器发生错误，请稍后重试',
+  not_found: '服务器上找不到请求的内容',
+  bad_request: '同步服务器拒绝了此请求',
+}
+const SERVER_MESSAGES = new Map([
+  ['Sign in to continue.', '请登录后继续。'],
+  ['Too many requests. Wait a minute and try again.', '请求过于频繁，请等待一分钟后重试。'],
+  ['The payment service did not answer. Try again in a moment.', '支付服务未响应，请稍后重试。'],
+])
 
 function parseJson(body: Uint8Array): any {
   try {
@@ -108,7 +124,9 @@ function parseJson(body: Uint8Array): any {
 function failure(res: HttpRes): CloudError {
   const code = CODES[res.status] ?? 'server'
   const j = parseJson(res.body)
-  const message = typeof j?.message === 'string' ? j.message : code === 'server' ? 'The sync server has a problem. Try again later.' : `The sync server refused the request (${res.status}).`
+  const remoteMessage = typeof j?.message === 'string' ? j.message.trim() : ''
+  const summary = `${ERROR_MESSAGES[code]}（HTTP ${res.status}）`
+  const message = SERVER_MESSAGES.get(remoteMessage) ?? (remoteMessage && remoteMessage !== j?.error ? `${summary}：${remoteMessage}` : summary)
   const detail = code === 'quota_exceeded' && j && typeof j.what === 'string' ? { what: j.what, used: Number(j.used), limit: Number(j.limit) } : undefined
   return new CloudError(code, message, res.status, detail)
 }
@@ -121,7 +139,7 @@ export class CloudApi {
       return await this.http.request(r)
     } catch (e) {
       if (e instanceof CloudError) throw e
-      throw new CloudError('network', 'Cannot reach the sync server. Check your internet connection.')
+      throw new CloudError('network', '无法连接同步服务器，请检查网络连接。')
     }
   }
 
@@ -132,12 +150,12 @@ export class CloudApi {
   }
 
   private id(id: string) {
-    if (!MAP_ID.test(id)) throw new CloudError('bad_request', 'A map id has 1 to 64 letters, digits, - or _.')
+    if (!MAP_ID.test(id)) throw new CloudError('bad_request', '思维导图 ID 必须包含 1 到 64 个字母、数字、连字符或下划线。')
     return id
   }
 
   private asset(name: string) {
-    if (!ASSET_NAME.test(name)) throw new CloudError('bad_request', 'Not a valid image name.')
+    if (!ASSET_NAME.test(name)) throw new CloudError('bad_request', '图片名称无效。')
     return name
   }
 
@@ -174,7 +192,7 @@ export class CloudApi {
   private async paymentPage(path: string): Promise<{ url: string }> {
     const url = parseJson((await this.ok({ method: 'POST', path: `${BASE}${path}` })).body)?.url
     // only a web address is handed on: the app opens it in the browser of the system
-    if (typeof url !== 'string' || !/^https?:\/\/\S+$/i.test(url)) throw new CloudError('server', 'The payment service sent something unexpected. Try again later.')
+    if (typeof url !== 'string' || !/^https?:\/\/\S+$/i.test(url)) throw new CloudError('server', '支付服务的响应异常，请稍后重试。')
     return { url }
   }
 
@@ -202,7 +220,7 @@ export class CloudApi {
   }
 
   async removePasskey(id: string): Promise<void> {
-    if (!UUID.test(id)) throw new CloudError('bad_request', 'Not a valid passkey.')
+    if (!UUID.test(id)) throw new CloudError('bad_request', '通行密钥无效。')
     await this.ok({ method: 'DELETE', path: `${BASE}/me/passkeys/${id}` })
   }
 
@@ -221,7 +239,7 @@ export class CloudApi {
   async getMap(id: string): Promise<{ text: string; rev: number }> {
     const res = await this.ok({ method: 'GET', path: `${BASE}/maps/${this.id(id)}` })
     const rev = Number((res.headers['etag'] ?? '').replace(/"/g, ''))
-    if (!Number.isInteger(rev)) throw new CloudError('server', 'The sync server sent a map without a revision.')
+    if (!Number.isInteger(rev)) throw new CloudError('server', '同步服务器返回的思维导图缺少版本号。')
     return { text: decoder.decode(res.body), rev }
   }
 

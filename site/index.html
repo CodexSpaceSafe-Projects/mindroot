@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -8,47 +8,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#07090d" media="(prefers-color-scheme: dark)" />
-    <title>Mindroot: fast, keyboard-first mind mapping. Free and open source.</title>
-    <meta name="description" content="Mindroot is a free, open-source mind-mapping app for macOS, Windows, Linux and the browser. Local-first and keyboard-first: your maps are plain files and need no account. Sync with your own Git repository, or use the optional Cloud sync." />
+    <title>Mindroot · 快捷键优先的思维导图，免费开源</title>
+    <meta name="description" content="Mindroot 是一款免费开源的思维导图应用，支持 macOS、Windows、Linux 和浏览器。它以本地存储和键盘操作为主，无需账号。你可以通过自己的 Git 仓库或可选的云同步在多台设备间使用导图。" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content="Mindroot" />
-    <meta property="og:title" content="Mindroot: fast, keyboard-first mind mapping" />
-    <meta property="og:description" content="Local-first mind maps with Markdown notes, six layouts, right-to-left support and Git sync. Free and open source." />
+    <meta property="og:title" content="Mindroot · 快捷键优先的思维导图" />
+    <meta property="og:description" content="免费开源、以本地存储为主的思维导图应用，支持 Markdown 笔记、六种布局、从右到左排版和 Git 同步。" />
     <meta property="og:url" content="https://mindroot.app/" />
     <meta property="og:image" content="https://mindroot.app/og.png" />
+    <meta property="og:image:alt" content="Mindroot 思维导图应用" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://mindroot.app/" />
-    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Mindroot for language models" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" hreflang="zh-CN" title="供语言模型阅读的 Mindroot 说明" />
     <!-- Structured data for search engines. It is data, not code: the browser does not run it. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Mindroot",
-        "description": "A free, open-source mind-mapping app for the desktop and the browser. Local-first and keyboard-first: maps are plain files on your disk and need no account. Sync with your own Git repository, or use the optional Cloud sync.",
+        "description": "一款免费开源的桌面端和网页版思维导图应用。以本地存储和键盘操作为主，桌面端将导图保存为普通文件，无需账号。你可以通过自己的 Git 仓库或可选的云同步功能同步导图。",
         "url": "https://mindroot.app/",
         "image": "https://mindroot.app/og.png",
         "applicationCategory": "ProductivityApplication",
-        "applicationSubCategory": "Mind mapping",
+        "applicationSubCategory": "思维导图",
+        "inLanguage": "zh-CN",
         "operatingSystem": "macOS, Windows, Linux, Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "isAccessibleForFree": true,
         "license": "https://opensource.org/licenses/MIT",
-        "downloadUrl": "https://github.com/falhad/mindroot/releases/latest",
+        "downloadUrl": "https://github.com/CodexSpaceSafe-Projects/mindroot/releases",
         "sameAs": ["https://github.com/falhad/mindroot"],
         "author": { "@type": "Person", "name": "Farhad", "url": "https://github.com/falhad" },
         "featureList": [
-          "Keyboard-first editing",
-          "Local-first: plain files, no account needed, works offline",
-          "Sync with your own Git repository, merged idea by idea",
-          "Six layouts: mind map, trees, org charts, radial",
-          "Markdown notes with code and LaTeX",
-          "Right-to-left maps for Persian, Arabic and Hebrew",
-          "AI assistant with your own API key",
-          "Import from XMind, FreeMind, OPML, Markdown and Obsidian canvas",
-          "Export to PNG, SVG, PDF, Markdown, OPML and a single-file web page",
-          "Outline view, focus mode and presentation mode",
-          "Plugins"
+          "快捷键优先的编辑方式",
+          "本地优先：使用普通文件，无需账号，支持离线使用",
+          "通过自己的 Git 仓库同步，逐个节点合并变更",
+          "六种布局：思维导图、树状图、组织结构图和放射布局",
+          "Markdown 笔记支持代码和 LaTeX",
+          "支持波斯语、阿拉伯语和希伯来语导图从右到左排版",
+          "使用自有 API 密钥的 AI 助手",
+          "导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布",
+          "导出 PNG、SVG、PDF、Markdown、OPML 和单文件网页",
+          "大纲视图、专注模式和演示模式",
+          "插件"
         ]
       }
     </script>
@@ -56,15 +59,16 @@
       {
         "@context": "https://schema.org",
         "@type": "FAQPage",
+        "inLanguage": "zh-CN",
         "mainEntity": [
-          { "@type": "Question", "name": "Is Mindroot free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Mindroot is free and open source under the MIT license. There is no paid plan and no subscription." } },
-          { "@type": "Question", "name": "Do I need an account?", "acceptedAnswer": { "@type": "Answer", "text": "No. The app works without an account: open it and start a map. You only need an account if you turn on the optional Cloud sync, which keeps your maps on a Mindroot server so you can use them on your phone and other computers. Cloud sync has a free plan and a paid plan. You can also sync with your own Git repository." } },
-          { "@type": "Question", "name": "Where are my maps stored?", "acceptedAnswer": { "@type": "Answer", "text": "In the desktop app, each map is one readable file in a folder on your disk. In the browser version, maps stay in the storage of your browser and are not sent to a server. If you turn on Cloud sync, they are also kept on the sync server, which can read them." } },
-          { "@type": "Question", "name": "How do I sync maps between two computers?", "acceptedAnswer": { "@type": "Answer", "text": "Turn on Git sync in the desktop app and give it a private Git repository that you own. When two computers change the same map, Mindroot merges the changes idea by idea." } },
-          { "@type": "Question", "name": "Can I open my XMind or FreeMind maps?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Mindroot imports XMind, FreeMind, OPML, Markdown outlines and Obsidian canvas files." } },
-          { "@type": "Question", "name": "Does Mindroot work for Persian, Arabic and Hebrew?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Right-to-left maps mirror the whole layout, and exports embed the font." } },
-          { "@type": "Question", "name": "Why does my system show a warning when I install it?", "acceptedAnswer": { "@type": "Answer", "text": "The installers are not code-signed yet, because a signing certificate costs money each year. The code is open, and GitHub builds each installer from it. The download dialog shows how to pass the warning." } },
-          { "@type": "Question", "name": "Does the AI assistant cost money?", "acceptedAnswer": { "@type": "Answer", "text": "Mindroot adds no cost. The AI assistant is optional and uses your own API key for an OpenAI-compatible or Anthropic-compatible service." } }
+          { "@type": "Question", "name": "Mindroot 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "应用本身免费，使用 MIT 许可证开源，无需订阅。可选的云同步服务提供免费和付费方案。" } },
+          { "@type": "Question", "name": "需要注册账号吗？", "acceptedAnswer": { "@type": "Answer", "text": "打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。你也可以用自己的 Git 仓库进行同步。" } },
+          { "@type": "Question", "name": "我的导图保存在什么地方？", "acceptedAnswer": { "@type": "Answer", "text": "桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。开启云同步后，导图也会保存在同步服务器上，服务器可以读取内容。" } },
+          { "@type": "Question", "name": "怎样在两台电脑间同步导图？", "acceptedAnswer": { "@type": "Answer", "text": "在桌面版中启用 Git 同步，并填入你自己的私有 Git 仓库。两台电脑修改同一张导图时，Mindroot 会逐个节点合并变更。" } },
+          { "@type": "Question", "name": "可以打开 XMind 或 FreeMind 导图吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。Mindroot 支持导入 XMind、FreeMind、OPML、Markdown 大纲和 Obsidian 画布文件。" } },
+          { "@type": "Question", "name": "支持波斯语、阿拉伯语和希伯来语吗？", "acceptedAnswer": { "@type": "Answer", "text": "支持。从右到左的导图会镜像整个布局，导出时会嵌入字体。" } },
+          { "@type": "Question", "name": "为什么安装时会出现系统警告？", "acceptedAnswer": { "@type": "Answer", "text": "代码签名证书需要每年付费，当前的安装包尚未签名。每个安装包都由 GitHub 从公开的源代码构建。下载对话框中提供了对应系统的安装步骤。" } },
+          { "@type": "Question", "name": "使用 AI 助手会收费吗？", "acceptedAnswer": { "@type": "Answer", "text": "Mindroot 不额外收费。你可以选择启用 AI 助手，并使用自己的 API 密钥连接兼容 OpenAI 或 Anthropic 的服务。" } }
         ]
       }
     </script>
@@ -72,31 +76,31 @@
     <script type="module" src="./landing.ts"></script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to the content</a>
+    <a class="skip" href="#main">跳到正文</a>
     <div class="progress" aria-hidden="true"></div>
 
     <header class="nav" data-nav>
       <div class="wrap nav-in">
-        <a class="brand" href="/" aria-label="Mindroot home">
+        <a class="brand" href="/" aria-label="Mindroot 首页">
           <img src="/favicon.svg" width="28" height="28" alt="" />
           <span>Mindroot</span>
         </a>
-        <nav class="nav-links" aria-label="Sections">
-          <a href="#features">Features</a>
-          <a href="#tour">Tour</a>
-          <a href="#sync">Sync</a>
-          <a href="#download">Download</a>
-          <a href="#faq">Questions</a>
+        <nav class="nav-links" aria-label="页面导航">
+          <a href="#features">功能</a>
+          <a href="#tour">功能演示</a>
+          <a href="#sync">同步</a>
+          <a href="#download">下载</a>
+          <a href="#faq">常见问题</a>
         </nav>
         <div class="nav-actions">
-          <a class="ghost icon-btn" href="https://github.com/falhad/mindroot" aria-label="Mindroot on GitHub" title="Source code on GitHub">
+          <a class="ghost icon-btn" href="https://github.com/falhad/mindroot" aria-label="在 GitHub 上查看 Mindroot" title="在 GitHub 上查看源代码">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
           </a>
-          <button class="ghost icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark">
+          <button class="ghost icon-btn" type="button" data-theme-toggle aria-label="切换浅色与深色主题">
             <svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           </button>
-          <a class="btn primary sm" href="/app/" data-open-app>Open the app</a>
+          <a class="btn primary sm" href="/app/" data-open-app>打开应用</a>
         </div>
       </div>
     </header>
@@ -107,44 +111,44 @@
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="grid-bg" aria-hidden="true"></div>
         <div class="wrap hero-in">
-          <a class="pill" href="https://github.com/falhad/mindroot/releases/latest" data-reveal>
-            <span class="dot"></span> <span data-version-text>Open source</span> · MIT license
+          <a class="pill" href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases" data-reveal>
+            <span class="dot"></span> <span data-version-text>开源</span> · MIT 许可证
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
           <h1 data-reveal>
-            <span class="line">Think at the speed</span>
-            <span class="line">of your <em>keyboard</em>.</span>
+            <span class="line">用键盘快速绘制</span>
+            <span class="line"><em>思维导图</em></span>
           </h1>
           <p class="lede" data-reveal>
-            Mindroot is a fast mind-mapping app for your desktop and your browser. Your maps are plain files on your disk.
-            No account needed. Sync them with your own Git repository, or with the optional Cloud sync.
+            Mindroot 是一款支持桌面和浏览器的思维导图应用。桌面版将导图保存为本地普通文件。
+            无需账号即可使用，也可以通过自己的 Git 仓库或可选的云同步功能同步导图。
           </p>
           <div class="cta" data-reveal>
             <a class="btn primary lg" href="/app/" data-open-app>
-              Open in your browser
+              在浏览器中打开
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
             <a class="btn outline lg" href="#download" data-download-main>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-download-label>Download the desktop app</span>
+              <span data-download-label>查看桌面版</span>
             </a>
           </div>
-          <p class="fine" data-reveal>Free app · No account needed · macOS, Windows and Linux</p>
+          <p class="fine" data-reveal>应用免费 · 无需账号 · 桌面安装包支持 macOS</p>
 
           <div class="stage" data-reveal data-tilt>
             <div class="window">
               <div class="window-bar">
                 <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="window-title">Product launch</span>
-                <button class="replay" type="button" data-replay aria-label="Play the demo again" title="Play again">
+                <span class="window-title">产品发布</span>
+                <button class="replay" type="button" data-replay aria-label="重新播放演示" title="重新播放">
                   <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
               </div>
               <div class="demo" data-demo>
                 <!-- Shown when JavaScript is off, and until the animated map is ready. -->
                 <picture class="demo-fallback">
-                  <img class="only-dark" src="./img/map-dark.webp" width="1800" height="1125" alt="A mind map in Mindroot: a product launch plan with branches for research, design, marketing and release" />
-                  <img class="only-light" src="./img/map-light.webp" width="1800" height="1125" alt="" />
+                  <img class="only-dark" src="./img/map-dark.webp" width="1800" height="1125" alt="Mindroot 中的产品发布计划导图，含调研、设计、营销和发布分支" />
+                  <img class="only-light" src="./img/map-light.webp" width="1800" height="1125" alt="Mindroot 中的产品发布计划导图，含调研、设计、营销和发布分支" />
                 </picture>
               </div>
               <div class="keys" data-keys aria-hidden="true"></div>
@@ -154,39 +158,39 @@
       </section>
 
       <!-- Numbers -->
-      <section class="stats" aria-label="Mindroot in numbers">
+      <section class="stats" aria-label="Mindroot 数据一览">
         <div class="wrap stats-in">
-          <div class="stat" data-reveal><b><span data-count="5">5</span> MB</b><span>installer on macOS and Windows</span></div>
-          <div class="stat" data-reveal><b><span data-count="0">0</span></b><span>accounts, trackers or cloud servers</span></div>
-          <div class="stat" data-reveal><b><span data-count="6">6</span></b><span>layouts, from mind map to org chart</span></div>
-          <div class="stat" data-reveal><b><span data-count="100">100</span>%</b><span>of the desktop app works offline</span></div>
+          <div class="stat" data-reveal><b><span data-count="5">5</span> MB</b><span>macOS 安装包大小</span></div>
+          <div class="stat" data-reveal><b><span data-count="0">0</span></b><span>桌面版内置追踪器</span></div>
+          <div class="stat" data-reveal><b><span data-count="6">6</span></b><span>种布局，包含思维导图和组织结构图</span></div>
+          <div class="stat" data-reveal><b><span data-count="100">100</span>%</b><span>的桌面版编辑功能可离线使用</span></div>
         </div>
       </section>
 
       <!-- Features -->
       <section class="section" id="features">
         <div class="wrap">
-          <p class="eyebrow" data-reveal>Why Mindroot</p>
-          <h2 data-reveal>Built for people who think in structure.</h2>
-          <p class="sub" data-reveal>Each decision in Mindroot has one goal: nothing stands between you and the next idea.</p>
+          <p class="eyebrow" data-reveal>主要功能</p>
+          <h2 data-reveal>用思维导图整理思路</h2>
+          <p class="sub" data-reveal>从记录想法到梳理关系，直接在画布上完成。</p>
 
           <div class="bento">
             <article class="card span-2" data-reveal data-spot>
               <div class="card-art art-keys" aria-hidden="true">
                 <kbd class="cap k1">Tab</kbd><kbd class="cap k2">Enter</kbd><kbd class="cap k3">←</kbd><kbd class="cap k4">↑</kbd><kbd class="cap k5">↓</kbd><kbd class="cap k6">→</kbd><kbd class="cap k7">⌘ K</kbd>
               </div>
-              <h3>Made for the keyboard</h3>
-              <p><kbd>Tab</kbd> adds a child. <kbd>Enter</kbd> adds a sibling. The arrow keys move. A command palette holds every action. You can build a full map and never touch the mouse.</p>
+              <h3>快捷键编辑</h3>
+              <p>按 <kbd>Tab</kbd> 添加子节点，按 <kbd>Enter</kbd> 添加同级节点，用方向键移动。命令面板集中了所有操作，仅用键盘就能绘制完整的导图。</p>
             </article>
 
             <article class="card" data-reveal data-spot>
               <div class="card-art art-file" aria-hidden="true">
                 <div class="file"><span class="fname">launch.jsonl</span>
-                  <code><i>{"id":"a1","text":"Research"}</i><i>{"id":"a2","text":"Design"}</i><i>{"id":"a3","text":"Release"}</i></code>
+                  <code><i>{"id":"a1","text":"调研"}</i><i>{"id":"a2","text":"设计"}</i><i>{"id":"a3","text":"发布"}</i></code>
                 </div>
               </div>
-              <h3>Your data stays yours</h3>
-              <p>No account needed. Each map is one readable file on your disk, and nothing leaves your device unless you choose to sync. The app works fully offline.</p>
+              <h3>导图保存在本地</h3>
+              <p>使用应用无需注册。桌面版将每张导图保存为一个可读文件，支持离线编辑。启用同步后才会传输导图。</p>
             </article>
 
             <article class="card" data-reveal data-spot>
@@ -198,8 +202,8 @@
                   <circle class="g-dot" cx="60" cy="55" r="6" /><circle class="g-dot a" cx="118" cy="25" r="6" /><circle class="g-dot b" cx="118" cy="85" r="6" /><circle class="g-dot m" cx="176" cy="55" r="7" />
                 </svg>
               </div>
-              <h3>Git is the sync engine</h3>
-              <p>Point the app at your own private repository. Two computers edit one map, and Mindroot merges idea by idea, not line by line.</p>
+              <h3>通过 Git 同步</h3>
+              <p>连接你自己的私有仓库。两台电脑编辑同一张导图时，Mindroot 会逐个节点合并变更。</p>
             </article>
 
             <article class="card" data-reveal data-spot>
@@ -208,51 +212,51 @@
                 <span class="n c1">پژوهش</span><span class="n c2">طراحی</span><span class="n c3">انتشار</span>
                 <svg viewBox="0 0 240 110"><path d="M150 55C120 55 120 22 92 22M150 55H92M150 55c-30 0-30 33-58 33" /></svg>
               </div>
-              <h3>Right-to-left, done properly</h3>
-              <p>Persian, Arabic and Hebrew maps mirror the whole layout. The font is bundled and embedded in exports.</p>
+              <h3>从右到左排版</h3>
+              <p>波斯语、阿拉伯语和希伯来语导图支持镜像整个布局。应用内置所用字体，并在导出时嵌入字体。</p>
             </article>
 
             <article class="card" data-reveal data-spot>
               <div class="card-art art-notes" aria-hidden="true">
-                <div class="md"><b># Decision</b><span>Ship the <mark>web version</mark> first.</span><code>E = mc²&nbsp;&nbsp;·&nbsp;&nbsp;fn main() {}</code></div>
+                <div class="md"><b># 决策</b><span>先发布<mark>网页版</mark>。</span><code>E = mc²&nbsp;&nbsp;·&nbsp;&nbsp;fn main() {}</code></div>
               </div>
-              <h3>Notes with depth</h3>
-              <p>Markdown, highlighted code and LaTeX on every idea. Tags, tasks, due dates, files and links between maps.</p>
+              <h3>节点笔记</h3>
+              <p>在每个节点中使用 Markdown、代码高亮和 LaTeX。还可以添加标签、任务、截止日期、文件和导图间链接。</p>
             </article>
 
             <article class="card span-2" data-reveal data-spot>
               <div class="card-art art-ai" aria-hidden="true">
-                <div class="prompt"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" fill="currentColor"/></svg><span class="typed">A launch plan for a mobile app</span></div>
-                <div class="chips"><span>Research</span><span>Pricing</span><span>Beta test</span><span>Store page</span><span>Launch day</span><span>Support</span></div>
+                <div class="prompt"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" fill="currentColor"/></svg><span class="typed">制定移动应用的发布计划</span></div>
+                <div class="chips"><span>调研</span><span>定价</span><span>测试</span><span>商店页面</span><span>发布日</span><span>用户支持</span></div>
               </div>
-              <h3>AI, with your own key</h3>
-              <p>Turn a topic or a pasted text into a full map. Expand an idea, find what is missing, summarize a branch. Mindroot has no AI service of its own: you connect the one you trust, and only the text you choose is sent.</p>
+              <h3>使用自有密钥的 AI 助手</h3>
+              <p>根据主题或粘贴的文字生成完整导图，也可扩展节点、补充遗漏或总结分支。你可以自行选择信任的 AI 服务，应用仅发送你选定的文本。</p>
             </article>
 
             <article class="card" data-reveal data-spot>
               <div class="card-art art-io" aria-hidden="true">
                 <div class="marquee"><div><span>XMind</span><span>FreeMind</span><span>OPML</span><span>Markdown</span><span>Obsidian</span><span>PDF</span><span>SVG</span><span>PNG</span><span>JSON</span><span>XMind</span><span>FreeMind</span><span>OPML</span><span>Markdown</span><span>Obsidian</span><span>PDF</span><span>SVG</span><span>PNG</span><span>JSON</span></div></div>
               </div>
-              <h3>Bring your maps, take them out</h3>
-              <p>Import from XMind, FreeMind, OPML, Markdown and Obsidian canvas. Export to PDF, SVG, PNG, Markdown or one web page.</p>
+              <h3>导入和导出</h3>
+              <p>支持导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布，导出 PDF、SVG、PNG、Markdown 或单文件网页。</p>
             </article>
 
             <article class="card" data-reveal data-spot>
               <div class="card-art art-plug" aria-hidden="true">
-                <span class="plug p1">Git sync</span><span class="plug p2">AI</span><span class="plug p3">Collaboration</span><span class="plug p4">+ yours</span>
+                <span class="plug p1">Git 同步</span><span class="plug p2">AI</span><span class="plug p3">实时协作</span><span class="plug p4">＋自定义插件</span>
               </div>
-              <h3>Open to extension</h3>
-              <p>Git sync, the AI assistant and live collaboration are plugins on the same public API that you can use.</p>
+              <h3>插件扩展</h3>
+              <p>Git 同步、AI 助手和实时协作都是基于公开 API 的插件，你也可以用这套 API 开发插件。</p>
             </article>
 
             <article class="card span-2" data-reveal data-spot>
               <div class="card-art art-views" aria-hidden="true">
-                <div class="view v1"><b>Focus</b><i></i><i></i><i></i></div>
-                <div class="view v2"><b>Outline</b><i></i><i></i><i></i><i></i></div>
-                <div class="view v3"><b>Present</b><i></i></div>
+                <div class="view v1"><b>专注</b><i></i><i></i><i></i></div>
+                <div class="view v2"><b>大纲</b><i></i><i></i><i></i><i></i></div>
+                <div class="view v3"><b>演示</b><i></i></div>
               </div>
-              <h3>Focus, outline, present</h3>
-              <p>Work on one branch alone. Edit the map as a list beside the canvas. Present one idea or one branch at a time, straight from the map.</p>
+              <h3>专注、大纲和演示</h3>
+              <p>专注于一个分支，在画布旁以列表形式编辑导图，或直接从导图逐个演示节点和分支。</p>
             </article>
           </div>
         </div>
@@ -261,30 +265,30 @@
       <!-- Tour -->
       <section class="section alt" id="tour">
         <div class="wrap">
-          <p class="eyebrow" data-reveal>A short tour</p>
-          <h2 data-reveal>One app, many ways to see your thinking.</h2>
+          <p class="eyebrow" data-reveal>功能演示</p>
+          <h2 data-reveal>按需要切换导图视图</h2>
           <div class="tour" data-tour data-reveal>
-            <div class="tabs" role="tablist" aria-label="Views of Mindroot">
-              <button role="tab" aria-selected="true" aria-controls="shot-0" id="tab-0" type="button"><b>Canvas</b><span>Six layouts, three line styles, six colour themes.</span><i></i></button>
-              <button role="tab" aria-selected="false" aria-controls="shot-1" id="tab-1" type="button" tabindex="-1"><b>Outline</b><span>Edit the map as a list, beside the canvas.</span><i></i></button>
-              <button role="tab" aria-selected="false" aria-controls="shot-2" id="tab-2" type="button" tabindex="-1"><b>Notes</b><span>Markdown, code and formulas on any idea.</span><i></i></button>
-              <button role="tab" aria-selected="false" aria-controls="shot-3" id="tab-3" type="button" tabindex="-1"><b>Library</b><span>Search, stars, tags, templates and a tasks page.</span><i></i></button>
-              <button role="tab" aria-selected="false" aria-controls="shot-4" id="tab-4" type="button" tabindex="-1"><b>Right-to-left</b><span>A mirrored layout for Persian, Arabic and Hebrew.</span><i></i></button>
-              <button role="tab" aria-selected="false" aria-controls="shot-5" id="tab-5" type="button" tabindex="-1"><b>Present</b><span>Show one idea or one branch at a time.</span><i></i></button>
+            <div class="tabs" role="tablist" aria-label="Mindroot 视图">
+              <button role="tab" aria-selected="true" aria-controls="shot-0" id="tab-0" type="button"><b>画布</b><span>六种布局、三种连线样式和六种配色主题。</span><i></i></button>
+              <button role="tab" aria-selected="false" aria-controls="shot-1" id="tab-1" type="button" tabindex="-1"><b>大纲</b><span>在画布旁以列表形式编辑导图。</span><i></i></button>
+              <button role="tab" aria-selected="false" aria-controls="shot-2" id="tab-2" type="button" tabindex="-1"><b>笔记</b><span>在任意节点中使用 Markdown、代码和公式。</span><i></i></button>
+              <button role="tab" aria-selected="false" aria-controls="shot-3" id="tab-3" type="button" tabindex="-1"><b>导图库</b><span>搜索、星标、标签、模板和任务列表。</span><i></i></button>
+              <button role="tab" aria-selected="false" aria-controls="shot-4" id="tab-4" type="button" tabindex="-1"><b>从右到左</b><span>为波斯语、阿拉伯语和希伯来语提供镜像布局。</span><i></i></button>
+              <button role="tab" aria-selected="false" aria-controls="shot-5" id="tab-5" type="button" tabindex="-1"><b>演示</b><span>每次展示一个节点或一个分支。</span><i></i></button>
             </div>
             <div class="shots">
               <figure class="shot on" id="shot-0" role="tabpanel" aria-labelledby="tab-0">
-                <img class="only-dark" src="./img/map-dark.webp" width="1800" height="1125" loading="lazy" alt="The Mindroot canvas with a mind map of a product launch" />
-                <img class="only-light" src="./img/map-light.webp" width="1800" height="1125" loading="lazy" alt="The Mindroot canvas with a mind map of a product launch" />
+                <img class="only-dark" src="./img/map-dark.webp" width="1800" height="1125" loading="lazy" alt="Mindroot 画布上的产品发布导图" />
+                <img class="only-light" src="./img/map-light.webp" width="1800" height="1125" loading="lazy" alt="Mindroot 画布上的产品发布导图" />
               </figure>
-              <figure class="shot" id="shot-1" role="tabpanel" aria-labelledby="tab-1" hidden><img src="./img/outline-dark.webp" width="1800" height="1125" loading="lazy" alt="The outline panel beside the map" /></figure>
-              <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="tab-2" hidden><img src="./img/notes-light.webp" width="1800" height="1125" loading="lazy" alt="Markdown notes with code on an idea" /></figure>
+              <figure class="shot" id="shot-1" role="tabpanel" aria-labelledby="tab-1" hidden><img src="./img/outline-dark.webp" width="1800" height="1125" loading="lazy" alt="导图旁的大纲面板" /></figure>
+              <figure class="shot" id="shot-2" role="tabpanel" aria-labelledby="tab-2" hidden><img src="./img/notes-light.webp" width="1800" height="1125" loading="lazy" alt="节点中含代码的 Markdown 笔记" /></figure>
               <figure class="shot" id="shot-3" role="tabpanel" aria-labelledby="tab-3" hidden>
-                <img class="only-dark" src="./img/dashboard-dark.webp" width="1800" height="1125" loading="lazy" alt="The library with all maps and templates" />
-                <img class="only-light" src="./img/dashboard-light.webp" width="1800" height="1125" loading="lazy" alt="The library with all maps and templates" />
+                <img class="only-dark" src="./img/dashboard-dark.webp" width="1800" height="1125" loading="lazy" alt="显示所有导图和模板的导图库" />
+                <img class="only-light" src="./img/dashboard-light.webp" width="1800" height="1125" loading="lazy" alt="显示所有导图和模板的导图库" />
               </figure>
-              <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="tab-4" hidden><img src="./img/rtl-dark.webp" width="1800" height="1125" loading="lazy" alt="A Persian map with a mirrored layout" /></figure>
-              <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="tab-5" hidden><img src="./img/present-dark.webp" width="1800" height="1125" loading="lazy" alt="Presentation mode that shows one idea" /></figure>
+              <figure class="shot" id="shot-4" role="tabpanel" aria-labelledby="tab-4" hidden><img src="./img/rtl-dark.webp" width="1800" height="1125" loading="lazy" alt="使用镜像布局的波斯语导图" /></figure>
+              <figure class="shot" id="shot-5" role="tabpanel" aria-labelledby="tab-5" hidden><img src="./img/present-dark.webp" width="1800" height="1125" loading="lazy" alt="演示模式中展示的单个节点" /></figure>
             </div>
           </div>
         </div>
@@ -293,15 +297,15 @@
       <!-- Sync -->
       <section class="section" id="sync">
         <div class="wrap">
-          <p class="eyebrow" data-reveal>Sync without a service</p>
-          <h2 data-reveal>Your repository is the cloud.</h2>
-          <p class="sub" data-reveal>No server of ours holds your maps. Sync runs through a Git repository that you own, on GitHub, GitLab or your own server.</p>
+          <p class="eyebrow" data-reveal>自有仓库同步</p>
+          <h2 data-reveal>用自己的 Git 仓库同步导图</h2>
+          <p class="sub" data-reveal>Git 同步通过你在 GitHub、GitLab 或自有服务器上的仓库完成。导图保存在你指定的仓库中。</p>
           <ol class="steps" data-steps>
-            <li data-reveal><span class="num">1</span><h3>Point to a repository</h3><p>Paste the address of a private Git repository in the settings. Mindroot uses the Git that is on your computer.</p></li>
-            <li data-reveal><span class="num">2</span><h3>Work on any computer</h3><p>Each map is one file with one idea on each line. Changes travel as small, readable commits.</p></li>
-            <li data-reveal><span class="num">3</span><h3>Merge idea by idea</h3><p>Two people change the same map? Both edits survive. You can also restore an old version of a map, or one idea from it.</p></li>
+            <li data-reveal><span class="num">1</span><h3>连接仓库</h3><p>在设置中粘贴私有 Git 仓库的地址。Mindroot 会使用你电脑上安装的 Git。</p></li>
+            <li data-reveal><span class="num">2</span><h3>在不同电脑上编辑</h3><p>每张导图保存在一个文件里，每行记录一个节点。每次变更都作为简洁、可读的提交同步。</p></li>
+            <li data-reveal><span class="num">3</span><h3>逐个节点合并</h3><p>两个人修改同一张导图时，双方的编辑都会保留。你也可以恢复整张导图的旧版本或其中的单个节点。</p></li>
           </ol>
-          <p class="note" data-reveal>Need to work at the same moment? Live collaboration runs through a small relay server that you host. <a href="https://github.com/falhad/mindroot/blob/main/docs/collab.md">Read how</a>.</p>
+          <p class="note" data-reveal>需要同时编辑时，可以自行部署轻量的中继服务器来使用实时协作。<a href="https://github.com/falhad/mindroot/blob/main/docs/collab.md">查看配置方法</a>。</p>
         </div>
       </section>
 
@@ -309,44 +313,34 @@
       <section class="section alt" id="download">
         <div class="wrap dl">
           <div class="dl-head">
-            <p class="eyebrow" data-reveal>Download</p>
-            <h2 data-reveal>Get Mindroot for your desktop.</h2>
-            <p class="sub" data-reveal>The desktop app keeps your maps as files on your disk. It adds Git sync, quick capture from any app, and an AI assistant that works with all services.</p>
+            <p class="eyebrow" data-reveal>下载</p>
+            <h2 data-reveal>下载 Mindroot 桌面版</h2>
+            <p class="sub" data-reveal>桌面版将导图保存为本地文件，支持 Git 同步、跨应用快速记录，并可让 AI 助手连接更多服务。</p>
             <div class="cta left" data-reveal>
-              <a class="btn primary lg" href="https://github.com/falhad/mindroot/releases/latest" data-download-main>
+              <a class="btn primary lg" href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases" data-download-main>
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span data-download-label>Download the desktop app</span>
+                <span data-download-label>查看桌面版</span>
               </a>
-              <a class="btn outline lg" href="/app/" data-open-app>Or use it in the browser</a>
+              <a class="btn outline lg" href="/app/" data-open-app>在浏览器中使用</a>
             </div>
-            <p class="fine left" data-reveal><span data-version>Latest release</span> · <a href="https://github.com/falhad/mindroot/releases/latest">Release notes</a></p>
+            <p class="fine left" data-reveal><span data-version>桌面版</span> · <a href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases">发行说明</a></p>
           </div>
 
           <div class="platforms">
-            <article class="platform" data-os="mac" data-reveal data-spot>
+            <article class="platform" data-os="mac" data-reveal data-spot hidden>
               <h3><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H9Zm0 0h6M9 9v6m6-6V6.5A2.5 2.5 0 1 1 17.5 9H15Zm0 0v6m0 0H9m6 0v2.5a2.5 2.5 0 1 0 2.5-2.5H15Zm-6 0v2.5A2.5 2.5 0 1 1 6.5 15H9Z"/></svg> macOS</h3>
-              <ul data-files="mac">
-                <li><a href="https://github.com/falhad/mindroot/releases/latest">Apple Silicon (.dmg)</a></li>
-                <li><a href="https://github.com/falhad/mindroot/releases/latest">Intel (.dmg)</a></li>
-              </ul>
-              <details><summary>How to install</summary><ol data-steps-for="mac"><li>Open the .dmg file and drag Mindroot to Applications.</li><li>Open Mindroot. If macOS shows a warning, open System Settings → Privacy &amp; Security and click "Open Anyway".</li></ol></details>
+              <ul data-files="mac"></ul>
+              <details><summary>安装方法</summary><ol data-steps-for="mac"></ol></details>
             </article>
-            <article class="platform" data-os="windows" data-reveal data-spot>
+            <article class="platform" data-os="windows" data-reveal data-spot hidden>
               <h3><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg> Windows</h3>
-              <ul data-files="windows">
-                <li><a href="https://github.com/falhad/mindroot/releases/latest">Installer (.exe)</a></li>
-                <li><a href="https://github.com/falhad/mindroot/releases/latest">MSI package</a></li>
-              </ul>
-              <details><summary>How to install</summary><ol data-steps-for="windows"><li>Open the downloaded file.</li><li>On "Windows protected your PC", click "More info", then "Run anyway".</li></ol></details>
+              <ul data-files="windows"></ul>
+              <details><summary>安装方法</summary><ol data-steps-for="windows"></ol></details>
             </article>
-            <article class="platform" data-os="linux" data-reveal data-spot>
+            <article class="platform" data-os="linux" data-reveal data-spot hidden>
               <h3><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Linux</h3>
-              <ul data-files="linux">
-                <li><a href="https://github.com/falhad/mindroot/releases/latest">AppImage</a></li>
-                <li><a href="https://github.com/falhad/mindroot/releases/latest">.deb</a></li>
-                <li><a href="https://github.com/falhad/mindroot/releases/latest">.rpm</a></li>
-              </ul>
-              <details><summary>How to install</summary><ol data-steps-for="linux"><li>AppImage: make the file executable, then run it.</li><li>Or install the .deb or .rpm file with your package manager.</li></ol></details>
+              <ul data-files="linux"></ul>
+              <details><summary>安装方法</summary><ol data-steps-for="linux"></ol></details>
             </article>
           </div>
         </div>
@@ -356,20 +350,20 @@
       <section class="section" id="open-source">
         <div class="wrap oss" data-reveal data-spot>
           <div>
-            <p class="eyebrow">Open source</p>
-            <h2>Read the code. Change it. Make it yours.</h2>
-            <p class="sub">Mindroot is MIT licensed and built in the open. Bug reports, ideas, plugins and pull requests are welcome.</p>
+            <p class="eyebrow">开源</p>
+            <h2>查看源代码并参与贡献</h2>
+            <p class="sub">Mindroot 使用 MIT 许可证公开开发。欢迎报告问题、提出建议、开发插件或提交拉取请求。</p>
             <div class="cta left">
               <a class="btn primary" href="https://github.com/falhad/mindroot">
                 <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-                Star on GitHub
+                在 GitHub 上加星
               </a>
-              <a class="btn outline" href="https://github.com/falhad/mindroot/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Find a first issue</a>
-              <a class="btn outline" href="https://github.com/falhad/mindroot/blob/main/docs/plugins.md">Write a plugin</a>
+              <a class="btn outline" href="https://github.com/falhad/mindroot/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">查找适合新手的议题</a>
+              <a class="btn outline" href="https://github.com/falhad/mindroot/blob/main/docs/plugins.md">编写插件</a>
             </div>
           </div>
-          <ul class="stack" aria-label="What open means here">
-            <li>MIT license</li><li>Public roadmap</li><li>Open plugin API</li><li>Tests on every change</li><li>Signed updates</li><li>No account needed</li>
+          <ul class="stack" aria-label="开源开发与发布">
+            <li>MIT 许可证</li><li>公开的开发路线图</li><li>开放的插件 API</li><li>每次变更均经过测试</li><li>更新包签名验证</li><li>无需账号</li>
           </ul>
         </div>
       </section>
@@ -377,17 +371,17 @@
       <!-- Questions -->
       <section class="section alt" id="faq">
         <div class="wrap narrow">
-          <p class="eyebrow" data-reveal>Questions</p>
-          <h2 data-reveal>Good to know.</h2>
+          <p class="eyebrow" data-reveal>常见问题</p>
+          <h2 data-reveal>使用与安装常见问题</h2>
           <div class="faq">
-            <details data-reveal><summary>Is Mindroot free?</summary><div><p>Yes. Mindroot is free and open source under the MIT license. There is no paid plan and no subscription.</p></div></details>
-            <details data-reveal><summary>Do I need an account?</summary><div><p>No. The app works without an account: open it and start a map. You only need an account if you turn on the optional Cloud sync, which keeps your maps on a Mindroot server so you can use them on your phone and other computers. Cloud sync has a free plan and a paid plan. You can also sync with your own Git repository.</p></div></details>
-            <details data-reveal><summary>Where are my maps stored?</summary><div><p>In the desktop app, each map is one readable file in a folder on your disk. In the browser version, maps stay in the storage of your browser and are not sent to a server. If you turn on Cloud sync, they are also kept on the sync server, which can read them.</p></div></details>
-            <details data-reveal><summary>How do I sync maps between two computers?</summary><div><p>Turn on Git sync in the desktop app and give it a private Git repository that you own. When two computers change the same map, Mindroot merges the changes idea by idea.</p></div></details>
-            <details data-reveal><summary>Can I open my XMind or FreeMind maps?</summary><div><p>Yes. Mindroot imports XMind, FreeMind, OPML, Markdown outlines and Obsidian canvas files.</p></div></details>
-            <details data-reveal><summary>Does Mindroot work for Persian, Arabic and Hebrew?</summary><div><p>Yes. Right-to-left maps mirror the whole layout, and exports embed the font.</p></div></details>
-            <details data-reveal><summary>Why does my system show a warning when I install it?</summary><div><p>The installers are not code-signed yet, because a signing certificate costs money each year. The code is open, and GitHub builds each installer from it. The download section above shows how to pass the warning.</p></div></details>
-            <details data-reveal><summary>Does the AI assistant cost money?</summary><div><p>Mindroot adds no cost. The AI assistant is optional and uses your own API key for an OpenAI-compatible or Anthropic-compatible service.</p></div></details>
+            <details data-reveal><summary>Mindroot 免费吗？</summary><div><p>应用本身免费，使用 MIT 许可证开源，无需订阅。可选的云同步服务提供免费和付费方案。</p></div></details>
+            <details data-reveal><summary>需要注册账号吗？</summary><div><p>打开应用即可新建导图。使用可选的云同步服务时才需要账号。该服务将导图保存在 Mindroot 服务器上，方便你在手机和其他电脑上使用，并提供免费和付费方案。你也可以用自己的 Git 仓库进行同步。</p></div></details>
+            <details data-reveal><summary>我的导图保存在什么地方？</summary><div><p>桌面版将每张导图保存为本地文件夹中的一个可读文件。网页版将导图保存在浏览器中。开启云同步后，导图也会保存在同步服务器上，服务器可以读取内容。</p></div></details>
+            <details data-reveal><summary>怎样在两台电脑间同步导图？</summary><div><p>在桌面版中启用 Git 同步，并填入你自己的私有 Git 仓库。两台电脑修改同一张导图时，Mindroot 会逐个节点合并变更。</p></div></details>
+            <details data-reveal><summary>可以打开 XMind 或 FreeMind 导图吗？</summary><div><p>可以。Mindroot 支持导入 XMind、FreeMind、OPML、Markdown 大纲和 Obsidian 画布文件。</p></div></details>
+            <details data-reveal><summary>支持波斯语、阿拉伯语和希伯来语吗？</summary><div><p>支持。从右到左的导图会镜像整个布局，导出时会嵌入字体。</p></div></details>
+            <details data-reveal><summary>为什么安装时会出现系统警告？</summary><div><p>代码签名证书需要每年付费，当前的安装包尚未签名。每个安装包都由 GitHub 从公开的源代码构建。上方的下载区提供了对应系统的安装步骤。</p></div></details>
+            <details data-reveal><summary>使用 AI 助手会收费吗？</summary><div><p>Mindroot 不额外收费。你可以选择启用 AI 助手，并使用自己的 API 密钥连接兼容 OpenAI 或 Anthropic 的服务。</p></div></details>
           </div>
         </div>
       </section>
@@ -396,10 +390,10 @@
       <section class="final">
         <div class="aurora small" aria-hidden="true"><i></i><i></i></div>
         <div class="wrap">
-          <h2 data-reveal>Start your first map in ten seconds.</h2>
-          <p class="sub" data-reveal>No install and no account needed. A short tour shows you the three keys you need.</p>
+          <h2 data-reveal>创建你的第一张导图</h2>
+          <p class="sub" data-reveal>无需安装或注册。快速导览会介绍三个常用快捷键。</p>
           <div class="cta" data-reveal>
-            <a class="btn primary lg" href="/app/" data-open-app>Open Mindroot
+            <a class="btn primary lg" href="/app/" data-open-app>打开 Mindroot
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
           </div>
@@ -410,15 +404,15 @@
     <footer class="footer">
       <div class="wrap footer-in">
         <a class="brand" href="/"><img src="/favicon.svg" width="24" height="24" alt="" /><span>Mindroot</span></a>
-        <nav aria-label="Links">
-          <a href="/app/">Web app</a>
+        <nav aria-label="页脚链接">
+          <a href="/app/">网页版</a>
           <a href="https://github.com/falhad/mindroot">GitHub</a>
-          <a href="https://github.com/falhad/mindroot/releases/latest">Releases</a>
-          <a href="https://github.com/falhad/mindroot/blob/main/docs/features.md">Feature guide</a>
-          <a href="https://github.com/falhad/mindroot/blob/main/SECURITY.md">Security</a>
-          <a href="https://github.com/falhad/mindroot/blob/main/LICENSE">MIT license</a>
+          <a href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases">发行版本</a>
+          <a href="https://github.com/falhad/mindroot/blob/main/docs/features.md">功能指南</a>
+          <a href="https://github.com/falhad/mindroot/blob/main/SECURITY.md">安全说明</a>
+          <a href="https://github.com/falhad/mindroot/blob/main/LICENSE">MIT 许可证</a>
         </nav>
-        <p>Made by <a href="https://github.com/falhad">Farhad</a>. This site sets no cookies.</p>
+        <p>由 <a href="https://github.com/falhad">Farhad</a> 开发。本站不设置 Cookie。</p>
       </div>
     </footer>
   </body>

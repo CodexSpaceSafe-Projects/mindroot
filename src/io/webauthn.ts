@@ -97,12 +97,12 @@ export const browserPasskeys: PasskeyBrowser = {
   },
   create: async (optionsJson) => {
     const cred = await navigator.credentials.create({ publicKey: toCreationOptions(optionsJson) })
-    if (!cred) throw new DOMException('No passkey was made.', 'NotAllowedError')
+    if (!cred) throw new DOMException('未创建通行密钥。', 'NotAllowedError')
     return registrationToJson(cred as PublicKeyCredential)
   },
   get: async (optionsJson) => {
     const cred = await navigator.credentials.get({ publicKey: toRequestOptions(optionsJson) })
-    if (!cred) throw new DOMException('No passkey was chosen.', 'NotAllowedError')
+    if (!cred) throw new DOMException('未选择通行密钥。', 'NotAllowedError')
     return assertionToJson(cred as PublicKeyCredential)
   },
 }

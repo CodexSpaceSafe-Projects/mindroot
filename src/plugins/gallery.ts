@@ -1,3 +1,4 @@
+import publishedIndex from '../../plugins/index.json'
 import type { PluginPermission } from './types'
 
 /** Where the list of installable plugins is published. It can be changed in Settings. */
@@ -25,10 +26,10 @@ export function parseIndex(text: string): { entries: GalleryEntry[]; skipped: nu
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error('The plugin gallery list is not valid JSON')
+    throw new Error('插件库列表的 JSON 格式无效')
   }
   const list = (data as { plugins?: unknown } | null)?.plugins
-  if (!Array.isArray(list)) throw new Error('This is not a Mindroot plugin gallery list (no "plugins" array)')
+  if (!Array.isArray(list)) throw new Error('Mindroot 插件库列表缺少 "plugins" 数组')
   const entries: GalleryEntry[] = []
   const seen = new Set<string>()
   let skipped = 0
@@ -48,11 +49,13 @@ export function parseIndex(text: string): { entries: GalleryEntry[]; skipped: nu
     }
     if (seen.has(e.id as string)) continue
     seen.add(e.id as string)
+    // Reuse bundled translations for the same published package without overriding other gallery entries.
+    const localEntry = publishedIndex.plugins.find((p) => p.id === e.id && p.version === e.version && p.url === e.url && p.sha256 === sha)
     entries.push({
       id: e.id as string,
-      name: (e.name as string).trim(),
+      name: localEntry?.name ?? (e.name as string).trim(),
       version: e.version as string,
-      description: typeof e.description === 'string' ? e.description : '',
+      description: localEntry?.description ?? (typeof e.description === 'string' ? e.description : ''),
       ...(typeof e.author === 'string' && e.author ? { author: e.author } : {}),
       permissions: (Array.isArray(e.permissions) ? e.permissions : []).filter((p): p is PluginPermission => p === 'native' || p === 'net' || p === 'secrets'),
       url: e.url as string,

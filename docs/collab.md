@@ -1,46 +1,46 @@
-# Live collaboration
+# 实时协作
 
-Edit a map with other people at the same time. It uses a small **relay server** that you run. The relay only passes messages and stores them; it never reads your maps.
+可以与他人同时编辑同一张导图。协作需要自行运行一个小型中继服务器，由它转发和保存消息。
 
-## What you get
+## 使用效果
 
-- Edits appear for everyone within a second or two. Typing in different ideas never clashes. Two people adding to the same list both keep their ideas.
-- Who is in the map is shown in the header ("Live · 1 other here"), and each person's selected idea gets a coloured outline with their name.
-- **Undo only undoes your own edits**, never what somebody else did in between.
-- Edits made **offline** are kept and merged when the connection returns.
-- The map is still saved on each computer as usual (and Git sync keeps working).
+- 编辑通常会在一两秒内传给所有人。在不同节点中输入不会发生冲突。两人同时向同一个列表添加节点时，两边的内容都会保留。
+- 顶栏显示在线成员情况（例如「协作中 · 另有 1 人在线」）。其他成员选中的节点会以彩色边框标出，并显示成员名称。
+- **撤销只针对自己的编辑**，其他成员在此期间的修改会保留。
+- 离线编辑会保留，重新连接后自动合并。
+- 导图照常保存在各自的电脑上，Git 同步也可以继续使用。
 
-## Set up
+## 设置
 
-1. **Run the relay** (see `server/relay/README.md`): `SECRET=<16+ characters> node server/relay/src/index.js`, or the Docker image. Put a TLS reverse proxy in front: the app connects with `wss://`. Use a long random secret.
-2. In Mindroot: **Settings → Live collaboration**. Enter the relay address (`wss://relay.example.com`), your name, and the secret (or press Generate if you are setting up the relay now). The secret stays in the secret store of the app (Settings → General → Secret keys), not in a map.
-3. Open the map and run **⌘K → "Share this map live…"**. An invite is copied.
-4. Send the invite **privately** to your colleague. They paste it in **Settings → Live collaboration → Join a shared map**. The map is downloaded into their library and opens.
+1. **运行中继**（见[协作中继说明](../server/relay/README.md)）。运行 `SECRET="$(openssl rand -hex 32)" node server/relay/src/index.js` 或使用 Docker 镜像。请使用足够长的随机密钥，并在中继前部署 TLS 反向代理。应用通过 `wss://` 连接。
+2. 在 Mindroot 中打开「设置 → 实时协作」，输入中继地址（如 `wss://relay.example.com`）、你的姓名和密钥。也可单击「生成」来准备一个用于配置中继的新密钥。密钥保存在应用的密钥存储中（「设置 → 常规 → 密钥」）。
+3. 打开导图，按 `⌘K` 后选择「实时共享此思维导图…」，应用会复制邀请。
+4. 私下发送邀请。对方在「设置 → 实时协作 → 加入共享思维导图」中粘贴邀请后，应用会将导图下载到对方的导图库并打开。
 
-## Security model
+## 安全模型
 
-| Item | What it is |
+| 项目 | 含义 |
 |---|---|
-| **Secret** | One per relay. Whoever knows it can make rooms for any map. Keep it to yourself and your own computers. |
-| **Room** | One per share: `HMAC(secret, "room:" + mapId + ":" + random)`. Not guessable. |
-| **Token** | `HMAC(secret, "token:" + room)`. The relay accepts a connection to a room only with its token. A wrong token is closed with code 4401. |
-| **Invite** | The relay address, **one room and that room's token**, the map id and title. It does **not** contain the secret, so the person you invite cannot open your other maps or create rooms. Anyone who has the invite can read and edit that one map, so send it privately. |
+| **密钥** | 每个中继一个。持有密钥的人可以为任意导图创建房间。请仅让自己及自己的设备持有。 |
+| **房间** | 每次共享创建一个房间，名称取 `HMAC(secret, "room:" + mapId + ":" + random)` 的前 40 位十六进制字符，由随机部分保证每次共享的房间名不同。 |
+| **令牌** | `HMAC(secret, "token:" + room)`。中继仅接受持有该令牌的连接。令牌无效时，会以代码 `4401` 关闭连接。 |
+| **邀请** | 包含中继地址、一个房间及其令牌，以及导图的 ID 和标题。邀请不包含中继密钥，因此受邀人无法用它打开其他导图或另建房间。持有邀请的任何人都可以读取并编辑该导图，请私下分享。 |
 
-More safety rules in the app:
+应用另有以下保护措施。
 
-- Joining never changes how your other shared maps connect, and never touches your secret.
-- If an invite would replace how a map you already share is connected, or merge into a map you already have, you are asked first.
-- A map from an invite is remembered only after the first connection worked.
-- Plain `ws://` is accepted only for a server on your own computer.
-- **Stop sharing** removes the map's connection and token from this computer. Sharing the map again makes a **new room** (the room name includes a random part), so old invites stop leading to the live map. Someone who already has the old room's token can still reach that old room until you change the relay's secret. To cut everyone off, change the relay's secret: every old invite stops working.
-- The relay is limited to 50 rooms, 20 people per room and 10 MB per message. Content is saved in its `DATA_DIR` (not encrypted at rest). The traffic is encrypted by `wss://`, but the relay can read it: run it yourself, on a machine you trust.
+- 加入共享导图时，其他导图的连接和中继密钥都保持原样。
+- 如果邀请将替换你已共享导图的连接，或将合并到已有导图，应用会先要求确认。
+- 首次连接成功后，应用才会记住邀请对应的导图。
+- 只有中继位于本机时，应用才接受明文 `ws://`。
+- 「停止共享此思维导图」会从当前设备移除导图的连接及令牌。再次共享会创建新房间，因为房间名包含随机部分。旧邀请将无法访问正在共享的导图，但持有旧令牌的人仍可访问旧房间。更改中继密钥可让所有旧邀请失效。
+- 中继最多允许 50 个房间、每个房间 20 人、每条消息 10 MB。内容保存在中继的 `DATA_DIR` 中，存储时不加密。虽然 `wss://` 会加密传输，中继仍能读取消息。请在你信任的机器上自行运行中继。
 
-## When something goes wrong
+## 常见问题
 
-| What you see | Meaning |
+| 界面提示 | 含义 |
 |---|---|
-| "Offline · edits kept" | No connection. Keep working; it shares when the connection returns. |
-| "Not allowed" | The relay did not accept the token. The invite is old, or the relay's secret changed. |
-| "Sharing problem" | The relay is full, or one change was too large (over 10 MB, for example a huge image). |
+| 「离线 · 已保留编辑」 | 暂无连接。可以继续工作，恢复连接后会同步修改。 |
+| 「无权加入」 | 中继拒绝了令牌。邀请已失效，或中继密钥已更改。 |
+| 「共享异常」 | 中继已满，或单次更改超过 10 MB，例如包含一张超大的图片。 |
 
-Two people moving ideas into each other at the same moment can create a loop. The result is always a valid map: the affected ideas are placed under the central idea, and nothing is lost.
+若两人同时把各自的节点移动到对方节点之下，可能形成循环。应用会把相关节点放到中心节点下，保留所有内容和有效的导图结构。

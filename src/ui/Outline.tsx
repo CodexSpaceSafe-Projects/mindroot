@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, X } from 'lucide-react'
+import { PLACEHOLDER } from '../core/measure'
 import * as T from '../core/tree'
+import { isMac } from '../io/env'
 import { commit, select, toggleCollapse, useDoc, useRenderDoc } from '../state/doc'
 import { ui } from '../state/ui'
 
@@ -85,7 +87,7 @@ export function Outline() {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, id: string, i: number) => {
     e.stopPropagation() // the canvas shortcuts must not fire while typing here
-    if (e.nativeEvent.isComposing) return
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
     const input = e.currentTarget
     const atStart = input.selectionStart === 0 && input.selectionEnd === 0
     const atEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length
@@ -128,11 +130,11 @@ export function Outline() {
   }
 
   return (
-    <aside aria-label="Outline" className="glass rise absolute bottom-3 left-3 top-14 z-20 flex w-[min(320px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl" style={{ background: 'var(--panel)' }}>
+    <aside aria-label="大纲" className="glass rise absolute bottom-3 left-3 top-14 z-20 flex w-[min(320px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl" style={{ background: 'var(--panel)' }}>
       <div className="flex items-center justify-between border-b border-line px-3 py-2">
-        <div className="label">Outline</div>
+        <div className="label">大纲</div>
         <span className="mr-auto ml-2 text-[11.5px] tabular-nums text-muted">{rows.length}</span>
-        <button className="btn icon" style={{ width: 26, height: 26 }} aria-label="Close outline" onClick={() => ui.setOutline(false)}><X size={15} /></button>
+        <button className="btn icon" style={{ width: 26, height: 26 }} aria-label="关闭大纲" onClick={() => ui.setOutline(false)}><X size={15} /></button>
       </div>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto" onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} role="tree" data-testid="outline-scroll">
         <div style={{ height: rows.length * ROW, position: 'relative' }}>
@@ -155,7 +157,7 @@ export function Outline() {
                 style={{ top: i * ROW, height: ROW, paddingLeft: 8 + r.depth * 16 }}
               >
                 {n.children.length ? (
-                  <button className="grid h-5 w-5 shrink-0 place-items-center rounded text-muted hover:text-ink" aria-label={n.collapsed ? 'Expand' : 'Collapse'} onClick={() => toggleCollapse([r.id])}>
+                  <button className="grid h-5 w-5 shrink-0 place-items-center rounded text-muted hover:text-ink" aria-label={n.collapsed ? '展开' : '折叠'} onClick={() => toggleCollapse([r.id])}>
                     {n.collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                   </button>
                 ) : (
@@ -168,8 +170,8 @@ export function Outline() {
                   dir="auto"
                   spellCheck
                   value={lines[0]}
-                  title={lines.length > 1 ? 'This idea has more lines. Edit them on the map.' : undefined}
-                  placeholder="New idea"
+                  title={lines.length > 1 ? '此节点包含多行文字。请在导图上编辑其余内容。' : undefined}
+                  placeholder={PLACEHOLDER}
                   onFocus={() => {
                     if (!(selection.length === 1 && selection[0] === r.id)) select([r.id])
                   }}
@@ -185,7 +187,7 @@ export function Outline() {
           })}
         </div>
       </div>
-      <p className="border-t border-line px-3 py-1.5 text-[11.5px] text-muted">Enter new idea · Tab indent · ⇧Tab outdent · ⌥↑↓ move</p>
+      <p className="border-t border-line px-3 py-1.5 text-[11.5px] text-muted">Enter 新建节点 · Tab 增加缩进 · ⇧Tab 减少缩进 · {isMac ? '⌥' : 'Alt'} ↑↓ 移动</p>
     </aside>
   )
 }

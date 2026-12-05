@@ -3,8 +3,8 @@
 import '@fontsource-variable/inter'
 import '@fontsource-variable/vazirmatn'
 import './landing.css'
-import { downloads, installSteps, OS_NAMES, primaryDownload, type DesktopOs } from '../src/core/download'
-import { latestReleaseVersion, visitorArch, visitorOs } from '../src/io/release'
+import { installSteps, OS_NAMES, primaryDownload } from '../src/core/download'
+import { latestInstallerRelease, visitorArch, visitorOs } from '../src/io/release'
 
 const root = document.documentElement
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -195,21 +195,20 @@ function faq() {
 
 /* ---------- Download links for this computer ---------- */
 async function downloadLinks() {
-  const isDesktop = (os: string): os is DesktopOs => os === 'mac' || os === 'windows' || os === 'linux'
-  if (isDesktop(visitorOs)) $(`.platform[data-os="${visitorOs}"]`)?.classList.add('here')
-  const [version, arch] = await Promise.all([latestReleaseVersion(), visitorArch()])
-  const list = downloads(version)
+  const [release, arch] = await Promise.all([latestInstallerRelease(), visitorArch()])
+  if (!release) return
+  const { version, installers } = release
 
-  for (const el of $$('[data-version]')) el.textContent = `Version ${version}`
-  for (const el of $$('[data-version-text]')) el.textContent = `Version ${version}`
+  for (const el of $$('[data-version]')) el.textContent = `版本 ${version}`
+  for (const el of $$('[data-version-text]')) el.textContent = `版本 ${version}`
 
-  const main = primaryDownload(list, visitorOs, arch)
+  const main = primaryDownload(installers, visitorOs, arch)
   for (const a of $$<HTMLAnchorElement>('[data-download-main]')) {
     const label = $('[data-download-label]', a)
     if (main) {
       a.href = main.url
       a.setAttribute('download', '')
-      if (label) label.textContent = `Download for ${OS_NAMES[main.os]}`
+      if (label) label.textContent = `下载 ${OS_NAMES[main.os]} 版`
       a.title = `${main.file} · ${main.label}`
     } else if (a.closest('.hero')) {
       a.href = '#download' // a phone or an unknown system: show all files
@@ -217,9 +216,14 @@ async function downloadLinks() {
   }
 
   for (const os of ['mac', 'windows', 'linux'] as const) {
-    const ul = $<HTMLUListElement>(`[data-files="${os}"]`)
+    const card = $<HTMLElement>(`.platform[data-os="${os}"]`)
+    const files = installers.filter((d) => d.os === os)
+    if (!card || !files.length) continue
+    card.hidden = false
+    card.classList.toggle('here', visitorOs === os)
+    const ul = $<HTMLUListElement>(`[data-files="${os}"]`, card)
     if (ul) {
-      ul.replaceChildren(...list.filter((d) => d.os === os).map((d) => {
+      ul.replaceChildren(...files.map((d) => {
         const li = document.createElement('li')
         const a = document.createElement('a')
         a.href = d.url
@@ -248,25 +252,30 @@ async function downloadLinks() {
 
 /* ---------- The hero: a mind map that builds itself, with the keys that make it ---------- */
 interface DemoNode { id: string; text: string; x: number; y: number; parent?: string; color: string; ai?: boolean }
-type Step = { key?: string; add?: string; select?: string; palette?: string; wait?: number }
+type Step = { key?: string; add?: string; select?: string; palette?: keyof typeof AI_DEMO_COMMANDS; wait?: number }
 interface Scene { w: number; h: number; font: number; nodes: DemoNode[]; steps: Step[] }
+
+const AI_DEMO_COMMANDS = {
+  expand: { query: '扩展', label: 'AI：扩展此节点' },
+  gaps: { query: '缺漏', label: 'AI：查找此节点下的缺漏' },
+}
 
 const WIDE: Scene = {
   w: 960, h: 540, font: 15,
   nodes: [
-    { id: 'root', text: 'Product launch', x: 480, y: 270, color: 'var(--accent)' },
-    { id: 'research', text: 'Research', x: 690, y: 130, parent: 'root', color: 'var(--b1)' },
-    { id: 'design', text: 'Design', x: 690, y: 270, parent: 'root', color: 'var(--b2)' },
-    { id: 'release', text: 'Release', x: 690, y: 410, parent: 'root', color: 'var(--b3)' },
-    { id: 'marketing', text: 'Marketing', x: 268, y: 170, parent: 'root', color: 'var(--b4)' },
-    { id: 'pricing', text: 'Pricing', x: 276, y: 380, parent: 'root', color: 'var(--b5)' },
-    { id: 'interviews', text: 'User interviews', x: 868, y: 92, parent: 'research', color: 'var(--b1)' },
-    { id: 'rivals', text: 'Competitors', x: 856, y: 164, parent: 'research', color: 'var(--b1)' },
-    { id: 'beta', text: 'Beta test', x: 848, y: 376, parent: 'release', color: 'var(--b3)' },
-    { id: 'day', text: 'Launch day', x: 854, y: 446, parent: 'release', color: 'var(--b3)' },
-    { id: 'news', text: 'Newsletter', x: 96, y: 104, parent: 'marketing', color: 'var(--b4)', ai: true },
-    { id: 'post', text: 'Launch post', x: 96, y: 170, parent: 'marketing', color: 'var(--b4)', ai: true },
-    { id: 'partners', text: 'Partners', x: 96, y: 236, parent: 'marketing', color: 'var(--b4)', ai: true },
+    { id: 'root', text: '产品发布', x: 480, y: 270, color: 'var(--accent)' },
+    { id: 'research', text: '调研', x: 690, y: 130, parent: 'root', color: 'var(--b1)' },
+    { id: 'design', text: '设计', x: 690, y: 270, parent: 'root', color: 'var(--b2)' },
+    { id: 'release', text: '发布', x: 690, y: 410, parent: 'root', color: 'var(--b3)' },
+    { id: 'marketing', text: '营销', x: 268, y: 170, parent: 'root', color: 'var(--b4)' },
+    { id: 'pricing', text: '定价', x: 276, y: 380, parent: 'root', color: 'var(--b5)' },
+    { id: 'interviews', text: '用户访谈', x: 868, y: 92, parent: 'research', color: 'var(--b1)' },
+    { id: 'rivals', text: '竞品分析', x: 856, y: 164, parent: 'research', color: 'var(--b1)' },
+    { id: 'beta', text: '测试', x: 848, y: 376, parent: 'release', color: 'var(--b3)' },
+    { id: 'day', text: '发布日', x: 854, y: 446, parent: 'release', color: 'var(--b3)' },
+    { id: 'news', text: '订阅通讯', x: 96, y: 104, parent: 'marketing', color: 'var(--b4)', ai: true },
+    { id: 'post', text: '发布公告', x: 96, y: 170, parent: 'marketing', color: 'var(--b4)', ai: true },
+    { id: 'partners', text: '合作伙伴', x: 96, y: 236, parent: 'marketing', color: 'var(--b4)', ai: true },
   ],
   steps: [
     { add: 'root', wait: 700 },
@@ -275,7 +284,7 @@ const WIDE: Scene = {
     { key: '↑', select: 'research', wait: 350 }, { key: 'Tab', add: 'interviews' }, { key: 'Enter', add: 'rivals' },
     { key: '↓', select: 'release', wait: 350 }, { key: 'Tab', add: 'beta' }, { key: 'Enter', add: 'day' },
     { key: '←', select: 'marketing', wait: 450 },
-    { key: '⌘ K', palette: 'ai expand', wait: 500 },
+    { key: '⌘ K', palette: 'expand', wait: 500 },
     { add: 'news', wait: 140 }, { add: 'post', wait: 140 }, { add: 'partners', wait: 400 },
   ],
 }
@@ -283,19 +292,19 @@ const WIDE: Scene = {
 const NARROW: Scene = {
   w: 560, h: 420, font: 19,
   nodes: [
-    { id: 'root', text: 'Launch', x: 280, y: 210, color: 'var(--accent)' },
-    { id: 'research', text: 'Research', x: 452, y: 90, parent: 'root', color: 'var(--b1)' },
-    { id: 'design', text: 'Design', x: 458, y: 210, parent: 'root', color: 'var(--b2)' },
-    { id: 'release', text: 'Release', x: 454, y: 330, parent: 'root', color: 'var(--b3)' },
-    { id: 'marketing', text: 'Marketing', x: 104, y: 110, parent: 'root', color: 'var(--b4)' },
-    { id: 'pricing', text: 'Pricing', x: 108, y: 210, parent: 'root', color: 'var(--b5)', ai: true },
-    { id: 'support', text: 'Support', x: 108, y: 310, parent: 'root', color: 'var(--b5)', ai: true },
+    { id: 'root', text: '发布', x: 280, y: 210, color: 'var(--accent)' },
+    { id: 'research', text: '调研', x: 452, y: 90, parent: 'root', color: 'var(--b1)' },
+    { id: 'design', text: '设计', x: 458, y: 210, parent: 'root', color: 'var(--b2)' },
+    { id: 'release', text: '发布', x: 454, y: 330, parent: 'root', color: 'var(--b3)' },
+    { id: 'marketing', text: '营销', x: 104, y: 110, parent: 'root', color: 'var(--b4)' },
+    { id: 'pricing', text: '定价', x: 108, y: 210, parent: 'root', color: 'var(--b5)', ai: true },
+    { id: 'support', text: '用户支持', x: 108, y: 310, parent: 'root', color: 'var(--b5)', ai: true },
   ],
   steps: [
     { add: 'root', wait: 700 },
     { key: 'Tab', add: 'research' }, { key: 'Enter', add: 'design' }, { key: 'Enter', add: 'release' }, { key: 'Enter', add: 'marketing' },
     { key: '←', select: 'root', wait: 400 },
-    { key: '⌘ K', palette: 'ai gaps', wait: 500 },
+    { key: '⌘ K', palette: 'gaps', wait: 500 },
     { add: 'pricing', wait: 160 }, { add: 'support', wait: 400 },
   ],
 }
@@ -323,7 +332,7 @@ function heroDemo() {
     const mine = ++run
     const scene = narrow.matches ? NARROW : WIDE
     host.style.aspectRatio = `${scene.w} / ${scene.h}`
-    const svg = svgEl('svg', { viewBox: `0 0 ${scene.w} ${scene.h}`, role: 'img', 'aria-label': 'An animated mind map of a product launch. It grows as the keys Tab and Enter are pressed.' })
+    const svg = svgEl('svg', { viewBox: `0 0 ${scene.w} ${scene.h}`, role: 'img', 'aria-label': '展示产品发布计划的动态思维导图。每次按 Tab 或 Enter 都会添加一个节点。' })
     const edges = svgEl('g')
     const nodes = svgEl('g')
     svg.append(edges, nodes)
@@ -390,10 +399,11 @@ function heroDemo() {
         if (!instant && step.key) { press(step.key); await sleep(240, mine) }
         if (step.select) select(step.select)
         if (step.palette) {
-          hit.textContent = step.palette === 'ai gaps' ? 'AI: Find what is missing' : 'AI: Expand this idea'
+          const command = AI_DEMO_COMMANDS[step.palette]
+          hit.textContent = command.label
           if (!instant) {
             palette.classList.add('on')
-            for (let i = 1; i <= step.palette.length; i++) { typed.textContent = step.palette.slice(0, i); await sleep(70, mine) }
+            for (let i = 1; i <= command.query.length; i++) { typed.textContent = command.query.slice(0, i); await sleep(70, mine) }
             await sleep(520, mine)
             press('Enter')
             palette.classList.remove('on')

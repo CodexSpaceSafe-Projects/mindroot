@@ -48,7 +48,7 @@ export async function flushSave(): Promise<void> {
         try {
           fn(doc.meta.id)
         } catch (e) {
-          console.error('save listener failed', e)
+          console.error('保存监听器运行失败', e)
         }
       }
       if (useDoc.getState().doc === doc) setSaveState('saved')
@@ -57,7 +57,7 @@ export async function flushSave(): Promise<void> {
         scheduleSave()
       }
     } catch (e) {
-      console.error('save failed', e)
+      console.error('保存失败', e)
       setSaveState('error', e instanceof Error ? e.message : String(e))
     } finally {
       inflight = null

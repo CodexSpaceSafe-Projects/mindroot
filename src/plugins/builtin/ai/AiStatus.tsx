@@ -7,10 +7,10 @@ export function AiStatus() {
   const seconds = useElapsed(a ? a.startedAt : null)
   if (!a) return null
   return (
-    <span className="btn gap-1.5 text-[12px] text-accent" style={{ cursor: 'default' }} role="status" aria-live="polite" title={`${a.title}: ${a.step}`}>
+    <span className="btn gap-1.5 text-[12px] text-accent" style={{ cursor: 'default' }} role="status" aria-live="polite" title={`${a.title}：${a.step}`}>
       <Loader2 size={14} className="shrink-0 animate-spin" />
-      <span className="hidden max-w-[260px] truncate md:inline">AI: {a.step}</span>
-      <span className="tabular-nums text-muted">{seconds} s</span>
+      <span className="hidden max-w-[260px] truncate md:inline">AI：{a.step}</span>
+      <span className="tabular-nums text-muted">{seconds} 秒</span>
     </span>
   )
 }

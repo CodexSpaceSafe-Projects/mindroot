@@ -7,7 +7,7 @@ export function fromFreeMind(xml: string): MapDoc {
   const dom = parseXml(xml, 'FreeMind')
   const root = dom.documentElement
   const top = root.tagName === 'map' ? childrenNamed(root, 'node')[0] : undefined
-  if (!top) throw new Error('This is not a FreeMind map (no <map><node> found)')
+  if (!top) throw new Error('无法识别为 FreeMind 导图，缺少 <map><node> 元素')
 
   const convert = (el: Element): OutNode => {
     const rich = childrenNamed(el, 'richcontent')
@@ -25,5 +25,5 @@ export function fromFreeMind(xml: string): MapDoc {
       children: childrenNamed(el, 'node').map(convert),
     }
   }
-  return buildOutlineDoc([convert(top)], 'Imported FreeMind map').doc
+  return buildOutlineDoc([convert(top)], '导入的 FreeMind 导图').doc
 }

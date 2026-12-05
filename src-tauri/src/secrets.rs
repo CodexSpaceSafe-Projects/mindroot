@@ -61,16 +61,16 @@ impl Store for Keychain {
         match Self::entry(account)?.get_password() {
             Ok(v) => Ok(Some(v)),
             Err(keyring::Error::NoEntry) => Ok(Self::adopt_legacy(account)),
-            Err(e) => Err(format!("Keychain: {e}")),
+            Err(e) => Err(format!("钥匙串：{e}")),
         }
     }
     fn set(&self, account: &str, value: &str) -> CmdResult<()> {
-        Self::entry(account)?.set_password(value).map_err(|e| format!("Keychain: {e}"))
+        Self::entry(account)?.set_password(value).map_err(|e| format!("钥匙串：{e}"))
     }
     fn remove(&self, account: &str) -> CmdResult<()> {
         match Self::entry(account)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(format!("Keychain: {e}")),
+            Err(e) => Err(format!("钥匙串：{e}")),
         }
     }
 }
@@ -148,9 +148,9 @@ impl FileStore {
 
     fn read(&self) -> CmdResult<BTreeMap<String, String>> {
         match fs::read(&self.path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("The secrets file is damaged ({e}). Save the key again.")),
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("密钥文件已损坏（{e}）。请重新保存密钥。")),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
-            Err(e) => Err(format!("Secrets file: {e}")),
+            Err(e) => Err(format!("密钥文件：{e}")),
         }
     }
 
@@ -158,12 +158,12 @@ impl FileStore {
     fn write(&self, all: &BTreeMap<String, String>) -> CmdResult<()> {
         if all.is_empty() {
             return match fs::remove_file(&self.path) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("Secrets file: {e}")),
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("密钥文件：{e}")),
                 _ => Ok(()),
             };
         }
         if let Some(dir) = self.path.parent() {
-            fs::create_dir_all(dir).map_err(|e| format!("Secrets file: {e}"))?;
+            fs::create_dir_all(dir).map_err(|e| format!("密钥文件：{e}"))?;
         }
         let tmp = self.path.with_extension("tmp");
         let _ = fs::remove_file(&tmp);
@@ -175,10 +175,10 @@ impl FileStore {
             opts.mode(0o600);
         }
         let bytes = serde_json::to_vec_pretty(all).map_err(|e| e.to_string())?;
-        let mut f = opts.open(&tmp).map_err(|e| format!("Secrets file: {e}"))?;
-        f.write_all(&bytes).and_then(|_| f.sync_all()).map_err(|e| format!("Secrets file: {e}"))?;
+        let mut f = opts.open(&tmp).map_err(|e| format!("密钥文件：{e}"))?;
+        f.write_all(&bytes).and_then(|_| f.sync_all()).map_err(|e| format!("密钥文件：{e}"))?;
         drop(f);
-        fs::rename(&tmp, &self.path).map_err(|e| format!("Secrets file: {e}"))
+        fs::rename(&tmp, &self.path).map_err(|e| format!("密钥文件：{e}"))
     }
 
     fn all(&self) -> CmdResult<BTreeMap<String, String>> {
@@ -349,7 +349,7 @@ pub fn use_memory_secrets() {
 fn account(plugin_id: &str, key: &str) -> CmdResult<String> {
     validate_plugin_id(plugin_id)?;
     if key.is_empty() || key.len() > 128 || key.chars().any(|c| c.is_control()) {
-        return Err("invalid secret key".into());
+        return Err("无效的密钥标识".into());
     }
     Ok(format!("{plugin_id}/{key}"))
 }
@@ -378,7 +378,7 @@ pub fn secret_store_get<R: Runtime>(app: AppHandle<R>) -> CmdResult<String> {
 /// Change where the secrets are kept, and move the secrets there.
 #[tauri::command]
 pub fn secret_store_set<R: Runtime>(app: AppHandle<R>, mode: String) -> CmdResult<()> {
-    let next = Mode::parse(&mode).ok_or("unknown place for secrets")?;
+    let next = Mode::parse(&mode).ok_or("未知的密钥存储位置")?;
     let (switch, cached) = store(&app)?;
     switch.set_mode(next, &cached.known())
 }
@@ -512,7 +512,7 @@ mod tests {
         let root = temp_root("damaged");
         let (s, _) = switch(&root, Mode::File);
         fs::write(root.join("secrets.json"), b"{not json").unwrap();
-        assert!(s.get("a/k").unwrap_err().contains("damaged"));
+        assert!(s.get("a/k").unwrap_err().contains("已损坏"));
         s.set("a/k", "v").unwrap();
         assert_eq!(s.get("a/k").unwrap().as_deref(), Some("v"));
     }

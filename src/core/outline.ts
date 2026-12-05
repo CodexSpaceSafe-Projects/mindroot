@@ -88,12 +88,12 @@ export function parseOutline(text: string): OutNode[] {
 }
 
 /** Build a document from an outline. A single top-level item becomes the root. */
-export function docFromOutline(forest: OutNode[], fallbackTitle = 'Imported map'): MapDoc {
+export function docFromOutline(forest: OutNode[], fallbackTitle = '导入的导图'): MapDoc {
   return buildOutlineDoc(forest, fallbackTitle).doc
 }
 
 /** Like `docFromOutline`, and also tells which node id was made for each `ref` of the outline. */
-export function buildOutlineDoc(forest: OutNode[], fallbackTitle = 'Imported map'): { doc: MapDoc; idByRef: Map<string, string> } {
+export function buildOutlineDoc(forest: OutNode[], fallbackTitle = '导入的导图'): { doc: MapDoc; idByRef: Map<string, string> } {
   const rootOut: OutNode = forest.length === 1 ? forest[0] : { text: fallbackTitle, children: forest }
   const doc = createDoc(rootOut.text || fallbackTitle)
   const idByRef = new Map<string, string>()
@@ -124,7 +124,7 @@ export function buildOutlineDoc(forest: OutNode[], fallbackTitle = 'Imported map
 export function toMarkdown(doc: MapDoc): string {
   const out: string[] = []
   const label = (n: MindNode) => {
-    const t = n.text.replace(/\n+/g, ' ').trim() || 'Untitled'
+    const t = n.text.replace(/\n+/g, ' ').trim() || '未命名'
     return n.link ? `[${t.replace(/[\[\]]/g, '')}](${n.link})` : t
   }
   const extras = (n: MindNode, pad: string) => {
@@ -158,7 +158,7 @@ const BGS = ['dots', 'grid', 'none']
 export function sanitizeDoc(raw: unknown): MapDoc {
   const r = raw as Partial<MapDoc> | null
   if (!r || typeof r !== 'object' || typeof r.nodes !== 'object' || !r.nodes || typeof r.root !== 'string' || !r.nodes[r.root]) {
-    throw new Error('Not a Mindroot map')
+    throw new Error('无法识别为 Mindroot 导图')
   }
   const nodes: Record<string, MindNode> = {}
   const seen = new Set<string>()
@@ -299,7 +299,7 @@ export function importJson(text: string): MapDoc {
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error('File is not valid JSON')
+    throw new Error('文件的 JSON 格式无效')
   }
   const d = data as Partial<MapDoc>
   if (d && typeof d === 'object' && d.nodes && d.root) {
@@ -309,14 +309,14 @@ export function importJson(text: string): MapDoc {
     doc.meta.trashedAt = null
     return doc
   }
-  const tree = genericToOutline(Array.isArray(data) ? { text: 'Imported map', children: data } : data)
-  if (!tree) throw new Error('Could not find a tree of nodes in this JSON')
+  const tree = genericToOutline(Array.isArray(data) ? { text: '导入的导图', children: data } : data)
+  if (!tree) throw new Error('此 JSON 中找不到节点树')
   return docFromOutline([tree])
 }
 
-export function importMarkdown(text: string, title = 'Imported map'): MapDoc {
+export function importMarkdown(text: string, title = '导入的导图'): MapDoc {
   const forest = parseOutline(text)
-  if (!forest.length) throw new Error('Nothing to import: the file has no text')
+  if (!forest.length) throw new Error('文件中没有可导入的文本')
   return docFromOutline(forest, title)
 }
 

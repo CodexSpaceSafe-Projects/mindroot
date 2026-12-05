@@ -75,7 +75,7 @@ const STOPS_THE_RUN = new Set<CloudErrorCode>(['unauthorized', 'network', 'rate_
 const blank = (): CloudSyncResult => ({ ok: true, committed: false, pulled: false, pushed: false, merged: 0, conflicts: 0, rescued: 0, copies: 0, changedMapIds: [] })
 
 function describe(e: CloudError): string {
-  return e.code === 'unauthorized' ? 'Sign in again to keep syncing.' : e.message
+  return e.code === 'unauthorized' ? '请重新登录以继续同步。' : e.message
 }
 
 export async function cloudSyncOnce(deps: CloudDeps): Promise<CloudSyncResult> {
@@ -198,7 +198,7 @@ class Run {
       return mergeMapTexts(base, ours, theirs)
     } catch (e) {
       // Nothing was written: both versions stay as they are.
-      throw new CloudError('bad_request', `This map could not be merged: ${e instanceof Error ? e.message : String(e)}`)
+      throw new CloudError('bad_request', `无法合并此思维导图：${e instanceof Error ? e.message : String(e)}`)
     }
   }
 
@@ -280,6 +280,6 @@ class Run {
       baseRev = conflict.rev
       mergeBase = conflict.text
     }
-    throw new CloudError('conflict', 'This map keeps changing on another device. It will sync on the next run.')
+    throw new CloudError('conflict', '此思维导图仍在另一台设备上修改，将在下次同步时重试。')
   }
 }

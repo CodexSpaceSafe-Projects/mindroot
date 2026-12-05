@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -8,48 +8,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
-    <title>Mindroot: fast, keyboard-first mind mapping</title>
-    <meta name="description" content="Mindroot is a fast, keyboard-first mind-mapping app. Your maps stay on your device unless you turn on sync. Free and open source." />
+    <title>Mindroot · 快捷键优先的思维导图</title>
+    <meta name="description" content="Mindroot 是一款快捷键优先的思维导图应用，免费开源。开启同步前，导图始终保存在你的设备上。" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content="Mindroot" />
-    <meta property="og:title" content="Mindroot: fast, keyboard-first mind mapping" />
-    <meta property="og:description" content="Local-first mind maps with Markdown notes, six layouts, right-to-left support and Git sync. Free and open source." />
+    <meta property="og:title" content="Mindroot · 快捷键优先的思维导图" />
+    <meta property="og:description" content="免费开源、以本地存储为主的思维导图应用，支持 Markdown 笔记、六种布局、从右到左排版和 Git 同步。" />
     <meta property="og:url" content="https://mindroot.app/" />
     <meta property="og:image" content="https://mindroot.app/og.png" />
+    <meta property="og:image:alt" content="Mindroot 思维导图应用" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://mindroot.app/" />
     <!-- A plain-text description of the app for language models (llmstxt.org). -->
-    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Mindroot for language models" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" hreflang="zh-CN" title="供语言模型阅读的 Mindroot 说明" />
     <!-- Structured data for search engines. It is data, not code: the browser does not run it. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Mindroot",
-        "description": "A free, open-source mind-mapping app for the desktop and the browser. Local-first and keyboard-first: maps are plain files on your disk and need no account. Sync with your own Git repository, or use the optional Cloud sync.",
+        "description": "一款免费开源的桌面端和网页版思维导图应用。以本地存储和键盘操作为主，桌面端将导图保存为普通文件，无需账号。你可以通过自己的 Git 仓库或可选的云同步功能同步导图。",
         "url": "https://mindroot.app/",
         "image": "https://mindroot.app/og.png",
         "applicationCategory": "ProductivityApplication",
-        "applicationSubCategory": "Mind mapping",
+        "applicationSubCategory": "思维导图",
+        "inLanguage": "zh-CN",
         "operatingSystem": "macOS, Windows, Linux, Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "isAccessibleForFree": true,
         "license": "https://opensource.org/licenses/MIT",
-        "downloadUrl": "https://github.com/falhad/mindroot/releases/latest",
+        "downloadUrl": "https://github.com/CodexSpaceSafe-Projects/mindroot/releases",
         "sameAs": ["https://github.com/falhad/mindroot"],
         "author": { "@type": "Person", "name": "Farhad", "url": "https://github.com/falhad" },
         "featureList": [
-          "Keyboard-first editing",
-          "Local-first: plain files, no account needed, works offline",
-          "Sync with your own Git repository, merged idea by idea",
-          "Six layouts: mind map, trees, org charts, radial",
-          "Markdown notes with code and LaTeX",
-          "Right-to-left maps for Persian, Arabic and Hebrew",
-          "AI assistant with your own API key",
-          "Import from XMind, FreeMind, OPML, Markdown and Obsidian canvas",
-          "Export to PNG, SVG, PDF, Markdown, OPML and a single-file web page",
-          "Outline view, focus mode and presentation mode",
-          "Plugins"
+          "快捷键优先的编辑方式",
+          "本地优先：使用普通文件，无需账号，支持离线使用",
+          "通过自己的 Git 仓库同步，逐个节点合并变更",
+          "六种布局：思维导图、树状图、组织结构图和放射布局",
+          "Markdown 笔记支持代码和 LaTeX",
+          "支持波斯语、阿拉伯语和希伯来语导图从右到左排版",
+          "使用自有 API 密钥的 AI 助手",
+          "导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布",
+          "导出 PNG、SVG、PDF、Markdown、OPML 和单文件网页",
+          "大纲视图、专注模式和演示模式",
+          "插件"
         ]
       }
     </script>
@@ -60,27 +63,27 @@
     <!-- For readers that do not run JavaScript: search engines, AI assistants, text browsers. -->
     <noscript>
       <main style="max-width: 44rem; margin: 3rem auto; padding: 0 1rem; font: 16px/1.6 system-ui, sans-serif">
-        <h1>Mindroot: fast, keyboard-first mind mapping</h1>
+        <h1>Mindroot · 快捷键优先的思维导图</h1>
         <p>
-          Mindroot is a free, open-source mind-mapping app for macOS, Windows, Linux and the browser. It is local-first: your maps are
-          plain files on your disk that need no account. It is keyboard-first: Tab adds a child idea, Enter adds a sibling,
-          and you can build a full map without the mouse.
+          Mindroot 是一款免费开源的思维导图应用，支持 macOS、Windows、Linux 和浏览器。桌面版将
+          导图保存为本地普通文件，无需账号。按 Tab 添加子节点，按 Enter 添加同级节点，
+          仅用键盘就能绘制完整的导图。
         </p>
-        <p><strong>This page is the app itself, and it needs JavaScript.</strong> Turn on JavaScript to use Mindroot in the browser, or install the desktop app.</p>
+        <p><strong>网页版需要启用 JavaScript。</strong> 请启用 JavaScript 后使用网页版，或安装桌面版。</p>
         <ul>
-          <li><a href="https://github.com/falhad/mindroot/releases/latest">Download for macOS, Windows and Linux</a></li>
-          <li><a href="https://github.com/falhad/mindroot">Source code on GitHub (MIT license)</a></li>
-          <li><a href="/llms-full.txt">Full description: features, install steps and common questions</a></li>
+          <li><a href="https://github.com/CodexSpaceSafe-Projects/mindroot/releases">查看桌面版和安装包</a></li>
+          <li><a href="https://github.com/falhad/mindroot">GitHub 源代码（MIT 许可证）</a></li>
+          <li><a href="/llms-full.txt">完整说明（功能、安装步骤和常见问题）</a></li>
         </ul>
-        <h2>Features</h2>
+        <h2>功能</h2>
         <ul>
-          <li>Six layouts: mind map, right tree, left tree, org chart down and up, radial.</li>
-          <li>Notes in Markdown with code and LaTeX. Tags, tasks, due dates, files and links on each idea.</li>
-          <li>Sync between computers with your own Git repository. Changes merge idea by idea.</li>
-          <li>Right-to-left maps for Persian, Arabic and Hebrew.</li>
-          <li>An optional AI assistant that makes a map from a topic or a pasted text, with your own API key.</li>
-          <li>Import from XMind, FreeMind, OPML, Markdown and Obsidian canvas. Export to PNG, SVG, PDF, Markdown and OPML.</li>
-          <li>Outline view, focus mode, presentation mode, live collaboration and plugins.</li>
+          <li>六种布局：思维导图、右向树、左向树、向下组织结构图、向上组织结构图和放射布局。</li>
+          <li>Markdown 笔记支持代码和 LaTeX。每个节点都可添加标签、任务、截止日期、文件和链接。</li>
+          <li>通过自己的 Git 仓库在电脑间同步，逐个节点合并变更。</li>
+          <li>波斯语、阿拉伯语和希伯来语导图支持从右到左排版。</li>
+          <li>可选的 AI 助手使用你自己的 API 密钥，根据主题或粘贴的文字生成导图。</li>
+          <li>支持导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布，导出 PNG、SVG、PDF、Markdown 和 OPML。</li>
+          <li>支持大纲视图、专注模式、演示模式、实时协作和插件。</li>
         </ul>
       </main>
     </noscript>

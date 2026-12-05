@@ -4,7 +4,7 @@ import { node, openApp } from './helpers'
 async function importAs(page: Page, name: string, body: string | Buffer, type = 'text/plain') {
   await openApp(page)
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await page.getByRole('button', { name: '导入' }).click()
   await (await chooser).setFiles({ name, mimeType: type, buffer: Buffer.isBuffer(body) ? body : Buffer.from(body) })
 }
 
@@ -28,6 +28,6 @@ test('import an Obsidian canvas', async ({ page }) => {
 
 test('a broken file shows a readable message and creates no map', async ({ page }) => {
   await importAs(page, 'bad.mm', '<html></html>')
-  await expect(page.getByText(/not a FreeMind map/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /Open / })).toHaveCount(0)
+  await expect(page.getByText(/无法识别为 FreeMind 导图/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /打开“/ })).toHaveCount(0)
 })

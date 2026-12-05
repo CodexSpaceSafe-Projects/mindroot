@@ -1,20 +1,20 @@
-# Mindroot relay
+# Mindroot 协作中继
 
-A small server that passes live edits between people sharing a Mindroot map. It never reads your maps: it only forwards and stores opaque Yjs updates, one room per shared map.
+中继服务器在共享 Mindroot 导图的用户之间传递实时编辑。每张共享导图有一个房间，中继只转发和保存不透明的 Yjs 更新。
 
-- **Auth:** one shared `SECRET` per group. A room name is `HMAC(secret, "room:" + mapId)`, and a client must send `HMAC(secret, "token:" + room)`. A wrong token is closed with code `4401`.
-- **Limits:** 50 rooms, 20 clients per room, 10 MB per message (close code `4429` or `1009`).
-- **Storage:** the state of each room is saved in `DATA_DIR/<room>.bin` (atomic writes).
-- **Health:** `GET /healthz` answers `ok`.
+- **身份验证**：每组用户共用一个 `SECRET`。房间名取 `HMAC(secret, "room:" + mapId + ":" + random)` 的前 40 位十六进制字符，客户端须发送 `HMAC(secret, "token:" + room)`。令牌无效时，中继以代码 `4401` 关闭连接。
+- **限制**：最多 50 个房间，每个房间最多 20 个客户端，每条消息不超过 10 MB。超出限制时使用关闭代码 `4429` 或 `1009`。
+- **存储**：每个房间的状态通过原子写入保存到 `DATA_DIR/<room>.bin`。
+- **健康检查**：`GET /healthz` 返回 `ok`。
 
-## Run
+## 运行
 
 ```bash
 cd server/relay && npm install
 SECRET="$(openssl rand -hex 32)" PORT=8787 DATA_DIR=./data node src/index.js
 ```
 
-Or with Docker (see the header of `Dockerfile`). Put a TLS reverse proxy in front, because the app connects with `wss://`. For Caddy:
+也可使用 Docker，见 `Dockerfile` 开头的说明。应用通过 `wss://` 连接，请在中继前部署 TLS 反向代理。以下是 Caddy 配置示例。
 
 ```
 relay.example.com {
@@ -22,6 +22,6 @@ relay.example.com {
 }
 ```
 
-Then in Mindroot: Settings → Live collaboration → server `wss://relay.example.com`, and paste the same secret.
+在 Mindroot 中进入「设置 → 实时协作」，输入服务器地址 `wss://relay.example.com`，再粘贴同一密钥。
 
-Use a long random secret and keep it private: whoever has it and a map's id can join that map's room.
+请使用足够长的随机密钥并妥善保管。持有密钥的人可以为任何已知的房间名生成令牌。

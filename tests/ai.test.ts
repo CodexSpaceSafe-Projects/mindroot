@@ -34,8 +34,8 @@ describe('AI client: requests', () => {
   })
 
   it('rejects a base address that is not http(s)', () => {
-    expect(() => buildRequest({ ...openai, baseUrl: 'ftp://x' }, 'k', msgs)).toThrow(/address/i)
-    expect(() => buildRequest({ ...openai, baseUrl: '' }, 'k', msgs)).toThrow(/address/i)
+    expect(() => buildRequest({ ...openai, baseUrl: 'ftp://x' }, 'k', msgs)).toThrow(/API 地址/)
+    expect(() => buildRequest({ ...openai, baseUrl: '' }, 'k', msgs)).toThrow(/API 地址/)
   })
 })
 
@@ -54,7 +54,7 @@ describe('AI client: responses', () => {
     expect(parseResponse('openai', oa)).toBe('{"text":"ok"}')
     const an = ['event: content_block_delta', 'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"hel"}}', '', 'event: content_block_delta', 'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"lo"}}', ''].join('\n')
     expect(parseResponse('anthropic', an)).toBe('hello')
-    expect(() => parseResponse('openai', 'data: [DONE]\n')).toThrow(/nothing/)
+    expect(() => parseResponse('openai', 'data: [DONE]\n')).toThrow(/空响应/)
   })
 
   it('asks for a normal (not streamed) reply', () => {
@@ -65,16 +65,16 @@ describe('AI client: responses', () => {
   it('an unreadable reply shows its first words (without the key) so the cause can be seen', async () => {
     const html = { request: async () => ({ status: 200, body: '<html><body>Open the dashboard: sk-secret </body></html>' }) }
     const err = (await chat(openai, 'sk-secret', msgs, html).catch((e: unknown) => e)) as Error
-    expect(err.message).toMatch(/understand/)
+    expect(err.message).toMatch(/无法解析/)
     expect(err.message).toContain('<html>')
     expect(err.message).not.toContain('sk-secret')
     expect(err.message.length).toBeLessThan(260)
   })
 
   it('an empty or malformed reply is an error, not an empty string', () => {
-    expect(() => parseResponse('openai', JSON.stringify({ choices: [] }))).toThrow(/nothing|empty/i)
-    expect(() => parseResponse('anthropic', '{"content":[]}')).toThrow(/nothing|empty/i)
-    expect(() => parseResponse('openai', 'not json')).toThrow(/understand|reply/i)
+    expect(() => parseResponse('openai', JSON.stringify({ choices: [] }))).toThrow(/空响应/)
+    expect(() => parseResponse('anthropic', '{"content":[]}')).toThrow(/空响应/)
+    expect(() => parseResponse('openai', 'not json')).toThrow(/无法解析/)
   })
 
   it('chat() returns the text, turns HTTP errors into readable messages, and never puts the key in them', async () => {
@@ -86,7 +86,7 @@ describe('AI client: responses', () => {
     expect(err.message).not.toContain('sk-secret')
     const limited = { request: async () => ({ status: 429, body: 'slow down' }) }
     await expect(chat(openai, 'k', msgs, limited)).rejects.toThrow(/429/)
-    await expect(chat(openai, '', msgs, ok)).rejects.toThrow(/key/i)
+    await expect(chat(openai, '', msgs, ok)).rejects.toThrow(/API 密钥/)
   })
 })
 
@@ -138,14 +138,15 @@ describe('AI prompts', () => {
     const d = docFromOutline(parseOutline(lines.join('\n')))
     const out = branchOutline(d, id(d, 'Branch'), 200)
     expect(out.split('\n').filter((l) => l.trim()).length).toBeLessThanOrEqual(201)
-    expect(out).toMatch(/more ideas not shown/)
+    expect(out).toMatch(/个节点未显示/)
   })
 
-  it('asks for JSON only and for the same language as the map', () => {
+  it('asks for JSON and defaults to Simplified Chinese while respecting the map language', () => {
     const d = doc()
     const sys = expandMessages(d, id(d, 'Topic'))[0].content
     expect(sys).toMatch(/JSON/)
-    expect(sys).toMatch(/same language/i)
+    expect(sys).toContain('默认使用简体中文')
+    expect(sys).toContain('请沿用该语言')
   })
 })
 
@@ -256,7 +257,7 @@ describe('AI plugin in the app', async () => {
     await settle() // the request is now waiting for the model
     // the header chip says what the AI does while it waits
     const { useActivity } = await import('../src/plugins/builtin/ai/activity')
-    expect(useActivity.getState().current).toMatchObject({ title: 'Expanding “Topic”', step: 'asking m' })
+    expect(useActivity.getState().current).toMatchObject({ title: '正在扩展「Topic」', step: '正在请求 m' })
     expect(useRegistry.getState().status.map((x) => x.id)).toContain('mindroot.ai:working')
     store.commit((d) => void T.removeNodes(d, [topic]))
     release()
@@ -301,6 +302,7 @@ describe('AI: a whole map from a topic or a text', () => {
     const m = generateMessages(`  ${'a'.repeat(MAX_SOURCE_CHARS + 500)}  `)
     expect(m[1]).toEqual({ role: 'user', content: 'a'.repeat(MAX_SOURCE_CHARS) })
     expect(m[0].content).toContain('{"title"')
+    expect(m[0].content).toContain('默认使用简体中文')
     expect(JSON.parse(buildRequest(anthropic, 'k', m, MAP_MAX_TOKENS).body!).max_tokens).toBe(MAP_MAX_TOKENS)
     expect(JSON.parse(buildRequest(anthropic, 'k', m).body!).max_tokens).toBe(2048)
   })
@@ -341,6 +343,6 @@ describe('AI activity for the header chip', async () => {
   it('the model name in a status line has no provider part', () => {
     expect(shortModel('openai/gpt-4o-mini')).toBe('gpt-4o-mini')
     expect(shortModel('claude-x')).toBe('claude-x')
-    expect(shortModel('  ')).toBe('the model')
+    expect(shortModel('  ')).toBe('模型')
   })
 })

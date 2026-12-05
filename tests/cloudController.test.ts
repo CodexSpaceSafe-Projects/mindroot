@@ -129,12 +129,12 @@ describe('CloudController triggers', () => {
   })
 
   it('401_sets_signed_out_phase_and_does_not_retry', async () => {
-    const t = setup({ enabled: true, intervalMin: 5 }, vi.fn(async () => ok({ ok: false, error: 'Sign in again to keep syncing.', errorCode: 'unauthorized' })))
+    const t = setup({ enabled: true, intervalMin: 5 }, vi.fn(async () => ok({ ok: false, error: '请重新登录以继续同步。', errorCode: 'unauthorized' })))
     await t.controller.init()
     await vi.advanceTimersByTimeAsync(3000)
     expect(t.runSync).toHaveBeenCalledTimes(1)
     expect(useCloud.getState().phase).toBe('signed-out')
-    expect(useCloud.getState().error).toMatch(/sign in/i)
+    expect(useCloud.getState().error).toMatch(/登录/)
     await t.emit('doc:saved')
     await vi.advanceTimersByTimeAsync(30 * 60_000) // the timer and the edit trigger must both stay quiet
     expect(t.runSync).toHaveBeenCalledTimes(1)
@@ -201,7 +201,7 @@ describe('CloudController sign-in', () => {
     t.api.requestLink.mockClear()
     await t.controller.requestLink('not-an-address')
     expect(t.api.requestLink).not.toHaveBeenCalled()
-    expect(useCloud.getState().authError).toMatch(/valid email/i)
+    expect(useCloud.getState().authError).toMatch(/有效的邮箱地址/)
   })
 
   it('verifyLink keeps the bearer token, turns sync on, and runs the first sync', async () => {
@@ -233,7 +233,7 @@ describe('CloudController sign-in', () => {
     t.api.verifyLink.mockRejectedValueOnce(new CloudError('unauthorized', 'Sign in to continue.', 401))
     await t.controller.init()
     await t.controller.verifyLink(TOKEN)
-    expect(useCloud.getState().authError).toMatch(/expired|already used/i)
+    expect(useCloud.getState().authError).toMatch(/已过期或已使用/)
     expect(t.state.settings.enabled).toBeUndefined()
     expect(t.state.secrets.size).toBe(0)
     expect(t.runSync).not.toHaveBeenCalled()
@@ -287,7 +287,7 @@ describe('a sign-in link is never used without consent', () => {
     expect(t.confirm).toHaveBeenCalledTimes(1)
     const asked = t.confirm.mock.calls[0][0] as { title: string; body: string }
     expect(asked.title + asked.body).toContain('attacker@evil.example')
-    expect(asked.body).toMatch(/maps on this device/i)
+    expect(asked.body).toMatch(/本机的思维导图/)
     expect(t.api.verifyLink).not.toHaveBeenCalled()
     expect(t.state.settings.enabled).toBeUndefined()
     expect(t.state.secrets.size).toBe(0)
@@ -346,7 +346,7 @@ describe('a sign-in link is never used without consent', () => {
     t.api.peekLink.mockRejectedValue(new CloudError('unauthorized', 'Sign in to continue.', 401))
     await t.controller.init()
     await t.controller.signInWithLink(TOKEN)
-    expect(useCloud.getState().authError).toMatch(/expired|already used/i)
+    expect(useCloud.getState().authError).toMatch(/已过期或已使用/)
     expect(t.confirm).not.toHaveBeenCalled()
     expect(t.api.verifyLink).not.toHaveBeenCalled()
   })
@@ -467,7 +467,7 @@ describe('plans and billing', () => {
     t.api.me.mockResolvedValueOnce(freeUser as never).mockResolvedValueOnce(freeUser as never).mockResolvedValue(paidUser as never)
     await vi.advanceTimersByTimeAsync(5000 * 3)
     expect(useCloud.getState().user?.plan).toBe('paid')
-    expect(t.toasts.join('\n')).toMatch(/plan is now paid|thank you/i)
+    expect(t.toasts.join('\n')).toMatch(/已切换为付费套餐/)
     t.api.me.mockClear()
     await vi.advanceTimersByTimeAsync(5 * 60_000)
     expect(t.api.me).not.toHaveBeenCalled() // it stopped looking once it saw the change
@@ -485,7 +485,7 @@ describe('plans and billing', () => {
     expect(calls).toBeGreaterThan(10)
     await vi.advanceTimersByTimeAsync(5 * 60_000)
     expect(t.api.me.mock.calls.length).toBe(calls)
-    expect(t.toasts.join('\n')).not.toMatch(/now paid/i)
+    expect(t.toasts.join('\n')).not.toMatch(/已切换为付费套餐/)
     t.controller.dispose()
   })
 
@@ -531,7 +531,7 @@ describe('passkeys', () => {
     t.api.passkeyLoginFinish.mockRejectedValueOnce(new CloudError('unauthorized', 'Sign in to continue.', 401))
     await t.controller.init()
     await t.controller.signInWithPasskey()
-    expect(useCloud.getState().authError).toMatch(/passkey.*not accepted|email link/i)
+    expect(useCloud.getState().authError).toMatch(/无法使用此通行密钥/)
     expect(t.state.settings.enabled).toBeUndefined()
     expect(t.state.secrets.size).toBe(0)
   })
@@ -542,7 +542,7 @@ describe('passkeys', () => {
     await t.controller.init()
     await t.controller.signInWithPasskey()
     expect(t.api.passkeyLoginStart).not.toHaveBeenCalled()
-    expect(useCloud.getState().authError).toMatch(/not available|email link/i)
+    expect(useCloud.getState().authError).toMatch(/此应用不支持通行密钥/)
   })
 
   it('adding a passkey registers it with the name given and refreshes the list', async () => {
@@ -691,7 +691,7 @@ describe('what the user is told after a run', () => {
     await vi.advanceTimersByTimeAsync(3000)
     expect(t.ctx.library.refresh).toHaveBeenCalled()
     expect(t.ctx.docs.reloadOpen).toHaveBeenCalled()
-    expect(t.toasts.some((x) => /2 maps updated/.test(x))).toBe(true)
+    expect(t.toasts.some((x) => /更新 2 张思维导图/.test(x))).toBe(true)
     t.controller.dispose()
   })
 
@@ -701,8 +701,8 @@ describe('what the user is told after a run', () => {
     await t.controller.init()
     await vi.advanceTimersByTimeAsync(3000)
     expect(useCloud.getState().lastResult?.failed).toHaveLength(2)
-    expect(t.toasts.join('\n')).toMatch(/2 maps could not sync/i)
-    expect(t.toasts.join('\n')).toMatch(/plan/i)
+    expect(t.toasts.join('\n')).toMatch(/2 张思维导图同步失败/)
+    expect(t.toasts.join('\n')).toMatch(/套餐/)
     t.controller.dispose()
   })
 
@@ -710,7 +710,7 @@ describe('what the user is told after a run', () => {
     const t = setup({ enabled: true }, vi.fn(async () => ok({ merged: 1, conflicts: 2, changedMapIds: ['x'] })))
     await t.controller.init()
     await vi.advanceTimersByTimeAsync(3000)
-    expect(t.toasts.join('\n')).toMatch(/2 edits overlapped/)
+    expect(t.toasts.join('\n')).toMatch(/2 处编辑发生冲突/)
     t.controller.dispose()
   })
 
@@ -720,7 +720,7 @@ describe('what the user is told after a run', () => {
     await vi.advanceTimersByTimeAsync(3000)
     expect(t.toasts).toEqual([])
     await t.controller.sync('manual')
-    expect(t.toasts.join('\n')).toMatch(/up to date/i)
+    expect(t.toasts.join('\n')).toMatch(/内容已是最新/)
     t.controller.dispose()
   })
 })

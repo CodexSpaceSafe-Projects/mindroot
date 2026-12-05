@@ -298,7 +298,7 @@ describe('git sync (real git, bare remote, two devices)', () => {
     a.save(d)
     const r = await a.sync()
     expect(r.ok).toBe(false)
-    expect(r.error).toMatch(/not found|reach/i)
+    expect(r.error).toMatch(/找不到|无法连接/)
     expect(r.committed).toBe(true) // local commit still happened, so nothing is lost
     expect(a.has(d.meta.id)).toBe(true)
   })
@@ -320,11 +320,11 @@ describe('git sync (real git, bare remote, two devices)', () => {
 
 describe('error messages', () => {
   it.each([
-    ['fatal: Could not resolve host: github.com', /internet/],
-    ['git@github.com: Permission denied (publickey).', /login/],
-    ['remote: Repository not found.', /not found/i],
-    ['fatal: could not read Username for https://github.com: terminal prompts disabled', /login/],
-    ['something odd happened', /git push failed: something odd/],
+    ['fatal: Could not resolve host: github.com', /网络连接/],
+    ['git@github.com: Permission denied (publickey).', /身份验证失败/],
+    ['remote: Repository not found.', /找不到仓库/],
+    ['fatal: could not read Username for https://github.com: terminal prompts disabled', /身份验证失败/],
+    ['something odd happened', /git push 执行失败：something odd/],
   ])('%s', (raw, re) => {
     expect(describeGitError(raw, ['push'])).toMatch(re)
   })
@@ -350,7 +350,7 @@ describe('map history (real git)', () => {
     const git = a.deps().git
     const versions = await listVersions(git, doc.meta.id)
     expect(versions).toHaveLength(3)
-    expect(versions[0].subject).toMatch(/^Sync from h1a/)
+    expect(versions[0].subject).toMatch(/^从 h1a 同步于/)
     expect(versions[0].author).toBe('h1a')
     expect(versions[0].at).toBeGreaterThan(Date.now() - 60_000)
     expect(versions[0].sha).toMatch(/^[0-9a-f]{40}$/)
@@ -391,8 +391,8 @@ describe('map history (real git)', () => {
 
   it('refuses ids and commit ids that are not what they should be', async () => {
     const git = async () => ({ code: 0, stdout: '', stderr: '' })
-    await expect(listVersions(git, '../x')).rejects.toThrow(/map id/)
-    await expect(loadVersionText(git, 'abc', 'HEAD; rm -rf')).rejects.toThrow(/commit id/)
-    await expect(loadVersionText(git, '../x', 'a'.repeat(40))).rejects.toThrow(/map id/)
+    await expect(listVersions(git, '../x')).rejects.toThrow(/思维导图 ID 无效/)
+    await expect(loadVersionText(git, 'abc', 'HEAD; rm -rf')).rejects.toThrow(/提交 ID 无效/)
+    await expect(loadVersionText(git, '../x', 'a'.repeat(40))).rejects.toThrow(/思维导图 ID 无效/)
   })
 })

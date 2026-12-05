@@ -31,18 +31,18 @@ export function AttachmentList({ nodeId, items }: { nodeId: string; items: Attac
   return (
     <div>
       {items.length > 0 && (
-        <ul className="mb-2 space-y-1" aria-label="Attached files">
+        <ul className="mb-2 space-y-1" aria-label="附件列表">
           {items.map((a) => (
             <li key={a.id} data-attachment={a.id} className="flex items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-[13px]">
               <FileText size={15} className="shrink-0 text-muted" />
-              <button className="min-w-0 flex-1 truncate text-left hover:underline" dir="auto" title={`Open ${a.name}`} onClick={() => openAttachment(a).then((how) => how === 'revealed' && toast('Shown in your file manager (this file type is not opened from Mindroot)')).catch((e) => toast(e instanceof Error ? e.message : String(e), 'error'))}>
+              <button className="min-w-0 flex-1 truncate text-left hover:underline" dir="auto" title={`打开 ${a.name}`} onClick={() => openAttachment(a).then((how) => how === 'revealed' && toast('已在文件管理器中显示。请在那里打开此类文件。')).catch((e) => toast(e instanceof Error ? e.message : String(e), 'error'))}>
                 {a.name}
               </button>
               <span className="shrink-0 text-[11.5px] tabular-nums text-muted">{formatSize(a.size)}</span>
               <button
                 className="btn icon"
                 style={{ width: 22, height: 22 }}
-                aria-label={`Remove ${a.name}`}
+                aria-label={`移除 ${a.name}`}
                 onClick={() => commit((d) => {
                   const n = d.nodes[nodeId]
                   if (!n) return
@@ -66,9 +66,9 @@ export function AttachmentList({ nodeId, items }: { nodeId: string; items: Attac
           void add(Array.from(e.dataTransfer.files))
         }}
       >
-        {busy ? <Loader2 size={15} className="animate-spin" /> : <Paperclip size={15} />} Add file
+        {busy ? <Loader2 size={15} className="animate-spin" /> : <Paperclip size={15} />} 添加文件
       </button>
-      <p className="mt-1.5 text-[11.5px] text-muted">Up to 25 MB each. Files are kept in your vault and sync with it.</p>
+      <p className="mt-1.5 text-[11.5px] text-muted">每个文件最多 25 MB。附件保存在资料库中，并随资料库同步。</p>
     </div>
   )
 }

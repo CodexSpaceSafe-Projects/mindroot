@@ -19,7 +19,7 @@ export function setNodeTags(doc: MapDoc, ids: string[], tags: string[]) {
 export function allTags(doc: MapDoc): { tag: string; count: number }[] {
   const counts = new Map<string, number>()
   for (const n of Object.values(doc.nodes)) for (const t of n.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1)
-  return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+  return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-CN'))
 }
 
 /** True when the node has at least one of the selected tags (an empty filter matches everything). */

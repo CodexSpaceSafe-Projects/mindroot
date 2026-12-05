@@ -1,3 +1,4 @@
+import { PLACEHOLDER } from './measure'
 import type { MapDoc } from './types'
 
 export interface TaskItem {
@@ -53,7 +54,7 @@ export function collectTasks(doc: MapDoc): TaskItem[] {
     const total = n.checklist?.length ?? 0
     out.push({
       nodeId: n.id,
-      text: n.text.replace(/\s+/g, ' ').trim() || 'New idea',
+      text: n.text.replace(/\s+/g, ' ').trim() || PLACEHOLDER,
       ...(n.due ? { due: n.due } : {}),
       done: n.done === true,
       ...(total ? { checklist: { done: n.checklist!.filter((c) => c.done).length, total } } : {}),
@@ -74,7 +75,7 @@ export function bucketTasks(tasks: MapTask[], today: string): TaskBuckets {
     else if (t.due <= weekEnd) out.week.push(t)
     else out.later.push(t)
   }
-  const cmp = (a: MapTask, b: MapTask) => (a.due ?? '').localeCompare(b.due ?? '') || a.text.localeCompare(b.text) || a.mapTitle.localeCompare(b.mapTitle)
+  const cmp = (a: MapTask, b: MapTask) => (a.due ?? '').localeCompare(b.due ?? '') || a.text.localeCompare(b.text, 'zh-CN') || a.mapTitle.localeCompare(b.mapTitle, 'zh-CN')
   for (const k of Object.keys(out) as (keyof TaskBuckets)[]) out[k].sort(cmp)
   return out
 }

@@ -5,15 +5,20 @@ import { mutate } from './library'
 
 const NAME_KEY = 'mr.capture.inbox'
 const SHORTCUT_KEY = 'mr.capture.shortcut'
-export const DEFAULT_INBOX = 'Inbox'
+export const DEFAULT_INBOX = '收件箱'
+const LEGACY_DEFAULT_INBOX = 'Inbox'
 export const DEFAULT_SHORTCUT = 'Alt+Shift+Space'
 
-export function getInboxName(): string {
+function configuredInboxName(): string | undefined {
   try {
-    return localStorage.getItem(NAME_KEY)?.trim() || DEFAULT_INBOX
+    return localStorage.getItem(NAME_KEY)?.trim() || undefined
   } catch {
-    return DEFAULT_INBOX
+    return undefined
   }
+}
+
+export function getInboxName(): string {
+  return configuredInboxName() ?? DEFAULT_INBOX
 }
 
 export function setInboxName(name: string) {
@@ -53,9 +58,11 @@ export function appendToInbox(text: string): Promise<void> {
   const clean = text.trim()
   if (!clean) return Promise.resolve()
   const run = async () => {
-    const name = getInboxName()
+    const configuredName = configuredInboxName()
+    const name = configuredName ?? DEFAULT_INBOX
     const metas = await store.list()
-    const meta = metas.find((m) => !m.trashedAt && m.title === name)
+    const findActive = (title: string) => metas.find((m) => !m.trashedAt && m.title === title)
+    const meta = findActive(name) ?? (configuredName === undefined ? findActive(LEGACY_DEFAULT_INBOX) : undefined)
     if (!meta) {
       const doc = createDoc(name)
       addChild(doc, doc.root, clean)

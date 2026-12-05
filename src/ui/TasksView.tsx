@@ -8,13 +8,15 @@ import { goTo, toast } from '../state/ui'
 import { StatusSlot } from './StatusSlot'
 
 const SECTIONS: { key: keyof TaskBuckets; title: string; tone?: 'danger' | 'accent' }[] = [
-  { key: 'overdue', title: 'Overdue', tone: 'danger' },
-  { key: 'today', title: 'Today', tone: 'accent' },
-  { key: 'week', title: 'Next 7 days' },
-  { key: 'later', title: 'Later' },
-  { key: 'noDate', title: 'No date' },
-  { key: 'done', title: 'Done' },
+  { key: 'overdue', title: '已逾期', tone: 'danger' },
+  { key: 'today', title: '今天', tone: 'accent' },
+  { key: 'week', title: '未来 7 天' },
+  { key: 'later', title: '以后' },
+  { key: 'noDate', title: '无截止日期' },
+  { key: 'done', title: '已完成' },
 ]
+
+const dueDate = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'UTC' })
 
 /** Every task from every map (nodes with a due date or a done state), grouped by when they are due. */
 export function TasksView() {
@@ -40,15 +42,15 @@ export function TasksView() {
         if (n) n.done = !t.done
       })
     } catch (e) {
-      toast(`Could not update the task: ${e instanceof Error ? e.message : e}`, 'error')
+      toast(`无法更新任务：${e instanceof Error ? e.message : e}`, 'error')
     }
   }
 
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
-        <button className="btn icon" aria-label="All maps" onClick={() => goTo({ name: 'dashboard' })}><ArrowLeft size={17} /></button>
-        <h1 className="flex items-center gap-2 text-[15px] font-semibold"><ListChecks size={18} className="text-accent" /> Tasks</h1>
+        <button className="btn icon" aria-label="全部导图" onClick={() => goTo({ name: 'dashboard' })}><ArrowLeft size={17} /></button>
+        <h1 className="flex items-center gap-2 text-[15px] font-semibold"><ListChecks size={18} className="text-accent" /> 任务</h1>
         <div className="flex-1" />
         <StatusSlot />
       </header>
@@ -57,8 +59,8 @@ export function TasksView() {
           {total === 0 ? (
             <div className="grid place-items-center rounded-2xl border border-dashed border-[var(--line-strong)] px-6 py-16 text-center">
               <Inbox size={34} className="mb-3 text-muted" />
-              <p className="text-[14px] font-medium">{ready || loaded ? 'No tasks yet' : 'Reading your maps…'}</p>
-              <p className="mt-1 max-w-sm text-[13px] text-muted">Select an idea, open the side panel, and give it a due date or switch on “Track as task”. It shows up here, from every map.</p>
+              <p className="text-[14px] font-medium">{ready || loaded ? '暂无任务' : '正在读取导图…'}</p>
+              <p className="mt-1 max-w-sm text-[13px] text-muted">选中一个想法，在侧边栏中设定截止日期或开启“设为任务”。所有导图中的任务都会汇总在这里。</p>
             </div>
           ) : (
             SECTIONS.map(({ key, title, tone }) =>
@@ -70,17 +72,17 @@ export function TasksView() {
                   <ul className="overflow-hidden rounded-xl border border-line">
                     {buckets[key].map((t) => (
                       <li key={`${t.mapId}:${t.nodeId}`} data-task={t.nodeId} className="flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 hover:bg-hover">
-                        <button className="shrink-0 text-muted hover:text-accent" aria-label={t.done ? `Mark “${t.text}” not done` : `Mark “${t.text}” done`} aria-pressed={t.done} onClick={() => void toggle(t)}>
+                        <button className="shrink-0 text-muted hover:text-accent" aria-label={t.done ? `将“${t.text}”标为未完成` : `将“${t.text}”标为已完成`} aria-pressed={t.done} onClick={() => void toggle(t)}>
                           {t.done ? <CheckCircle2 size={19} className="text-accent" /> : <Circle size={19} />}
                         </button>
                         <button className="min-w-0 flex-1 text-left" onClick={() => openMap(t.mapId, t.nodeId)}>
                           <span className={`block truncate text-[14px] ${t.done ? 'text-muted line-through' : ''}`} dir="auto">{t.text}</span>
-                          <span className="block truncate text-[12px] text-muted" dir="auto">{t.mapTitle}{t.checklist ? ` · ${t.checklist.done}/${t.checklist.total} checklist` : ''}</span>
+                          <span className="block truncate text-[12px] text-muted" dir="auto">{t.mapTitle}{t.checklist ? ` · 清单 ${t.checklist.done}/${t.checklist.total}` : ''}</span>
                         </button>
                         {t.due && (
-                          <span className="flex shrink-0 items-center gap-1 text-[12px] tabular-nums" style={{ color: key === 'overdue' ? 'var(--danger)' : 'var(--muted)' }}>
-                            <CalendarClock size={13} /> {t.due}
-                          </span>
+                          <time dateTime={t.due} className="flex shrink-0 items-center gap-1 text-[12px] tabular-nums" style={{ color: key === 'overdue' ? 'var(--danger)' : 'var(--muted)' }}>
+                            <CalendarClock size={13} /> {dueDate.format(new Date(`${t.due}T00:00:00Z`))}
+                          </time>
                         )}
                       </li>
                     ))}

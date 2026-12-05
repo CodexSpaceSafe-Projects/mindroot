@@ -7,14 +7,14 @@ import { toast, ui, useUi } from '../state/ui'
 import { Modal } from './Overlays'
 
 const FORMATS: { id: ExportFormat; name: string; ext: string; blurb: string; icon: typeof FileImage; visual: boolean }[] = [
-  { id: 'png', name: 'PNG image', ext: '.png', blurb: 'Sharp raster image, great for slides and chat.', icon: FileImage, visual: true },
-  { id: 'svg', name: 'SVG vector', ext: '.svg', blurb: 'Scales forever. Opens in Figma, Illustrator, browsers.', icon: Shapes, visual: true },
-  { id: 'pdf', name: 'PDF (vector)', ext: '.pdf', blurb: 'Sharp at any zoom, text can be selected and searched.', icon: FileType2, visual: true },
-  { id: 'pdfimage', name: 'PDF (image)', ext: '.pdf', blurb: 'The map as one picture on a page. Works for every script.', icon: FileType2, visual: true },
-  { id: 'md', name: 'Markdown outline', ext: '.md', blurb: 'Nested list with notes and checklists.', icon: FileText, visual: false },
-  { id: 'opml', name: 'OPML outline', ext: '.opml', blurb: 'Nested outline for outliners and feed readers.', icon: List, visual: false },
-  { id: 'html', name: 'Web page', ext: '.html', blurb: 'One file you can open anywhere: pan, zoom, collapse, read notes.', icon: Globe, visual: false },
-  { id: 'json', name: 'Mindroot file', ext: '.json', blurb: 'Full-fidelity backup you can re-import.', icon: FileJson, visual: false },
+  { id: 'png', name: 'PNG 图片', ext: '.png', blurb: '高清位图，适合在幻灯片和聊天中使用。', icon: FileImage, visual: true },
+  { id: 'svg', name: 'SVG 矢量图', ext: '.svg', blurb: '可无损缩放，可用 Figma、Illustrator 或浏览器打开。', icon: Shapes, visual: true },
+  { id: 'pdf', name: 'PDF（矢量）', ext: '.pdf', blurb: '缩放时保持清晰，文字可选中和搜索。', icon: FileType2, visual: true },
+  { id: 'pdfimage', name: 'PDF（图片）', ext: '.pdf', blurb: '将导图作为一张图片放到页面上，适用于各种文字。', icon: FileType2, visual: true },
+  { id: 'md', name: 'Markdown 大纲', ext: '.md', blurb: '包含笔记和待办事项的嵌套列表。', icon: FileText, visual: false },
+  { id: 'opml', name: 'OPML 大纲', ext: '.opml', blurb: '可用于大纲编辑器和订阅阅读器的嵌套大纲。', icon: List, visual: false },
+  { id: 'html', name: '网页', ext: '.html', blurb: '在浏览器中打开单个文件即可平移、缩放、折叠主题和阅读笔记。', icon: Globe, visual: false },
+  { id: 'json', name: 'Mindroot 文件', ext: '.json', blurb: '保留导图的全部数据，可重新导入。', icon: FileJson, visual: false },
 ]
 
 export function ExportDialog() {
@@ -35,7 +35,7 @@ function Inner() {
   const pluginFormats = useRegistry((s) => s.exporters)
   const formats = [
     ...FORMATS,
-    ...pluginFormats.map((p) => ({ id: `plugin:${p.id}` as ExportFormat, name: p.title, ext: p.extension, blurb: 'Added by a plugin.', icon: FileCode2, visual: false })),
+    ...pluginFormats.map((p) => ({ id: `plugin:${p.id}` as ExportFormat, name: p.title, ext: p.extension, blurb: '由插件提供。', icon: FileCode2, visual: false })),
   ]
   const f = formats.find((x) => x.id === format) ?? formats[0]
 
@@ -65,21 +65,21 @@ function Inner() {
     try {
       const ok = await exportMap(doc, format, { dark, transparent, scale })
       if (ok) {
-        toast(`Exported ${f.name}`, 'success')
+        toast(`已导出 ${f.name}`, 'success')
         ui.setExport(false)
       }
     } catch (e) {
-      toast(`Export failed: ${e instanceof Error ? e.message : e}`, 'error')
+      toast(`导出失败：${e instanceof Error ? e.message : e}`, 'error')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Modal onClose={() => ui.setExport(false)} label="Export" width={780} top="8vh">
+    <Modal onClose={() => ui.setExport(false)} label="导出" width={780} top="8vh">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <h2 className="text-[15px] font-semibold">Export “{doc.meta.title}”</h2>
-        <button className="btn icon" aria-label="Close" onClick={() => ui.setExport(false)}><X size={16} /></button>
+        <h2 className="text-[15px] font-semibold">导出“{doc.meta.title}”</h2>
+        <button className="btn icon" aria-label="关闭" onClick={() => ui.setExport(false)}><X size={16} /></button>
       </div>
       <div className="grid gap-0 sm:grid-cols-[250px_1fr]">
         <div className="space-y-1 border-line p-3 sm:border-r">
@@ -99,25 +99,25 @@ function Inner() {
             <>
               <div className="relative flex min-h-[220px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-line"
                 style={{ background: transparent ? 'repeating-conic-gradient(var(--hover) 0% 25%, transparent 0% 50%) 50% / 16px 16px' : undefined }}>
-                {preview ? <img src={preview} alt="Export preview" className="max-h-[300px] max-w-full object-contain" /> : <Loader2 className="animate-spin text-muted" />}
+                {preview ? <img src={preview} alt="导出预览" className="max-h-[300px] max-w-full object-contain" /> : <Loader2 className="animate-spin text-muted" />}
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <label className="flex items-center gap-2 text-[13px]">
-                  <span className="text-muted">Appearance</span>
+                  <span className="text-muted">外观</span>
                   <span className="seg">
-                    <button className={!dark ? 'on' : ''} onClick={() => setDark(false)}>Light</button>
-                    <button className={dark ? 'on' : ''} onClick={() => setDark(true)}>Dark</button>
+                    <button className={!dark ? 'on' : ''} onClick={() => setDark(false)}>浅色</button>
+                    <button className={dark ? 'on' : ''} onClick={() => setDark(true)}>深色</button>
                   </span>
                 </label>
                 {(format === 'png' || format === 'svg') && (
                   <label className="flex cursor-pointer items-center gap-2 text-[13px]">
                     <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} />
-                    Transparent background
+                    透明背景
                   </label>
                 )}
                 {format !== 'svg' && (
                   <label className="flex items-center gap-2 text-[13px]">
-                    <span className="text-muted">Quality</span>
+                    <span className="text-muted">清晰度</span>
                     <span className="seg">
                       {([1, 2, 3] as const).map((s) => (
                         <button key={s} className={scale === s ? 'on' : ''} onClick={() => setScale(s)}>{s}×</button>
@@ -134,9 +134,9 @@ function Inner() {
             </div>
           )}
           <div className="mt-4 flex items-center justify-between">
-            <span className="text-[12px] text-muted">{Object.keys(doc.nodes).length} ideas</span>
+            <span className="text-[12px] text-muted">{Object.keys(doc.nodes).length} 个主题</span>
             <button className="btn primary" style={{ height: 36, paddingInline: 18 }} onClick={run} disabled={busy}>
-              {busy && <Loader2 size={15} className="animate-spin" />} Export {f.ext}
+              {busy && <Loader2 size={15} className="animate-spin" />} 导出 {f.ext}
             </button>
           </div>
         </div>

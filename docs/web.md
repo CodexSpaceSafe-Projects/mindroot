@@ -1,124 +1,125 @@
-# The web version
+# 网页版
 
-Mindroot also runs in a browser. The web version is the same app as the desktop app, built to static files. The app itself needs no server program and no account: each map is saved in the browser of the user (IndexedDB). The optional Cloud sync adds an account and a sync server (see [sync-cloud.md](sync-cloud.md)).
+Mindroot 可以在浏览器中运行。网页版与桌面版使用同一套应用代码，构建后是静态文件。应用本身无需服务器程序或账号，导图由用户浏览器的 IndexedDB 保存。启用可选的云同步后才需要账号和同步服务器，详见[云同步指南](sync-cloud.md)。
 
-The public copy is at <https://mindroot.app>.
+公开网站位于 <https://mindroot.app>。
 
-## What is different from the desktop app
+## 网页版与桌面版对照
 
-| | Desktop | Web |
+| 功能 | 桌面版 | 网页版 |
 |---|---|---|
-| Where maps are kept | Files in the vault folder | The browser (IndexedDB), for each browser and device apart |
-| Git sync, version history | Yes | No (needs Git on the computer) |
-| Cloud sync (account, any device) | Yes (not in the desktop app: the email link is pasted) | Yes, with passkeys |
-| Quick capture shortcut | Yes | No |
-| Secrets (AI key) | A private file or the operating system keychain | The browser session only; type the key again after you close the tab |
-| Automatic update | Signed updater | A reload gets the newest version |
-| Import, export, layouts, notes, themes, presentation | Yes | Yes |
-| Live collaboration | Yes | Yes, with a relay you run |
-| AI assistant | Yes | Only with a service that allows calls from a browser (CORS) |
+| 导图存储 | 资料库文件夹内的文件 | 浏览器的 IndexedDB。每台设备上的各浏览器单独存储。 |
+| Git 同步和版本历史 | 支持 | 不支持，需要使用安装了 Git 的电脑。 |
+| 云同步（账号、多设备） | 支持，需将邮件里的登录链接粘贴到应用。 | 支持，也可使用通行密钥。 |
+| 快速记录快捷键 | 支持 | 不支持 |
+| 密钥（AI API 密钥） | 私有文件或系统钥匙串 | 仅保存在当前标签页。关闭后需重新输入。 |
+| 自动更新 | 通过签名更新程序 | 重新加载页面即可取得新版。 |
+| 导入、导出、布局、笔记、主题、演示 | 支持 | 支持 |
+| 实时协作 | 支持 | 支持，需自行运行中继服务器。 |
+| AI 助手 | 支持 | 需要允许浏览器跨域请求（CORS）的 AI 服务。 |
 
-A browser can delete the data of a site when the disk is full, and "Clear site data" deletes all maps. The app asks the browser for persistent storage, but a browser can refuse. Export important maps (JSON) as a backup. The dashboard shows a short notice about this until the user closes it.
+磁盘空间不足时，浏览器可能清理网站数据。手动清除网站数据也会删除所有导图。应用会向浏览器申请持久化存储，但浏览器可以拒绝。可定期将重要导图导出为 JSON 备份。导图库会显示简短说明，用户可以关闭提示。
 
-## Build
+## 构建
 
 ```bash
 pnpm install
-pnpm build:web    # static files in dist/ (about 5 MB): the landing page at /, the app at /app/
-pnpm preview      # serve dist/ on this computer to try it
+pnpm build:web    # 静态文件位于 dist/（约 5 MB），首页为 /，应用为 /app/
+pnpm preview      # 在本机提供 dist/ 以供预览
 ```
 
-The app uses no server routes: all navigation is in the URL hash. A plain static file server is enough, and no rewrite rule is necessary.
+所有导航都使用 URL 片段，普通静态文件服务器即可托管，无需设置服务器路由或重写规则。
 
-## Deploy to your own server
+## 部署到自己的服务器
 
-1. Point the DNS records of the domain (`A` and `AAAA`) to the server.
-2. Make the folder on the server, for example `/var/www/mindroot.app`, and let your SSH user write to it.
-3. Add the site to the web server. Ready configurations: [`deploy/web/Caddyfile`](../deploy/web/Caddyfile) (Caddy gets the certificate itself) and [`deploy/web/nginx.conf`](../deploy/web/nginx.conf).
-4. Copy the build:
+1. 将域名的 DNS 记录（`A` 和 `AAAA`）指向服务器。
+2. 在服务器上创建目录，例如 `/var/www/mindroot.app`，并赋予 SSH 用户写入权限。
+3. 将站点添加到 Web 服务器。可使用 Caddy（自动获取证书）或 nginx 的配置示例，见 [Caddyfile](../deploy/web/Caddyfile) 和 [nginx.conf](../deploy/web/nginx.conf)。
+4. 使用以下命令复制构建产物。
 
 ```bash
-scripts/deploy-web.sh --host you@server --dry-run   # show what would change
-scripts/deploy-web.sh --host you@server             # build, copy, then check the address
+scripts/deploy-web.sh --host you@server --dry-run   # 预览改动
+scripts/deploy-web.sh --host you@server             # 构建、复制并检查访问地址
 ```
 
-### Caddy in Docker
+### 在 Docker 中运行 Caddy
 
-If a Caddy container holds ports 80 and 443 and reads one file per site from a `sites` folder, do steps 2 and 3 with one command:
+如果 Caddy 容器已监听 80 和 443 端口，并从 `sites` 目录读取各站点的配置，可以用以下命令完成上述第 2、3 步。
 
 ```bash
-scripts/setup-web-docker.sh --host you@server --dry-run   # show the steps
-scripts/setup-web-docker.sh --host you@server             # set up
+scripts/setup-web-docker.sh --host you@server --dry-run   # 预览步骤
+scripts/setup-web-docker.sh --host you@server             # 配置站点
 ```
 
-It starts a small container (`mindroot-web`, files in [`deploy/web/docker`](../deploy/web/docker)) that serves the static files on the shared Docker network with no public port. Then it adds one site file to the edge Caddy and reloads it. A configuration that the edge refuses is rolled back. No other container is restarted. `--remove` undoes the setup. If the site is behind the Cloudflare proxy and you use Cloudflare Web Analytics, add `--cloudflare-analytics`: it allows the analytics script in the security policy (`--script-src <origin>` does the same for another origin). `--help` lists the options for other folder, container and network names.
+脚本会启动一个小型容器（`mindroot-web`），在共享 Docker 网络上提供静态文件，无需公开端口，配置位于 [`deploy/web/docker`](../deploy/web/docker)。之后脚本会向对外提供服务的 Caddy 添加站点配置并重新加载。如果 Caddy 拒绝配置，脚本会回滚本次变更。其他容器不会重启。可用 `--remove` 撤销配置。如果站点位于 Cloudflare 代理后方且启用了 Cloudflare Web Analytics，请添加 `--cloudflare-analytics`，让安全策略允许加载统计脚本。若要允许其他来源，使用 `--script-src <origin>`。用 `--help` 查看目录、容器和网络名称等选项。
 
-`scripts/deploy-web.sh --help` lists all options (`--path`, `--port`, `--url`, `--skip-build`, `--no-check`). After the copy, the script checks that the address answers with HTTP 200 and serves the build it just made.
+运行 `scripts/deploy-web.sh --help` 可查看 `--path`、`--port`、`--url`、`--skip-build` 和 `--no-check` 等选项。复制完成后，脚本会检查站点是否返回 HTTP 200，以及响应是否来自刚才部署的构建。
 
-For a domain other than `mindroot.app`, change the domain in the web server configuration and the `og:url`, `og:image` and `canonical` lines in `index.html`.
+使用非 `mindroot.app` 域名时，请修改 Web 服务器配置中的域名，以及 `index.html` 中的 `og:url`、`og:image` 和 `canonical`。
 
-## What the server must send
+## 服务器响应头
 
-The two configurations set these. If you use another server or a CDN, set them there:
+上面两种配置都已设置所需响应头。使用其他服务器或 CDN 时也应保留这些设置。
 
-- **Content-Security-Policy.** Scripts only from the site itself (`blob:` is for installed plugins). `connect-src` allows `https:` and `wss:`, because the user chooses the AI service and the collaboration relay.
-- **Cache-Control.** `immutable` for `/assets/*` (the file names contain a hash). `no-cache` for all other files, so a new deploy shows on the next visit.
-- **Strict-Transport-Security**, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `frame-ancestors 'none'` (in the policy) so that no other site can put the app in a frame.
+- **Content-Security-Policy** 仅允许加载站点自身的脚本，`blob:` 用于已安装插件。`connect-src` 允许 `https:` 和 `wss:`，以便用户选择 AI 服务和协作中继。
+- **Cache-Control** 将带内容哈希的 `/assets/*` 设为 `immutable`，其他文件设为 `no-cache`，使下次访问可以取得新版。
+- 另需设置 **Strict-Transport-Security**、`X-Content-Type-Options: nosniff` 和 `Referrer-Policy`。在内容安全策略中设置 `frame-ancestors 'none'`，防止其他站点将应用嵌入框架。
 
-## Install as an app and offline start
+## 安装到设备并离线启动
 
-The web version is a PWA. On a phone, a tablet or a computer the user can install it, and it then opens in its own window and starts with no network.
+网页版是渐进式网页应用（PWA）。在手机、平板或电脑上安装后，可在独立窗口中使用，也可离线启动。
 
-- **Service worker** (`public/sw.js`). `scripts/web-layout.mjs` fills in the list of files to keep (the app page, the icons, every file under `/assets/`) and a `BUILD` id that changes with the files, so each deploy gives a new cache and the old one is deleted. `/assets/*` is cache first (the names hold a hash). The app page is network first with a 4 second limit, then the kept copy. Other sites and `/api/*` are never touched. The first visit downloads about 4.5 MB (all files, so the app also works offline for features the user has not opened yet).
-- **Registered only on the release build of the web version** (`src/io/pwa.ts`). The desktop app and `pnpm dev` do not register it.
-- **Install button.** Chrome, Edge and Samsung Internet send an install event; the notice on the dashboard then shows an **Install** button. Safari on iPhone and iPad has no such event, so the notice shows the steps: Share, then Add to Home Screen. An installed app shows nothing. Install matters for data safety: iOS deletes the data of a site after 7 days without a visit, but not the data of an installed app.
-- **Safe areas.** `#root` has padding from `env(safe-area-inset-*)`, so the app keeps clear of the notch and the home indicator. On a computer these are 0.
+- **Service Worker**（`public/sw.js`）。`scripts/web-layout.mjs` 会填入需缓存的文件列表，包括应用页面、图标和 `/assets/` 下的全部文件。文件变化时会生成新的 `BUILD` ID，使部署后创建新缓存并清理旧缓存。`/assets/*` 优先走缓存，文件名已包含哈希。应用页面优先请求网络，超时 4 秒后改用缓存。Service Worker 不会处理其他站点和 `/api/*`。首次访问会下载约 4.5 MB 的完整资源，离线时也可以使用此前未打开过的功能。
+- **仅网页版发行构建注册 Service Worker**（`src/io/pwa.ts`）。桌面应用和 `pnpm dev` 不注册。
+- **安装按钮。** Chrome、Edge 和 Samsung Internet 会发送安装事件，此时导图库的提示中会出现「安装」按钮。iPhone 和 iPad 上的 Safari 不发送此事件，提示会说明如何使用「共享 → 添加到主屏幕」。安装后不再显示提示。iOS 可能清理 7 天未访问的网站数据，已安装应用的数据不会因此被清理。
+- **安全区域。** `#root` 使用 `env(safe-area-inset-*)` 设置内边距，避开刘海和主屏幕指示条。这些值在电脑上为 0。
 
-Check a build, or the live site, with a real browser (service worker, kept files, offline start):
+可以在真实浏览器中验证构建或线上站点的 Service Worker、缓存文件和离线启动。
 
 ```bash
-pnpm build:web && pnpm preview          # in one terminal
-node scripts/check-pwa.mjs              # in another; or: node scripts/check-pwa.mjs https://mindroot.app
+pnpm build:web && pnpm preview          # 在一个终端运行
+node scripts/check-pwa.mjs              # 在另一个终端运行，也可加参数 https://mindroot.app
 ```
 
-A new service worker replaces the old one at once and the page uses it from the next visit. A tab that was open during a deploy may fail to load a file that the deploy removed; a reload fixes it.
+新的 Service Worker 会立即替换旧版本，页面会在下次访问时使用它。若标签页在部署过程中一直打开，而旧文件已被移除，可能出现加载失败。重新加载页面即可恢复。
 
-## Not built yet
+## 尚未实现的功能
 
-- Native iOS and Android apps (Tauri mobile). The desktop Rust code first needs desktop-only guards for `global-shortcut`, `updater`, `process` and `keyring`. The sync they will use is built: [sync-cloud.md](sync-cloud.md).
+- 基于 Tauri Mobile 的原生 iOS 和 Android 应用。桌面端 Rust 代码需要先限制 `global-shortcut`、`updater`、`process` 和 `keyring` 只在桌面端使用。移动端所需的同步功能已实现，见[云同步指南](sync-cloud.md)。
 
-## Cloud sync in the web version
+## 网页版云同步
 
-Settings → Cloud sync keeps the maps of this browser in step with the sync server, so the same maps are on a phone, a tablet and other computers. It needs an account (an email link or a passkey) and is off until the user turns it on. See [sync-cloud.md](sync-cloud.md). On the website the app and the API share one address (`mindroot.app/api/*`), so the session is an HttpOnly cookie that lasts 90 days. For a server on another address the web version keeps a token for the tab only. The service worker never keeps `/api/*`.
+打开「设置 → 云同步」可将此浏览器的导图同步到服务器，让手机、平板和其他电脑访问同一批导图。云同步默认关闭，开启时需使用邮件链接或通行密钥登录。详见[云同步指南](sync-cloud.md)。
 
-## The landing page
+公开网站的应用和 API 使用同一地址（`mindroot.app/api/*`），会话保存在有效期为 90 天的 HttpOnly Cookie 中。如果服务器使用另一地址，网页版只在当前标签页内保留令牌。Service Worker 不缓存 `/api/*`。
 
-The website has two pages:
+## 网站首页
 
-| Address | What | Source |
+网站由以下两个页面组成。
+
+| 地址 | 页面 | 源码 |
 |---|---|---|
-| `/` | The landing page: static HTML, so search engines can read it | `site/index.html`, `site/landing.css`, `site/landing.ts` |
-| `/app/` | The app | `index.html`, `src/` |
+| `/` | 静态 HTML 首页，搜索引擎可以读取 | `site/index.html`、`site/landing.css`、`site/landing.ts` |
+| `/app/` | 应用 | `index.html`、`src/` |
 
-- `pnpm build:web` builds both and then runs `scripts/web-layout.mjs`, which puts each page at its address. `pnpm build` (used by the desktop app) builds the app only, at `/`.
-- In development (`pnpm dev`) the app is at `/` and the landing page at `/site/`. A link to `/app/` goes to the app.
-- Maps do not move: the browser keeps them for the whole site, not for one address.
-- The landing page uses no framework. Its download links come from the same code as the dialog in the app (`src/core/download.ts`). All motion stops for people who ask their system for reduced motion.
-- The screenshots in `site/img/` are smaller copies of `docs/screenshots/`. To make them again: `cwebp -q 80 -resize 1800 0 docs/screenshots/<name>.png -o site/img/<name>.webp`.
+- `pnpm build:web` 构建两个页面，再运行 `scripts/web-layout.mjs` 将它们放到对应路径。`pnpm build` 只构建位于 `/` 的应用，供桌面应用使用。
+- 开发时（`pnpm dev`），应用位于 `/`，首页位于 `/site/`。访问 `/app/` 也会进入应用。
+- 浏览器按站点保存导图，因此这两种路径布局都会访问同一份数据。
+- 首页不使用框架，下载链接与应用对话框共用 `src/core/download.ts` 的代码。若用户在系统中启用了减少动态效果，首页会停用所有动画。
+- `site/img/` 的截图是 `docs/screenshots/` 内原图的缩小副本。可以运行 `cwebp -q 80 -resize 1800 0 docs/screenshots/<name>.png -o site/img/<name>.webp` 重新生成。
 
-## Search engines and AI assistants
+## 搜索引擎和 AI 助手
 
-The page is an app that needs JavaScript, and most crawlers do not run JavaScript. These files tell them what Mindroot is:
+应用本身需要 JavaScript，大部分爬虫不会运行脚本。以下文件供爬虫读取 Mindroot 的信息。
 
-| File | Purpose |
+| 文件 | 用途 |
 |---|---|
-| `public/llms.txt` | A short description with links, in the [llms.txt](https://llmstxt.org) format |
-| `public/llms-full.txt` | The full description: features, install steps, limits, common questions |
-| `public/robots.txt`, `public/sitemap.xml` | Allow all crawlers and list the pages |
-| `site/index.html` | The landing page: the text itself, the description and preview tags, and structured data (`SoftwareApplication`, `FAQPage`) |
-| `index.html` | The app page. It has a `<noscript>` block with the main facts; on the website it is marked `noindex`, so search results show the landing page |
+| `public/llms.txt` | 使用 [llms.txt](https://llmstxt.org) 格式提供简要介绍及链接 |
+| `public/llms-full.txt` | 提供功能、安装步骤、限制和常见问题等完整信息 |
+| `public/robots.txt` 和 `public/sitemap.xml` | 允许爬虫访问并列出页面 |
+| `site/index.html` | 网页首页、描述和预览元标记，以及 `SoftwareApplication` 和 `FAQPage` 结构化数据 |
+| `index.html` | 应用页面，在 `<noscript>` 中提供概要。网站将其标为 `noindex`，搜索结果会显示网站首页。 |
 
-Keep them in step with the app: when a feature, a platform or a limit changes, change `llms.txt`, `llms-full.txt` and the landing page in the same pull request. A wrong statement there is repeated by assistants for a long time.
+功能、支持的平台或限制发生变化时，请在同一拉取请求中更新 `llms.txt`、`llms-full.txt` 及网站首页。错误信息可能长期被 AI 助手引用。
 
-If the site is behind Cloudflare, check **Security → Bots** in the dashboard: "Block AI bots" and "AI Labyrinth" must be off, or the assistants cannot read the site.
-
+如果网站使用 Cloudflare 代理，请在控制面板的「Security → Bots」中核对「Block AI bots」和「AI Labyrinth」。要让 AI 助手读取网站，需要关闭这两项功能。

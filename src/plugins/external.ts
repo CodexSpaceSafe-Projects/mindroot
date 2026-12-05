@@ -20,14 +20,14 @@ export type ModuleImporter = (code: string) => Promise<any>
 
 export function validateManifest(raw: unknown): PluginManifest | string {
   const m = raw as Partial<PluginManifest> | null
-  if (!m || typeof m !== 'object') return 'manifest.json is not an object'
-  if (typeof m.id !== 'string' || !ID.test(m.id) || m.id.includes('..')) return 'manifest "id" must be lower-case letters, digits, dots, dashes (e.g. acme.word-count)'
-  if (typeof m.name !== 'string' || !m.name.trim()) return 'manifest "name" is missing'
-  if (typeof m.version !== 'string') return 'manifest "version" is missing'
+  if (!m || typeof m !== 'object') return 'manifest.json 必须为 JSON 对象'
+  if (typeof m.id !== 'string' || !ID.test(m.id) || m.id.includes('..')) return '清单中的 "id" 只能包含小写字母、数字、点和连字符（例如 acme.word-count）'
+  if (typeof m.name !== 'string' || !m.name.trim()) return '清单缺少 "name" 字段'
+  if (typeof m.version !== 'string') return '清单缺少 "version" 字段'
   const api = (m as { api?: unknown }).api
-  if (api !== undefined && !SUPPORTED_API_VERSIONS.includes(api as number)) return `needs plugin API ${String(api)}, this app has ${PLUGIN_API_VERSION}`
+  if (api !== undefined && !SUPPORTED_API_VERSIONS.includes(api as number)) return `需要插件 API ${String(api)}，当前应用版本为 ${PLUGIN_API_VERSION}`
   const main = m.main ?? 'index.js'
-  if (typeof main !== 'string' || !/^[A-Za-z0-9._-]+$/.test(main) || main.startsWith('.')) return 'manifest "main" must be a file name in the plugin folder'
+  if (typeof main !== 'string' || !/^[A-Za-z0-9._-]+$/.test(main) || main.startsWith('.')) return '清单中的 "main" 必须是插件文件夹内的文件名'
   const permissions = Array.isArray(m.permissions) ? m.permissions.filter((p): p is PluginPermission => p === 'native' || p === 'net' || p === 'secrets') : []
   return { id: m.id, name: m.name.trim(), version: m.version, description: typeof m.description === 'string' ? m.description : undefined, main, permissions }
 }
@@ -61,18 +61,18 @@ export async function discoverPlugins(files: PluginFiles, importer: ModuleImport
   for (const { dir, manifest: raw } of entries) {
     const m = validateManifest(raw)
     if (typeof m === 'string') {
-      out.push({ plugin: { manifest: { id: `invalid.${dir}`, name: typeof (raw as any)?.name === 'string' ? (raw as any).name : dir, version: '?' }, activate() {} }, builtin: false, error: `${dir}: ${m}` })
+      out.push({ plugin: { manifest: { id: `invalid.${dir}`, name: typeof (raw as any)?.name === 'string' ? (raw as any).name : dir, version: '?' }, activate() {} }, builtin: false, error: `${dir}：${m}` })
       continue
     }
     if (seen.has(m.id)) {
-      out.push({ plugin: { manifest: m, activate() {} }, builtin: false, error: `The id "${m.id}" is already used by another plugin.` })
+      out.push({ plugin: { manifest: m, activate() {} }, builtin: false, error: `ID「${m.id}」已被其他插件使用。` })
       continue
     }
     seen.add(m.id)
     try {
       const mod = await importer(await files.read(dir, m.main!))
       const impl = mod?.default ?? mod?.plugin
-      if (!impl || typeof impl.activate !== 'function') throw new Error('the script must export default { activate(ctx) { ... } }')
+      if (!impl || typeof impl.activate !== 'function') throw new Error('脚本必须包含 export default { activate(ctx) { ... } }')
       out.push({ plugin: { manifest: m, activate: (ctx) => impl.activate(ctx), deactivate: () => impl.deactivate?.() }, builtin: false })
     } catch (e) {
       out.push({ plugin: { manifest: m, activate() {} }, builtin: false, error: e instanceof Error ? e.message : String(e) })

@@ -3,7 +3,7 @@ import { newMap, node, shoot } from './helpers'
 
 async function palette(page: import('@playwright/test').Page, text: string) {
   await page.keyboard.press('Control+k')
-  await page.getByPlaceholder(/command/i).fill(text)
+  await page.getByRole('textbox', { name: '搜索命令' }).fill(text)
   await page.keyboard.press('Enter')
 }
 
@@ -11,11 +11,11 @@ test('group two siblings, add a bracket, undo removes them', async ({ page }) =>
   await newMap(page, '# Root\n- A\n  - A1\n- B\n- C')
   await node(page, 'B').click()
   await node(page, 'C').click({ modifiers: ['Shift'] })
-  await palette(page, 'Group selected')
+  await palette(page, '添加分组边界')
   await expect(page.locator('[data-group]')).toHaveCount(1)
-  await palette(page, 'summary bracket')
+  await palette(page, '添加概要括号')
   await expect(page.locator('[data-summary]')).toHaveCount(1)
-  await expect(page.locator('[data-summary] text')).toHaveText('Summary')
+  await expect(page.locator('[data-summary] text')).toHaveText('概要')
   await shoot(page, 'arrange')
   await page.keyboard.press('Control+z')
   await expect(page.locator('[data-summary]')).toHaveCount(0)
@@ -27,8 +27,8 @@ test('grouping non-siblings shows a message and changes nothing', async ({ page 
   await newMap(page, '# Root\n- A\n  - A1\n- B')
   await node(page, 'A1').click()
   await node(page, 'B').click({ modifiers: ['Shift'] })
-  await palette(page, 'Group selected')
-  await expect(page.getByText(/share the same parent/)).toBeVisible()
+  await palette(page, '添加分组边界')
+  await expect(page.getByText(/请选择父节点相同的节点进行分组/)).toBeVisible()
   await expect(page.locator('[data-group]')).toHaveCount(0)
 })
 

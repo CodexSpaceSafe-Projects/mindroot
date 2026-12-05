@@ -12,7 +12,13 @@ export function formatBytes(n: number): string {
 
 /** `unlimited` comes from the server (a private deployment may have none); the number it sends then means nothing. */
 export function formatLimit(limit: number, fmt: (n: number) => string, unlimited?: boolean): string {
-  return unlimited ? 'no limit' : fmt(limit)
+  return unlimited ? '不限' : fmt(limit)
+}
+
+export function formatPlan(plan: string): string {
+  if (plan === 'free') return '免费套餐'
+  if (plan === 'paid') return '付费套餐'
+  return `${plan} 套餐`
 }
 
 export function percent(used: number, limit: number, unlimited?: boolean): number {

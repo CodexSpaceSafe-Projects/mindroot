@@ -1,22 +1,22 @@
-name: Feature request
-description: Propose an idea or an improvement
+name: 功能建议
+description: 提出新功能或改进建议
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: What problem do you want to solve?
-      description: Describe the moment when you needed this.
+      label: 你想解决什么问题？
+      description: 请描述你在哪种场景下需要这项功能。
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: Your idea
-      description: How could it work? Could it be a plugin (docs/plugins.md)?
+      label: 你的建议
+      description: 你希望它如何工作？能否通过插件实现？请参阅 docs/plugins.md。
   - type: checkboxes
     id: help
     attributes:
-      label: Help
+      label: 参与实现
       options:
-        - label: I can open a pull request for this
+        - label: 我可以为此提交拉取请求

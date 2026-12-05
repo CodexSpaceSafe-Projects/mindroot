@@ -12,7 +12,7 @@ export function openMap(mapId: string, nodeId?: string) {
 /** Follow a node's map link, with a plain message when the target is gone or in the trash. */
 export function followMapLink(link: { mapId: string; nodeId?: string }, metas: MapMeta[] = useLibrary.getState().items) {
   const status = metas.length ? linkStatus(link, metas) : 'ok'
-  if (status === 'missing') return toast('That map is not in your library any more', 'error')
-  if (status === 'trashed') return toast('That map is in the trash. Restore it to open the link', 'error')
+  if (status === 'missing') return toast('导图库中找不到这张导图', 'error')
+  if (status === 'trashed') return toast('这张导图在回收站中。恢复后即可打开链接', 'error')
   openMap(link.mapId, link.nodeId)
 }

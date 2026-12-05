@@ -3,14 +3,14 @@ import { mkdirSync } from 'node:fs'
 
 export async function openApp(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('banner').getByRole('button', { name: 'New map' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('button', { name: '新建导图' })).toBeVisible()
 }
 
 /** Create a map from a Markdown outline through the Import button, then open it. */
 export async function newMap(page: Page, outline = '# Root\n- A\n  - A1\n- B\n- C') {
   await openApp(page)
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await page.getByRole('button', { name: '导入' }).click()
   await (await chooser).setFiles({ name: 'map.md', mimeType: 'text/markdown', buffer: Buffer.from(outline) })
   await expect(page.locator('[data-node-id]').first()).toBeVisible()
 }

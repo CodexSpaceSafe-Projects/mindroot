@@ -63,27 +63,27 @@ pub fn install_zip(bytes: &[u8], expected_sha256: &str, expected_id: &str, shown
     validate_plugin_id(expected_id)?;
     let expected = expected_sha256.to_ascii_lowercase();
     if !is_sha256(&expected) {
-        return Err("The gallery entry has no valid SHA-256".into());
+        return Err("插件库条目缺少有效的 SHA-256 校验值".into());
     }
     let actual = hex(&Sha256::digest(bytes));
     if actual != expected {
-        return Err("The downloaded file does not match its SHA-256, so it was not installed".into());
+        return Err("下载文件的 SHA-256 校验值不匹配，已取消安装".into());
     }
 
-    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|_| "The download is not a valid zip file".to_string())?;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|_| "下载文件的 ZIP 格式无效".to_string())?;
     if zip.len() > MAX_ENTRIES {
-        return Err("The plugin has too many files".into());
+        return Err("插件中的文件过多".into());
     }
 
     // names first: they decide if there is a single top folder to strip
     let mut names = Vec::new();
     for i in 0..zip.len() {
         let f = zip.by_index(i).map_err(|e| e.to_string())?;
-        let rel = safe_entry_path(f.name()).ok_or_else(|| format!("The plugin contains an unsafe path: {:?}", f.name()))?;
+        let rel = safe_entry_path(f.name()).ok_or_else(|| format!("插件包含不安全的路径：{:?}", f.name()))?;
         names.push((i, rel, f.is_dir(), f.unix_mode().map(|m| m & 0o170000 == 0o120000).unwrap_or(false)));
     }
     if names.iter().any(|(_, _, _, symlink)| *symlink) {
-        return Err("The plugin contains a link, which is not allowed".into());
+        return Err("插件包含不支持的符号链接".into());
     }
     let strip = {
         let firsts: Vec<_> = names.iter().map(|(_, p, _, _)| p.components().next().map(|c| c.as_os_str().to_owned())).collect();
@@ -119,28 +119,28 @@ pub fn install_zip(bytes: &[u8], expected_sha256: &str, expected_id: &str, shown
             f.by_ref().take(room + 1).read_to_end(&mut buf).map_err(|e| e.to_string())?;
             total += buf.len() as u64;
             if total > MAX_UNPACKED {
-                return Err("The plugin is too large when unpacked".into());
+                return Err("插件解压后的大小超过上限".into());
             }
             let mut out = fs::OpenOptions::new().write(true).create_new(true).open(&target).map_err(|e| e.to_string())?;
             out.write_all(&buf).map_err(|e| e.to_string())?;
         }
-        let manifest_text = fs::read_to_string(tmp.join("manifest.json")).map_err(|_| "The plugin has no manifest.json".to_string())?;
-        let manifest: Value = serde_json::from_str(&manifest_text).map_err(|_| "manifest.json is not valid JSON".to_string())?;
-        let id = manifest.get("id").and_then(Value::as_str).ok_or("manifest.json has no id")?.to_string();
+        let manifest_text = fs::read_to_string(tmp.join("manifest.json")).map_err(|_| "插件缺少 manifest.json".to_string())?;
+        let manifest: Value = serde_json::from_str(&manifest_text).map_err(|_| "manifest.json 的 JSON 格式无效".to_string())?;
+        let id = manifest.get("id").and_then(Value::as_str).ok_or("manifest.json 缺少 id")?.to_string();
         validate_plugin_id(&id)?;
         if id != expected_id {
-            return Err(format!("The plugin says it is {id:?}, but the gallery entry is {expected_id:?}, so it was not installed"));
+            return Err(format!("插件 ID {id:?} 与插件库条目 {expected_id:?} 不匹配，已取消安装"));
         }
         let asked: Vec<&str> = manifest.get("permissions").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
         if let Some(extra) = asked.iter().find(|p| !shown_permissions.iter().any(|s| s == **p)) {
-            return Err(format!("The plugin asks for the permission {extra:?}, which the gallery did not show, so it was not installed"));
+            return Err(format!("插件请求了插件库中未列出的权限 {extra:?}，已取消安装"));
         }
         let main = manifest.get("main").and_then(Value::as_str).unwrap_or("index.js");
         if main.is_empty() || main.starts_with('.') || !main.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) {
-            return Err("manifest.json has an unsafe \"main\" file name".into());
+            return Err("manifest.json 中的 \"main\" 文件名不安全".into());
         }
         if !tmp.join(main).is_file() {
-            return Err(format!("The plugin has no {main}"));
+            return Err(format!("插件缺少 {main}"));
         }
         let dest = plugins_dir.join(&id);
         if dest.exists() {
@@ -167,14 +167,14 @@ pub async fn plugin_install<R: Runtime>(app: AppHandle<R>, url: String, sha256: 
         .user_agent("Mindroot")
         .build()
         .map_err(|e| e.to_string())?;
-    let mut res = client.get(url).send().await.map_err(|e| format!("Download failed: {}", e.without_url()))?;
+    let mut res = client.get(url).send().await.map_err(|e| format!("下载失败：{}", e.without_url()))?;
     if !res.status().is_success() {
-        return Err(format!("Download failed: the server answered {}", res.status().as_u16()));
+        return Err(format!("下载失败，服务器返回状态码 {}", res.status().as_u16()));
     }
     let mut bytes: Vec<u8> = Vec::new();
-    while let Some(chunk) = res.chunk().await.map_err(|e| format!("Download failed: {}", e.without_url()))? {
+    while let Some(chunk) = res.chunk().await.map_err(|e| format!("下载失败：{}", e.without_url()))? {
         if bytes.len() + chunk.len() > MAX_DOWNLOAD {
-            return Err("The plugin download is too large (limit 5 MB)".into());
+            return Err("插件下载文件超过 5 MB 上限".into());
         }
         bytes.extend_from_slice(&chunk);
     }
@@ -241,7 +241,7 @@ mod tests {
         let z = make_zip(&[("manifest.json", MANIFEST), ("index.js", b"x")]);
         let e = install_zip(&z, &"0".repeat(64), "acme.hello", &[], &dir).unwrap_err();
         assert!(e.contains("SHA-256"), "{e}");
-        assert!(install_zip(b"not a zip at all", &sha(b"not a zip at all"), "acme.hello", &[], &dir).unwrap_err().contains("zip"));
+        assert!(install_zip(b"not a zip at all", &sha(b"not a zip at all"), "acme.hello", &[], &dir).unwrap_err().contains("ZIP"));
         assert!(install_zip(&z, "short", "acme.hello", &[], &dir).is_err());
         assert!(!dir.join("acme.hello").exists());
         // upper-case hex from a hand-written index is fine
@@ -254,7 +254,7 @@ mod tests {
             let dir = tmp("slip");
             let z = make_zip(&[("manifest.json", MANIFEST), ("index.js", b"x"), (bad, b"evil")]);
             let e = install_zip(&z, &sha(&z), "acme.hello", &[], &dir).unwrap_err();
-            assert!(e.contains("unsafe path"), "{bad}: {e}");
+            assert!(e.contains("不安全的路径"), "{bad}: {e}");
             assert!(!dir.join("acme.hello").exists(), "{bad}");
             assert!(!dir.parent().unwrap().join("evil.js").exists(), "{bad}");
         }
@@ -297,7 +297,7 @@ mod tests {
         let good = make_zip(&[("manifest.json", br#"{"id":"acme.other","name":"Other","version":"1.0.0"}"#), ("index.js", b"keep")]);
         install_zip(&good, &sha(&good), "acme.other", &[], &dir).unwrap();
         let e = install_zip(&z, &sha(&z), "acme.other", &[], &dir).unwrap_err();
-        assert!(e.contains("gallery entry"), "{e}");
+        assert!(e.contains("插件库条目"), "{e}");
         assert_eq!(fs::read(dir.join("acme.other/index.js")).unwrap(), b"keep");
         assert!(!dir.join("acme.hello").exists());
         assert!(install_zip(&z, &sha(&z), "../x", &[], &dir).is_err());
@@ -321,7 +321,7 @@ mod tests {
         let dir = tmp("bomb");
         let half = vec![b'a'; (MAX_UNPACKED as usize) / 2 + 1000];
         let z = make_zip(&[("manifest.json", MANIFEST), ("index.js", &half), ("more.js", &half)]);
-        assert!(install_zip(&z, &sha(&z), "acme.hello", &[], &dir).unwrap_err().contains("too large"));
+        assert!(install_zip(&z, &sha(&z), "acme.hello", &[], &dir).unwrap_err().contains("超过上限"));
         assert!(!dir.join("acme.hello").exists());
     }
 
@@ -330,6 +330,6 @@ mod tests {
         let dir = tmp("big");
         let big = vec![b'a'; (MAX_UNPACKED as usize) + 10];
         let z = make_zip(&[("manifest.json", MANIFEST), ("index.js", &big)]);
-        assert!(install_zip(&z, &sha(&z), "acme.hello", &[], &dir).unwrap_err().contains("too large"));
+        assert!(install_zip(&z, &sha(&z), "acme.hello", &[], &dir).unwrap_err().contains("超过上限"));
     }
 }

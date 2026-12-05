@@ -9,7 +9,7 @@ const clip = (s: string, n = 300) => s.replace(/\s+/g, ' ').trim().slice(0, n)
 /** Texts of the ancestors of `id`, from the central idea down (not including the node itself). */
 function pathTo(doc: MapDoc, id: string): string[] {
   const out: string[] = []
-  for (let p = doc.nodes[id]?.parentId; p; p = doc.nodes[p]?.parentId ?? null) out.unshift(clip(doc.nodes[p].text) || '(empty)')
+  for (let p = doc.nodes[id]?.parentId; p; p = doc.nodes[p]?.parentId ?? null) out.unshift(clip(doc.nodes[p].text) || '（空）')
   return out
 }
 
@@ -21,48 +21,48 @@ export function branchOutline(doc: MapDoc, id: string, limit = MAX_IDEAS): strin
   const walk = (nid: string, depth: number) => {
     total++
     if (shown < limit) {
-      lines.push(`${'  '.repeat(depth)}- ${clip(doc.nodes[nid].text) || '(empty)'}`)
+      lines.push(`${'  '.repeat(depth)}- ${clip(doc.nodes[nid].text) || '（空）'}`)
       shown++
     }
     for (const c of doc.nodes[nid].children) walk(c, depth + 1)
   }
   walk(id, 0)
-  if (total > shown) lines.push(`(… ${total - shown} more ideas not shown)`)
+  if (total > shown) lines.push(`（另有 ${total - shown} 个节点未显示）`)
   return lines.join('\n')
 }
 
-const BASE = 'You help people build mind maps. Reply with JSON only, with no other text. Write in the same language as the map.'
+const BASE = '你负责协助制作思维导图。请只返回符合格式的 JSON。默认使用简体中文。为保持现有思维导图的语言一致，如果它明确使用其他语言，请沿用该语言。'
 
 function context(doc: MapDoc, id: string): string {
   const path = pathTo(doc, id)
-  return `${path.length ? `Path from the central idea: ${path.join(' > ')}\n\n` : ''}The selected idea and what is under it:\n${branchOutline(doc, id)}`
+  return `${path.length ? `从中心节点出发的路径： ${path.join(' > ')}\n\n` : ''}选中的节点及其子节点：\n${branchOutline(doc, id)}`
 }
 
 export function expandMessages(doc: MapDoc, id: string): ChatMessage[] {
   return [
-    { role: 'system', content: `${BASE} Suggest 3 to 7 new ideas that belong directly under the selected idea. Each is short (at most 8 words) and different from the ones already there. Reply as {"items": ["…", "…"]}.` },
+    { role: 'system', content: `${BASE} 为选中的节点建议 3 到 7 个直接子节点。每个节点简短且与现有节点不同，中文最多 20 个字，其他语言最多 8 个词。回复格式为 {"items": ["…", "…"]}.` },
     { role: 'user', content: context(doc, id) },
   ]
 }
 
 export function gapsMessages(doc: MapDoc, id: string): ChatMessage[] {
   return [
-    { role: 'system', content: `${BASE} Find what is missing: 3 to 6 important topics that belong under the selected idea but are not covered yet. Each is short (at most 8 words). Reply as {"items": ["…", "…"]}.` },
+    { role: 'system', content: `${BASE} 找出选中节点下尚未涉及的 3 到 6 个重要主题。每个主题应简短，中文最多 20 个字，其他语言最多 8 个词。回复格式为 {"items": ["…", "…"]}.` },
     { role: 'user', content: context(doc, id) },
   ]
 }
 
 export function summarizeMessages(doc: MapDoc, id: string): ChatMessage[] {
   return [
-    { role: 'system', content: `${BASE} Summarize the selected idea and everything under it in 2 to 5 sentences. Plain Markdown is allowed. Reply as {"text": "…"}.` },
+    { role: 'system', content: `${BASE} 用 2 到 5 句话总结选中的节点及其所有子节点。可使用 Markdown。回复格式为 {"text": "…"}.` },
     { role: 'user', content: context(doc, id) },
   ]
 }
 
 export function rewriteMessages(doc: MapDoc, id: string): ChatMessage[] {
   return [
-    { role: 'system', content: `${BASE} Rewrite the text of the selected idea so it is clearer and shorter. Keep its meaning. Reply as {"text": "…"}.` },
-    { role: 'user', content: `${context(doc, id)}\n\nText to rewrite: ${clip(doc.nodes[id].text, 500) || '(empty)'}` },
+    { role: 'system', content: `${BASE} 改写选中的节点文本，使其更清楚、更简洁，并保留原意。回复格式为 {"text": "…"}.` },
+    { role: 'user', content: `${context(doc, id)}\n\n待改写的文本： ${clip(doc.nodes[id].text, 500) || '（空）'}` },
   ]
 }
 
@@ -76,12 +76,12 @@ export function generateMessages(source: string): ChatMessage[] {
     {
       role: 'system',
       content:
-        'You make mind maps. Reply with JSON only, with no other text. Write in the same language as the input. ' +
-        'If the input is a short topic or a question, make a map of that topic from what you know. ' +
-        'If the input is a longer text (notes, an article, a transcript), make a map of what the text says and add nothing that is not in it. ' +
-        'The map has a short title, 4 to 7 main branches, and 2 to 5 ideas under each branch. Add a third level only where it helps. ' +
-        'At most 60 ideas in total. Each idea is short (at most 8 words) and is not a full sentence. ' +
-        'Reply as {"title": "…", "children": [{"text": "…", "children": [{"text": "…"}]}]}.',
+        '你负责制作思维导图。请只返回符合格式的 JSON。默认使用简体中文，如果用户明确指定了输出语言，请按指定语言生成。' +
+        '输入为简短主题或问题时，根据已有知识生成该主题的思维导图。' +
+        '输入为长文本（笔记、文章或转录稿）时，思维导图应当忠实概括原文。' +
+        '思维导图应有简短标题和 4 到 7 个主分支，每个分支包含 2 到 5 个节点。可在需要时增加第三级。' +
+        '总节点数最多 60 个。使用短语作为节点文本，中文最多 20 个字，其他语言最多 8 个词。' +
+        '回复格式为 {"title": "…", "children": [{"text": "…", "children": [{"text": "…"}]}]}.',
     },
     { role: 'user', content: text },
   ]

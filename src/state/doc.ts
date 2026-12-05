@@ -345,7 +345,7 @@ export function ungroupSelection(): boolean {
 }
 
 /** Put a labelled bracket over the selected consecutive siblings. False when they are not consecutive siblings. */
-export function summarizeSelection(label = 'Summary'): boolean {
+export function summarizeSelection(label = '概要'): boolean {
   let ok = false
   commit((d) => {
     ok = !!T.summarize(d, get().selection, label)

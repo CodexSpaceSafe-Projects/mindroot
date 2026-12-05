@@ -22,6 +22,6 @@ function mid(a: string, b: string | null): string {
 
 /** A key strictly between `a` and `b`. `null` means "no limit" on that side. Throws if `a` is not below `b`. */
 export function between(a: string | null, b: string | null): string {
-  if (a !== null && b !== null && a >= b) throw new Error('between: the lower key must be smaller than the upper key')
+  if (a !== null && b !== null && a >= b) throw new Error('顺序键的下限必须小于上限')
   return mid(a ?? '', b)
 }

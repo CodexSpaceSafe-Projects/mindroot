@@ -1,7 +1,9 @@
 import { uid } from './ids'
 import { SCHEMA_VERSION, type ChecklistItem, type Group, type MapDoc, type MindNode, type NodeImage, type Relation, type ShapeKind } from './types'
 
-export function createDoc(title = 'Central idea'): MapDoc {
+export const DEFAULT_MAP_TITLE = '中心主题'
+
+export function createDoc(title = DEFAULT_MAP_TITLE): MapDoc {
   const rootId = uid()
   const now = Date.now()
   return {
@@ -85,7 +87,7 @@ export function movable(doc: MapDoc, ids: string[]): string[] {
 
 export function addChild(doc: MapDoc, parentId: string, text = '', index?: number): string {
   const parent = doc.nodes[parentId]
-  if (!parent) throw new Error(`addChild: unknown parent ${parentId}`)
+  if (!parent) throw new Error(`无法添加子节点，找不到父节点 ${parentId}`)
   const id = uid()
   doc.nodes[id] = { id, parentId, children: [], text }
   const at = index === undefined ? parent.children.length : Math.max(0, Math.min(index, parent.children.length))
@@ -332,7 +334,7 @@ export function removeRelation(doc: MapDoc, id: string) {
 
 export function plainTitle(doc: MapDoc): string {
   const t = doc.nodes[doc.root]?.text.replace(/\s+/g, ' ').trim()
-  return t || 'Untitled map'
+  return t || '未命名导图'
 }
 
 /** Refresh the derived `meta` fields. Call before persisting. */

@@ -58,7 +58,7 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
       aria-level={level}
       aria-selected={selected}
       aria-expanded={node.children.length ? !node.collapsed : undefined}
-      aria-label={node.text.replace(/\s+/g, ' ').trim() || 'New idea'}
+      aria-label={node.text.replace(/\s+/g, ' ').trim() || PLACEHOLDER}
     >
       <div style={{ display: 'flex', padding: `${m.padY}px ${m.padX}px 0`, height: m.lines.length * m.lineH }}>
         {node.icon && (
@@ -82,16 +82,16 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
         {m.badgeW > 0 && (
           <span style={{ width: m.badgeW, flex: 'none', display: 'flex', gap: 2, justifyContent: 'flex-end', alignItems: 'flex-start', height: m.lineH, paddingTop: (m.lineH - 14) / 2 }}>
             {node.notes?.trim() && (
-              <span data-badge="notes" title="Has notes" style={badge}><NotebookText size={13} /></span>
+              <span data-badge="notes" title="有笔记" style={badge}><NotebookText size={13} /></span>
             )}
             {node.link && (
               <span data-badge="link" title={node.link} style={badge}><Link2 size={13} /></span>
             )}
             {node.checklist?.length ? (
-              <span data-badge="check" title="Checklist" style={badge}><SquareCheckBig size={13} /></span>
+              <span data-badge="check" title="检查清单" style={badge}><SquareCheckBig size={13} /></span>
             ) : null}
             {node.mapLink ? (
-              <span data-badge="maplink" title="Linked map (click to open)" style={badge}><ArrowUpRight size={13} /></span>
+              <span data-badge="maplink" title="链接的导图（点击打开）" style={badge}><ArrowUpRight size={13} /></span>
             ) : null}
             {node.tags?.length ? (
               <span data-badge="tags" title={node.tags.map((t) => `#${t}`).join(' ')} style={badge}><Hash size={13} /></span>
@@ -120,8 +120,8 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
           data-collapse={node.id}
           className={node.collapsed ? 'collapse-dot' : 'collapse-btn'}
           style={{ ['--dotc' as string]: vis.accent, ...buttonPosition(side, box.w, box.h, node.collapsed ? 22 : 20, -6) }}
-          aria-label={node.collapsed ? `Expand (${node.children.length} hidden)` : 'Collapse'}
-          title={node.collapsed ? 'Expand (Space)' : 'Collapse (Space)'}
+          aria-label={node.collapsed ? `展开（隐藏了 ${node.children.length} 个子节点）` : '折叠'}
+          title={node.collapsed ? '展开（空格）' : '折叠（空格）'}
         >
           {node.collapsed ? node.children.length : <Minus size={12} strokeWidth={2.75} />}
         </button>
@@ -179,6 +179,7 @@ function Editor({ node, m, width }: { node: MindNode; m: NodeMetrics; width: num
       rows={m.lines.length}
       spellCheck
       lang={rtl ? 'fa' : undefined}
+      aria-label="编辑节点文字"
       placeholder={PLACEHOLDER}
       style={{ font: 'inherit', lineHeight: `${m.lineH}px`, height: m.lines.length * m.lineH, width: Math.max(width, 20) }}
       onChange={(e) => {

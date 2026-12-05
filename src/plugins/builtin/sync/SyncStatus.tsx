@@ -10,10 +10,10 @@ export function SyncStatus() {
   const base = 'btn gap-1.5 text-[12px]'
   const open = () => ui.setSettings(true, 'mindroot.sync')
   if (phase === 'syncing')
-    return <button className={base} onClick={open} title="Syncing with Git"><Loader2 size={14} className="animate-spin" /> <span className="hidden md:inline">Syncing…</span></button>
+    return <button className={base} onClick={open} title="正在与 Git 仓库同步"><Loader2 size={14} className="animate-spin" /> <span className="hidden md:inline">同步中…</span></button>
   if (phase === 'error')
-    return <button className={`${base} text-danger`} onClick={open} title={error ?? 'Sync failed'}><AlertTriangle size={14} /> <span className="hidden md:inline">Sync problem</span></button>
+    return <button className={`${base} text-danger`} onClick={open} title={error ?? '同步失败'}><AlertTriangle size={14} /> <span className="hidden md:inline">同步异常</span></button>
   if (phase === 'off')
-    return <button className={`${base} text-muted`} onClick={open} title="Git sync is off"><CloudOff size={14} /> <span className="hidden md:inline">Sync off</span></button>
-  return <button className={`${base} text-muted`} onClick={open} title="Synced with Git"><Check size={14} /> <span className="hidden md:inline">{lastSyncAt ? `Synced ${ago(lastSyncAt)}` : 'Connected'}</span></button>
+    return <button className={`${base} text-muted`} onClick={open} title="Git 同步已关闭"><CloudOff size={14} /> <span className="hidden md:inline">同步已关闭</span></button>
+  return <button className={`${base} text-muted`} onClick={open} title="已与 Git 仓库同步"><Check size={14} /> <span className="hidden md:inline">{lastSyncAt ? `${ago(lastSyncAt)}已同步` : '已连接'}</span></button>
 }

@@ -1,5 +1,6 @@
 import { uid } from './ids'
 import { docFromOutline, parseOutline } from './outline'
+import { DEFAULT_MAP_TITLE } from './tree'
 import type { LayoutKind, MapDoc } from './types'
 
 export interface Template {
@@ -14,101 +15,101 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     id: 'blank',
-    name: 'Blank map',
-    blurb: 'One central idea. Start anywhere.',
+    name: '空白导图',
+    blurb: '从一个中心主题开始，自由展开。',
     layout: 'mindmap',
     themeId: 'mint',
-    outline: '# Central idea',
+    outline: `# ${DEFAULT_MAP_TITLE}`,
   },
   {
     id: 'brainstorm',
-    name: 'Brainstorm',
-    blurb: 'Diverge first, then group and pick.',
+    name: '头脑风暴',
+    blurb: '先发散思路，再归类筛选。',
     layout: 'mindmap',
     themeId: 'sunset',
-    outline: `# Brainstorm topic
-- Questions
-  - Who is this for?
-  - What does success look like?
-- Wild ideas
-  - Idea 1
-  - Idea 2
-- Constraints
-  - Time
-  - Budget
-- Next steps
-  - [ ] Pick the top 3
-  - [ ] Test the riskiest idea`,
+    outline: `# 头脑风暴主题
+- 关键问题
+  - 受众是谁？
+  - 成功的标准是什么？
+- 大胆想法
+  - 想法一
+  - 想法二
+- 限制条件
+  - 时间
+  - 预算
+- 后续行动
+  - [ ] 选出最好的三个想法
+  - [ ] 验证风险最高的想法`,
   },
   {
     id: 'project',
-    name: 'Project plan',
-    blurb: 'Goals, milestones, risks and owners.',
+    name: '项目计划',
+    blurb: '梳理目标、里程碑、风险和负责人。',
     layout: 'right',
     themeId: 'ocean',
-    outline: `# Project name
-- Goal
-  - Outcome we want
-  - How we measure it
-- Milestones
-  - Kick-off
-  - Prototype
-  - Launch
-- Risks
-  - Scope creep
-  - Dependencies
-- Team
-  - Owner
-  - Reviewers`,
+    outline: `# 项目名称
+- 目标
+  - 预期成果
+  - 衡量方式
+- 里程碑
+  - 项目启动
+  - 原型
+  - 发布
+- 风险
+  - 范围蔓延
+  - 依赖项
+- 团队
+  - 负责人
+  - 评审人`,
   },
   {
     id: 'weekly',
-    name: 'Weekly plan',
-    blurb: 'Your week on one page.',
+    name: '每周计划',
+    blurb: '在一张导图上安排一周。',
     layout: 'down',
     themeId: 'forest',
-    outline: `# This week
-- Monday
-  - Top priority
-- Tuesday
-- Wednesday
-- Thursday
-- Friday
-  - Review the week
-- Habits
-  - [ ] Exercise
-  - [ ] Read 20 minutes`,
+    outline: `# 本周
+- 周一
+  - 首要任务
+- 周二
+- 周三
+- 周四
+- 周五
+  - 回顾本周
+- 习惯
+  - [ ] 锻炼
+  - [ ] 阅读 20 分钟`,
   },
   {
     id: 'swot',
-    name: 'SWOT analysis',
-    blurb: 'Strengths, weaknesses, opportunities, threats.',
+    name: 'SWOT 分析',
+    blurb: '梳理优势、劣势、机会和威胁。',
     layout: 'radial',
     themeId: 'grape',
     outline: `# SWOT
-- Strengths
-  - What we do well
-- Weaknesses
-  - What we lack
-- Opportunities
-  - Trends we can use
-- Threats
-  - What could hurt us`,
+- 优势
+  - 我们擅长什么
+- 劣势
+  - 我们缺少什么
+- 机会
+  - 可以把握的趋势
+- 威胁
+  - 可能带来不利影响的因素`,
   },
   {
     id: 'study',
-    name: 'Study notes',
-    blurb: 'Concepts, examples and open questions.',
+    name: '学习笔记',
+    blurb: '整理概念、例子和待解决的问题。',
     layout: 'mindmap',
     themeId: 'mint',
-    outline: `# Subject
-- Key concepts
-  - Concept A
-  - Concept B
-- Examples
-- Open questions
-  - What is still unclear?
-- Summary`,
+    outline: `# 学习主题
+- 核心概念
+  - 概念 A
+  - 概念 B
+- 例子
+- 待解决的问题
+  - 还有哪些地方没弄明白？
+- 总结`,
   },
 ]
 

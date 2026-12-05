@@ -32,8 +32,8 @@ async function setUp(page: Page, c: Computer, release: string | null) {
 }
 
 const openDialog = async (page: Page) => {
-  await page.getByRole('banner').getByRole('button', { name: 'Download the desktop app' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Download the desktop app' })
+  await page.getByRole('banner').getByRole('button', { name: '下载桌面版' }).click()
+  const dialog = page.getByRole('dialog', { name: '下载桌面版' })
   await expect(dialog).toBeVisible()
   return dialog
 }
@@ -42,14 +42,14 @@ test('a Mac with Apple Silicon gets the Apple Silicon installer of the newest re
   await setUp(page, MAC, '9.8.7')
   const dialog = await openDialog(page)
   const main = dialog.getByTestId('download-main')
-  await expect(main).toContainText('Download for macOS')
-  await expect(main).toContainText('Apple Silicon')
-  await expect(main).toHaveAttribute('href', 'https://github.com/falhad/mindroot/releases/download/v9.8.7/Mindroot_9.8.7_aarch64.dmg')
-  await expect(dialog).toContainText('Version 9.8.7')
+  await expect(main).toContainText('下载 macOS 版')
+  await expect(main).toContainText('Apple 芯片')
+  await expect(main).toHaveAttribute('href', 'https://github.com/CodexSpaceSafe-Projects/mindroot/releases/download/v9.8.7/Mindroot_9.8.7_aarch64.dmg')
+  await expect(dialog).toContainText('版本 9.8.7')
   // The other Mac build is one click away.
   await expect(dialog.getByTestId('download-mac-intel')).toHaveAttribute('href', /Mindroot_9\.8\.7_x64\.dmg$/)
   await expect(dialog.getByRole('tab', { name: /macOS/ })).toHaveAttribute('aria-selected', 'true')
-  await expect(dialog.getByTestId('install-steps')).toContainText('Open Anyway')
+  await expect(dialog.getByTestId('install-steps')).toContainText('仍要打开')
   await expect(dialog.getByTestId('install-steps')).toContainText('xattr -dr com.apple.quarantine /Applications/Mindroot.app')
   await shoot(page, 'download-mac')
 })
@@ -65,8 +65,8 @@ test('Windows gets the .exe installer and the SmartScreen steps', async ({ page 
   await setUp(page, WINDOWS, '9.8.7')
   const dialog = await openDialog(page)
   await expect(dialog.getByTestId('download-main')).toHaveAttribute('href', /Mindroot_9\.8\.7_x64-setup\.exe$/)
-  await expect(dialog.getByTestId('download-win-msi')).toBeVisible()
-  await expect(dialog.getByTestId('install-steps')).toContainText('Run anyway')
+  await expect(dialog.getByTestId('download-win-msi')).toHaveAttribute('href', /Mindroot_9\.8\.7_x64_en-US\.msi$/)
+  await expect(dialog.getByTestId('install-steps')).toContainText('仍要运行')
 })
 
 test('Linux gets the AppImage; the user can look at the files of a different system', async ({ page }) => {
@@ -79,29 +79,29 @@ test('Linux gets the AppImage; the user can look at the files of a different sys
   await dialog.getByRole('tab', { name: 'Windows' }).click()
   await expect(dialog.getByTestId('download-main')).toHaveCount(0) // the large button is for this computer only
   await expect(dialog.getByTestId('download-win-exe')).toBeVisible()
-  await expect(dialog.getByTestId('install-steps')).toContainText('Run anyway')
+  await expect(dialog.getByTestId('install-steps')).toContainText('仍要运行')
 })
 
-test('when GitHub does not answer, the links use the version of this build', async ({ page }) => {
+test('when GitHub does not answer, the dialog offers the release page', async ({ page }) => {
   await setUp(page, MAC, null)
   const dialog = await openDialog(page)
-  const href = await dialog.getByTestId('download-main').getAttribute('href')
-  expect(href).toMatch(/\/releases\/download\/v(\d+\.\d+\.\d+)\/Mindroot_\1_aarch64\.dmg$/)
-  await expect(dialog.getByRole('link', { name: /All files and notes/ })).toHaveAttribute('href', 'https://github.com/falhad/mindroot/releases/latest')
+  await expect(dialog.getByText('请前往发行页面查看可用的安装包，或继续使用网页版。')).toBeVisible()
+  await expect(dialog.getByTestId('download-main')).toHaveCount(0)
+  await expect(dialog.getByRole('link', { name: /所有文件和发布说明/ })).toHaveAttribute('href', 'https://github.com/CodexSpaceSafe-Projects/mindroot/releases')
 })
 
 test('a phone has no download button; the palette still explains', async ({ page }) => {
   await setUp(page, PHONE, '9.8.7')
-  await expect(page.getByRole('banner').getByRole('button', { name: 'New map' })).toBeVisible()
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Download the desktop app' })).toHaveCount(0)
+  await expect(page.getByRole('banner').getByRole('button', { name: '新建导图' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('button', { name: '下载桌面版' })).toHaveCount(0)
 })
 
-test('the command palette finds the download with "install"', async ({ page }) => {
+test('the command palette finds the download with the Chinese term "安装"', async ({ page }) => {
   await setUp(page, MAC, '9.8.7')
-  await page.getByRole('banner').getByRole('button', { name: 'New map' }).click()
+  await page.getByRole('banner').getByRole('button', { name: '新建导图' }).click()
   await expect(page.locator('[data-node-id]').first()).toBeVisible()
   await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+k`)
-  await page.keyboard.type('install')
+  await page.getByPlaceholder(/输入命令/).fill('安装')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Download the desktop app' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '下载桌面版' })).toBeVisible()
 })

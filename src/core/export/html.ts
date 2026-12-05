@@ -1,3 +1,4 @@
+import { FONT_FAMILY, PLACEHOLDER } from '../measure'
 import type { MapDoc } from '../types'
 
 export interface HtmlInput {
@@ -35,14 +36,14 @@ export function toHtml(doc: MapDoc, input: HtmlInput): string {
   }
   const data = safeJson({ title: doc.meta.title, root: doc.root, nodes, width: input.width, height: input.height })
   return `<!doctype html>
-<html lang="en" dir="auto">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(doc.meta.title)}</title>
 <style>
 ${input.fontCss ?? ''}
-:root{--bg:#f5f6f8;--ink:#0f172a;--muted:#64748b;--panel:#fff;--line:#e2e8f0;--accent:#0d9488;font-family:'Inter Variable',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Vazirmatn Variable','Noto Sans Arabic',sans-serif}
+:root{--bg:#f5f6f8;--ink:#0f172a;--muted:#64748b;--panel:#fff;--line:#e2e8f0;--accent:#0d9488;font-family:${FONT_FAMILY}}
 @media (prefers-color-scheme: dark){:root{--bg:#0e1016;--ink:#e8ebf2;--muted:#8b93a7;--panel:#1b2030;--line:#2a3042;--accent:#2dd4bf}}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink)}
 #view{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}#view.drag{cursor:grabbing}
@@ -58,11 +59,11 @@ h1{position:fixed;left:16px;top:12px;margin:0;font-size:15px;font-weight:650;max
 </style>
 </head>
 <body>
-<h1>${esc(doc.meta.title)}</h1>
-<p class="hint">Drag to move, scroll to zoom, click an idea to read its notes, double-click to fold its branch.</p>
+<h1 dir="auto">${esc(doc.meta.title)}</h1>
+<p class="hint">拖动平移，滚动缩放，单击节点查看笔记，双击折叠分支。</p>
 <div id="view"><div id="stage"><div class="light-svg">${input.light}</div><div class="dark-svg">${input.dark}</div></div></div>
-<div class="bar" role="toolbar" aria-label="Map controls"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><button id="fit" aria-label="Fit to screen">Fit</button><button id="ea" aria-label="Expand all">Expand all</button></div>
-<div id="card" role="dialog" aria-label="Idea details"><button id="x" aria-label="Close">&times;</button><h2 id="ct" dir="auto"></h2><div id="cb"></div></div>
+<div class="bar" role="toolbar" aria-label="导图控件"><button id="zi" aria-label="放大">+</button><button id="zo" aria-label="缩小">&minus;</button><button id="fit" aria-label="适应屏幕">适应</button><button id="ea" aria-label="全部展开">全部展开</button></div>
+<div id="card" role="dialog" aria-label="节点详情"><button id="x" aria-label="关闭">&times;</button><h2 id="ct" dir="auto"></h2><div id="cb"></div></div>
 <script type="application/json" id="map-data">${data}</script>
 <script>
 (function(){
@@ -83,10 +84,10 @@ function descendants(id,out){(M.nodes[id].children||[]).forEach(function(c){out.
 function refresh(){var all=document.querySelectorAll('[data-node],[data-edge]');for(var i=0;i<all.length;i++){var el=all[i],id=el.getAttribute('data-node')||el.getAttribute('data-edge');el.style.display=hiddenNow(id)?'none':''}}
 function hiddenNow(id){for(var p=M.nodes[id]&&M.nodes[id].parent;p;p=M.nodes[p].parent){if(hidden[p])return true}return false}
 function toggle(id){if(!(M.nodes[id].children||[]).length)return;if(hidden[id])delete hidden[id];else hidden[id]=1;refresh()}
-function show(id){var n=M.nodes[id];document.getElementById('ct').textContent=n.t||'Idea';var b=document.getElementById('cb');b.textContent='';
+function show(id){var n=M.nodes[id];document.getElementById('ct').textContent=n.t||${safeJson(PLACEHOLDER)};var b=document.getElementById('cb');b.textContent='';
 if(n.notes){var p=document.createElement('p');p.setAttribute('dir','auto');p.textContent=n.notes;b.appendChild(p)}
 if(n.link&&/^https?:\\/\\//i.test(n.link)){var a=document.createElement('a');a.href=n.link;a.textContent=n.link;a.target='_blank';a.rel='noopener noreferrer';var q=document.createElement('p');q.appendChild(a);b.appendChild(q)}
-if(n.files&&n.files.length){var f=document.createElement('p');f.className='files';f.textContent='Files: '+n.files.join(', ');b.appendChild(f)}
+if(n.files&&n.files.length){var f=document.createElement('p');f.className='files';f.textContent='附件：'+n.files.join('、');b.appendChild(f)}
 card.classList.toggle('on',!!(n.notes||n.link||(n.files&&n.files.length)))}
 // the pointer is captured while dragging, so find the idea under the pointer instead of using e.target
 view.addEventListener('click',function(e){if(moved)return;var t=document.elementFromPoint(e.clientX,e.clientY);var el=t&&t.closest&&t.closest('[data-node]');if(!el){card.classList.remove('on');return}var id=el.getAttribute('data-node');show(id);if(e.detail>=2)toggle(id)});

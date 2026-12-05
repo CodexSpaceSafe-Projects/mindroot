@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { produce } from 'immer'
 import { computeLayout, hitTest, navigate } from '../src/core/layout'
+import { wrapText } from '../src/core/measure'
 import { docFromOutline, importJson, importMarkdown, parseOutline, sanitizeDoc, toMarkdown, exportJson } from '../src/core/outline'
 import { searchNodes } from '../src/core/search'
 import { renderSvg, renderThumb } from '../src/core/svg'
@@ -20,6 +21,13 @@ const sample = () =>
   )
 const textOf = (d: MapDoc, id: string) => d.nodes[id].text
 const byText = (d: MapDoc, t: string) => Object.values(d.nodes).find((n) => n.text === t)!.id
+
+it('wraps a long Chinese phrase following a Latin word within the node width', () => {
+  const wrapped = wrapText('Notes 思维导图中的中文内容', '16px sans-serif', 60)
+  expect(wrapped.lines[0]).toBe('Notes')
+  expect(wrapped.lines.slice(1).join('')).toBe('思维导图中的中文内容')
+  expect(wrapped.width).toBeLessThanOrEqual(60)
+})
 
 describe('tree operations', () => {
   it('adds children and siblings in order', () => {

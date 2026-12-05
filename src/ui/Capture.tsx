@@ -43,13 +43,13 @@ export function Capture() {
           ref={ref}
           autoFocus
           dir="auto"
-          aria-label={`Add to ${inbox}`}
-          placeholder={`Add to ${inbox}…  Enter to save, Esc to cancel`}
+          aria-label={`添加到${inbox}`}
+          placeholder={`添加到${inbox}… 按 Enter 保存，按 Esc 取消`}
           className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return
             if (e.key === 'Enter') { e.preventDefault(); void send() }
             else if (e.key === 'Escape') { e.preventDefault(); void hide() }
           }}

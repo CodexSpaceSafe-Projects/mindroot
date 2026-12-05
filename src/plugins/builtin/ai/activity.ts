@@ -39,4 +39,4 @@ export function useElapsed(startedAt: number | null): number {
 }
 
 /** `openai/gpt-4o-mini` → `gpt-4o-mini`: the provider part is noise in a status line. */
-export const shortModel = (model: string) => model.trim().split('/').pop() || 'the model'
+export const shortModel = (model: string) => model.trim().split('/').pop() || '模型'

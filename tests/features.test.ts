@@ -712,6 +712,12 @@ describe('vector PDF eligibility', async () => {
     expect(canExportVectorPdf(d)).toBe(true)
   })
 
+  it('uses the image export for the Chinese placeholder in an empty node', () => {
+    const d = sample()
+    T.addChild(d, d.root)
+    expect(canExportVectorPdf(d)).toBe(false)
+  })
+
   it('Persian, Arabic, CJK and emoji cannot, whether in a node, a link label, a group or a bracket', () => {
     for (const bad of ['سیب', 'مرحبا', '日本語', 'ok 🙂']) {
       const d = sample()

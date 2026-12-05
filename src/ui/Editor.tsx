@@ -3,10 +3,10 @@ import {
   ArrowLeft, Check, CloudOff, Download, Loader2, Maximize, Minus, Moon, PanelLeft, PanelRight, Plus, Redo2, Search, Sun, Monitor,
   Command, Undo2, CornerDownRight, ListTree, Link2, X,
 } from 'lucide-react'
-import { resetMeasureCache } from '../core/measure'
+import { PLACEHOLDER, resetMeasureCache } from '../core/measure'
 import { plainTitle } from '../core/tree'
 import * as T from '../core/tree'
-import { isMac } from '../io/env'
+import { isMac, modKey } from '../io/env'
 import { readImage } from '../io/files'
 import { store } from '../io/storage'
 import {
@@ -102,14 +102,14 @@ export function Editor({ id }: { id: string }) {
     }
   }, [id])
 
-  if (phase === 'loading') return <div className="grid h-full place-items-center"><Loader2 className="animate-spin text-muted" /></div>
+  if (phase === 'loading') return <div className="grid h-full place-items-center"><Loader2 className="animate-spin text-muted" role="status" aria-label="正在加载导图" /></div>
   if (phase !== 'ready')
     return (
       <div className="grid h-full place-items-center p-6 text-center">
         <div>
-          <h1 className="text-lg font-semibold">{phase === 'missing' ? 'This map no longer exists' : 'Could not open this map'}</h1>
+          <h1 className="text-lg font-semibold">{phase === 'missing' ? '此导图已不存在' : '无法打开此导图'}</h1>
           {error && <p className="mt-1 text-[13px] text-muted">{error}</p>}
-          <button className="btn primary mt-4" onClick={() => void goHome()}><ArrowLeft size={15} /> Back to all maps</button>
+          <button className="btn primary mt-4" onClick={() => void goHome()}><ArrowLeft size={15} /> 返回全部导图</button>
         </div>
       </div>
     )
@@ -169,12 +169,12 @@ function Workspace({ restore }: { restore: { x: number; y: number; k: number } |
     e.preventDefault()
     const target = (e.target as HTMLElement).closest('[data-node-id]') as HTMLElement | null
     const nodeId = target?.dataset.nodeId ?? useDoc.getState().selection[0]
-    if (!nodeId) return toast('Select a node first, then drop the image', 'info')
+    if (!nodeId) return toast('请先选中节点，再拖放图片', 'info')
     try {
       const img = await readImage(file)
       commit((d) => T.setNodeImage(d, nodeId, img))
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not add the image', 'error')
+      toast(err instanceof Error ? err.message : '无法添加图片', 'error')
     }
   }
 
@@ -196,8 +196,8 @@ function Workspace({ restore }: { restore: { x: number; y: number; k: number } |
       {connectFrom && (
         <div className="glass rise absolute left-1/2 top-16 z-30 flex -translate-x-1/2 items-center gap-3 rounded-xl py-2 pl-4 pr-2 text-[13px]">
           <Link2 size={15} className="text-accent" />
-          Click another idea to link it to “{doc.nodes[connectFrom]?.text || 'New idea'}”
-          <button className="btn" style={{ height: 26 }} onClick={() => setConnectFrom(null)}><X size={14} /> Cancel</button>
+          点击另一个节点，将它与“{doc.nodes[connectFrom]?.text || PLACEHOLDER}”相连
+          <button className="btn" style={{ height: 26 }} onClick={() => setConnectFrom(null)}><X size={14} /> 取消</button>
         </div>
       )}
       {outlineOpen && <Outline />}
@@ -216,9 +216,9 @@ function SaveStatus() {
   const s = useDoc((x) => x.saveState)
   const err = useDoc((x) => x.saveError)
   const base = 'flex items-center gap-1.5 text-[12px] text-muted'
-  if (s === 'saving' || s === 'dirty') return <span className={base} aria-live="polite"><Loader2 size={13} className="animate-spin" /> Saving…</span>
-  if (s === 'error') return <span className={base} style={{ color: 'var(--danger)' }} title={err ?? ''}><CloudOff size={13} /> Not saved — retrying</span>
-  if (s === 'saved') return <span className={base} aria-live="polite"><Check size={13} /> Saved</span>
+  if (s === 'saving' || s === 'dirty') return <span className={base} aria-live="polite"><Loader2 size={13} className="animate-spin" /> 正在保存…</span>
+  if (s === 'error') return <span className={base} style={{ color: 'var(--danger)' }} title={err ?? ''}><CloudOff size={13} /> 保存失败，正在重试</span>
+  if (s === 'saved') return <span className={base} aria-live="polite"><Check size={13} /> 已保存</span>
   return <span className={base} />
 }
 
@@ -234,37 +234,41 @@ function TopBar() {
   useEffect(() => {
     if (!focused) setTitle(plainTitle(doc))
   }, [doc, focused])
+  const modeLabel = { light: '浅色', dark: '深色', system: '跟随系统' }[mode]
   const ThemeIcon = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor
 
   return (
     <header data-tauri-drag-region className={`drag-region glass absolute left-3 right-3 top-3 z-20 flex h-11 items-center gap-1 rounded-2xl px-2 ${isMac && '__TAURI_INTERNALS__' in window ? 'mac-inset' : ''}`}>
-      <button className="btn icon no-drag" aria-label="All maps" title="All maps" onClick={() => void goHome()}><ArrowLeft size={17} /></button>
+      <button className="btn icon no-drag" aria-label="全部导图" title="全部导图" onClick={() => void goHome()}><ArrowLeft size={17} /></button>
       <input
         className="no-drag h-8 min-w-0 max-w-[320px] flex-1 rounded-lg bg-transparent px-2 text-[14px] font-semibold outline-none hover:bg-hover focus:bg-hover"
-        aria-label="Map title"
+        aria-label="导图标题"
         value={title}
         spellCheck={false}
         onFocus={() => setFocused(true)}
         onChange={(e) => { setTitle(e.target.value); commit((d) => T.setText(d, d.root, e.target.value), { coalesce: 'title' }) }}
         onBlur={() => setFocused(false)}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur() }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
+          if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+        }}
       />
       <span className="no-drag hidden sm:block"><SaveStatus /></span>
       <StatusSlot />
       <div className="hidden flex-1 sm:block" />
       <div className="no-drag flex items-center gap-0.5">
-        <button className="btn icon" aria-label="Undo" title="Undo (⌘Z)" disabled={!canUndo} onClick={undo}><Undo2 size={16} /></button>
-        <button className="btn icon" aria-label="Redo" title="Redo (⇧⌘Z)" disabled={!canRedo} onClick={redo}><Redo2 size={16} /></button>
+        <button className="btn icon" aria-label="撤销" title={`撤销（${modKey} Z）`} disabled={!canUndo} onClick={undo}><Undo2 size={16} /></button>
+        <button className="btn icon" aria-label="重做" title={`重做（${modKey} ⇧ Z）`} disabled={!canRedo} onClick={redo}><Redo2 size={16} /></button>
         <span className="mx-1 h-5 w-px bg-line" />
-        <button className={`btn icon hidden sm:inline-flex ${outlineOpen ? 'on' : ''}`} aria-label="Toggle outline" aria-pressed={outlineOpen} title="Outline (⌘⇧O)" onClick={ui.toggleOutline}><PanelLeft size={16} /></button>
+        <button className={`btn icon hidden sm:inline-flex ${outlineOpen ? 'on' : ''}`} aria-label="切换大纲" aria-pressed={outlineOpen} title={`大纲（${modKey} ⇧ O）`} onClick={ui.toggleOutline}><PanelLeft size={16} /></button>
         <LayoutMenu />
         <TagFilter />
-        <button className="btn icon" aria-label="Find" title="Find (⌘F)" onClick={() => ui.setSearch(true)}><Search size={16} /></button>
-        <button className="btn icon hidden sm:inline-flex" aria-label="Command palette" title="Commands (⌘K)" onClick={() => ui.setPalette(true)}><Command size={16} /></button>
-        <button className="btn icon hidden sm:inline-flex" aria-label={`Theme: ${mode}`} title={`Appearance: ${mode}`} onClick={cycleTheme}><ThemeIcon size={16} /></button>
-        <button className="btn bordered mx-1.5 hidden sm:inline-flex" onClick={() => ui.setExport(true)}><Download size={15} /> Export</button>
-        <button className="btn icon sm:hidden" aria-label="Export" onClick={() => ui.setExport(true)}><Download size={16} /></button>
-        <button className={`btn icon ${inspectorOpen ? 'on' : ''}`} aria-label="Toggle side panel" aria-pressed={inspectorOpen} title="Side panel (⌘I)" onClick={ui.toggleInspector}><PanelRight size={16} /></button>
+        <button className="btn icon" aria-label="查找" title={`查找（${modKey} F）`} onClick={() => ui.setSearch(true)}><Search size={16} /></button>
+        <button className="btn icon hidden sm:inline-flex" aria-label="命令面板" title={`命令面板（${modKey} K）`} onClick={() => ui.setPalette(true)}><Command size={16} /></button>
+        <button className="btn icon hidden sm:inline-flex" aria-label={`外观：${modeLabel}`} title={`外观：${modeLabel}`} onClick={cycleTheme}><ThemeIcon size={16} /></button>
+        <button className="btn bordered mx-1.5 hidden sm:inline-flex" onClick={() => ui.setExport(true)}><Download size={15} /> 导出</button>
+        <button className="btn icon sm:hidden" aria-label="导出" onClick={() => ui.setExport(true)}><Download size={16} /></button>
+        <button className={`btn icon ${inspectorOpen ? 'on' : ''}`} aria-label="切换侧边栏" aria-pressed={inspectorOpen} title={`侧边栏（${modKey} I）`} onClick={ui.toggleInspector}><PanelRight size={16} /></button>
       </div>
     </header>
   )
@@ -287,9 +291,9 @@ function LayoutMenu() {
   }, [open])
   return (
     <div ref={ref} className="relative">
-      <button className={`btn ${open ? 'on' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Layout">
+      <button className={`btn ${open ? 'on' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="布局">
         <ListTree size={16} />
-        <span className="hidden md:inline">{LAYOUTS.find((l) => l.id === layout)?.name.replace(/ \(.*\)/, '')}</span>
+        <span className="hidden md:inline">{LAYOUTS.find((l) => l.id === layout)?.shortName}</span>
       </button>
       {open && (
         <div role="menu" className="glass rise absolute right-0 top-10 w-52 rounded-xl p-1.5" style={{ background: 'var(--panel-solid)' }}>
@@ -310,13 +314,13 @@ function Dock() {
   const k = useView((s) => s.k)
   return (
     <div className="glass absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-2xl p-1.5">
-      <button className="btn" onClick={() => addChild()} title="Add child (Tab)"><CornerDownRight size={16} /> <span className="hidden sm:inline">Child</span></button>
-      <button className="btn" onClick={() => addSibling()} title="Add sibling (Enter)"><Plus size={16} /> <span className="hidden sm:inline">Sibling</span></button>
+      <button className="btn" onClick={() => addChild()} aria-label="子节点" title="添加子节点（Tab）"><CornerDownRight size={16} /> <span className="hidden sm:inline">子节点</span></button>
+      <button className="btn" onClick={() => addSibling()} aria-label="同级节点" title="添加同级节点（Enter）"><Plus size={16} /> <span className="hidden sm:inline">同级节点</span></button>
       <span className="mx-1 h-5 w-px shrink-0 bg-line" />
-      <button className="btn icon" aria-label="Zoom out" onClick={() => zoomBy(0.8)}><Minus size={16} /></button>
-      <button className="btn tabular-nums" style={{ minWidth: 54 }} title="Actual size (⌘1)" onClick={resetZoom}>{Math.round(k * 100)}%</button>
-      <button className="btn icon" aria-label="Zoom in" onClick={() => zoomBy(1.25)}><Plus size={16} /></button>
-      <button className="btn icon" aria-label="Fit to screen" title="Fit to screen (⌘0)" onClick={() => fitCurrent()}><Maximize size={16} /></button>
+      <button className="btn icon" aria-label="缩小" onClick={() => zoomBy(0.8)}><Minus size={16} /></button>
+      <button className="btn tabular-nums" style={{ minWidth: 54 }} title={`实际大小（${modKey} 1）`} onClick={resetZoom}>{Math.round(k * 100)}%</button>
+      <button className="btn icon" aria-label="放大" onClick={() => zoomBy(1.25)}><Plus size={16} /></button>
+      <button className="btn icon" aria-label="适应屏幕" title={`适应屏幕（${modKey} 0）`} onClick={() => fitCurrent()}><Maximize size={16} /></button>
     </div>
   )
 }

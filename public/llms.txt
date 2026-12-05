@@ -1,38 +1,38 @@
 # Mindroot
 
-> Mindroot is a free, open-source mind-mapping app for the desktop (macOS, Windows, Linux) and the browser. It is local-first and keyboard-first: maps are plain files on the user's disk and the app needs no account. Maps can be synced between devices with the user's own Git repository, with the optional Cloud sync (an account; the Mindroot server can read the maps; there is a free plan and a paid plan), MIT license.
+> Mindroot 是一款免费开源的思维导图应用，支持 macOS、Windows、Linux 和浏览器。应用以本地存储和键盘操作为主，桌面版将导图保存为普通文件，无需账号。导图可通过用户自己的 Git 仓库或可选的云同步服务在设备间同步。云同步需要账号，提供免费和付费方案，同步服务器可以读取导图。项目使用 MIT 许可证。
 
-Key facts:
+## 基本信息
 
-- Website: https://mindroot.app
-- Use it in the browser with no install and no sign-up: https://mindroot.app/app/
-- Desktop installers for macOS (Apple Silicon and Intel), Windows and Linux: https://github.com/falhad/mindroot/releases/latest
-- Price: the app is free and needs no account. Syncing with Git is free; the optional hosted Cloud sync has a free plan and a paid plan. No telemetry in the desktop app.
-- Each map is one readable JSON Lines file. The app works fully offline.
-- Sync is done with the user's own Git repository. Two computers can edit the same map; changes merge idea by idea.
-- Full right-to-left support for Persian, Arabic and Hebrew maps.
-- An optional AI assistant makes a map from a topic or a pasted text. It uses the user's own API key (OpenAI-compatible or Anthropic-compatible).
-- Imports from XMind, FreeMind, OPML, Markdown and Obsidian canvas. Exports to PNG, SVG, PDF, Markdown, OPML, JSON and a single-file web page.
-- Built with Tauri 2 (Rust), React and TypeScript. The macOS and Windows installers are about 5 MB.
+- 官网：https://mindroot.app
+- 在浏览器中使用，无需安装或注册：https://mindroot.app/app/
+- macOS（Apple 芯片和 Intel 芯片）安装包与发行版本：https://github.com/CodexSpaceSafe-Projects/mindroot/releases
+- 应用和 Git 同步免费，无需 Mindroot 账号。可选的云同步服务提供免费和付费方案。桌面版不收集遥测数据。
+- 桌面版将每张导图保存为一个可读的 JSON Lines 文件，支持完全离线使用。
+- 可通过用户自有的 Git 仓库同步。两台电脑编辑同一张导图时，应用逐个节点合并变更。
+- 支持波斯语、阿拉伯语和希伯来语导图从右到左排版。
+- 可选的 AI 助手根据主题或粘贴的文本生成导图。它使用用户提供的 API 密钥，支持兼容 OpenAI 或 Anthropic 的服务。
+- 支持导入 XMind、FreeMind、OPML、Markdown 和 Obsidian 画布，导出 PNG、SVG、PDF、Markdown、OPML、JSON 和单文件网页。
+- 使用 Tauri 2（Rust）、React 和 TypeScript 开发。macOS 和 Windows 的安装包约为 5 MB。
 
-## Docs
+## 文档
 
-- [Full description for language models](https://mindroot.app/llms-full.txt): features, install steps, limits and common questions in one file
-- [README](https://raw.githubusercontent.com/falhad/mindroot/main/README.md): overview, download table, keyboard shortcuts, architecture
-- [Feature guide](https://raw.githubusercontent.com/falhad/mindroot/main/docs/features.md): each feature and how to use it
-- [Git sync](https://raw.githubusercontent.com/falhad/mindroot/main/docs/sync.md): how sync and merging work, and the map file format
-- [AI assistant](https://raw.githubusercontent.com/falhad/mindroot/main/docs/ai.md): commands, services, and what data is sent
-- [Live collaboration](https://raw.githubusercontent.com/falhad/mindroot/main/docs/collab.md): real-time editing through a self-hosted relay
-- [Plugins](https://raw.githubusercontent.com/falhad/mindroot/main/docs/plugins.md): the plugin API
+- [供语言模型阅读的完整说明](https://mindroot.app/llms-full.txt)涵盖功能、安装步骤、使用限制和常见问题。
+- [README](https://raw.githubusercontent.com/falhad/mindroot/main/README.md)包含概览、下载列表、快捷键和应用架构。
+- [功能指南](https://raw.githubusercontent.com/falhad/mindroot/main/docs/features.md)介绍各项功能及其用法。
+- [Git 同步](https://raw.githubusercontent.com/falhad/mindroot/main/docs/sync.md)介绍同步、合并和导图文件格式。
+- [AI 助手](https://raw.githubusercontent.com/falhad/mindroot/main/docs/ai.md)介绍命令、服务和发送的数据。
+- [实时协作](https://raw.githubusercontent.com/falhad/mindroot/main/docs/collab.md)介绍通过自托管中继服务器实时编辑。
+- [插件](https://raw.githubusercontent.com/falhad/mindroot/main/docs/plugins.md)介绍插件 API。
 
-## Project
+## 项目
 
-- [Source code](https://github.com/falhad/mindroot): GitHub repository, MIT license
-- [Releases](https://github.com/falhad/mindroot/releases): installers and release notes
-- [Security](https://raw.githubusercontent.com/falhad/mindroot/main/SECURITY.md): how the app protects data, and how to report a problem
-- [Contributing](https://raw.githubusercontent.com/falhad/mindroot/main/CONTRIBUTING.md): how to help
+- [源代码](https://github.com/falhad/mindroot)托管在 GitHub，使用 MIT 许可证。
+- [发行版本](https://github.com/CodexSpaceSafe-Projects/mindroot/releases)提供安装包和发行说明。
+- [安全说明](https://raw.githubusercontent.com/falhad/mindroot/main/SECURITY.md)介绍应用如何保护数据以及如何报告问题。
+- [贡献指南](https://raw.githubusercontent.com/falhad/mindroot/main/CONTRIBUTING.md)介绍如何参与项目。
 
-## Optional
+## 其他文档
 
-- [Self-hosting the web version](https://raw.githubusercontent.com/falhad/mindroot/main/docs/web.md)
-- [Release process](https://raw.githubusercontent.com/falhad/mindroot/main/docs/releasing.md)
+- [自行部署网页版](https://raw.githubusercontent.com/falhad/mindroot/main/docs/web.md)
+- [发布流程](https://raw.githubusercontent.com/falhad/mindroot/main/docs/releasing.md)

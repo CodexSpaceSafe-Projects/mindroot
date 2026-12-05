@@ -64,14 +64,14 @@ class GitError extends Error {
 export function describeGitError(msg: string, args: string[] = []): string {
   const m = msg.trim()
   if (/could not resolve host|network is unreachable|timed out|connection (refused|reset|closed)|unable to access|operation timed out|no route to host/i.test(m))
-    return 'Cannot reach GitHub. Check your internet connection.'
+    return '无法连接 GitHub，请检查网络连接。'
   if (/permission denied \(publickey\)|authentication failed|could not read (username|password)|terminal prompts disabled|invalid username or password|403/i.test(m))
-    return 'GitHub did not accept the login. Make sure SSH keys, or `gh auth setup-git`, work for this repository.'
+    return 'GitHub 身份验证失败。请确认 SSH 密钥或 `gh auth setup-git` 已为此仓库配置。'
   if (/repository not found|does not appear to be a git repository|not found/i.test(m))
-    return 'Repository not found. Check the address and that your account can access it.'
-  if (/refusing to merge unrelated histories/i.test(m)) return 'The two copies have no common history.'
-  const first = m.split('\n').find((l) => l.trim()) ?? 'unknown error'
-  return `git ${args[0] ?? ''} failed: ${first}`.trim()
+    return '找不到仓库，请检查仓库地址和账号的访问权限。'
+  if (/refusing to merge unrelated histories/i.test(m)) return '两个副本没有共同的提交历史。'
+  const first = m.split('\n').find((l) => l.trim()) ?? '未知错误'
+  return `git ${args[0] ?? ''} 执行失败：${first}`.trim()
 }
 
 const MAP_PATH = /^maps\/([A-Za-z0-9_-]{1,64})\.jsonl?$/
@@ -124,7 +124,7 @@ export async function syncOnce(deps: SyncDeps, cfg: SyncConfig): Promise<SyncRes
       if (status.stdout.trim()) {
         await must(['add', '-A'])
         const stamp = (deps.now?.() ?? new Date()).toISOString()
-        await must(['commit', '-m', `Sync from ${deps.device} at ${stamp}`])
+        await must(['commit', '-m', `从 ${deps.device} 同步于 ${stamp}`])
         res.committed = true
       }
     } finally {
@@ -196,7 +196,7 @@ async function integrate(deps: SyncDeps, res: SyncResult, changed: Set<string>, 
   const resume = deps.pauseSaves?.()
   try {
     const unrelated = (await deps.git(['merge-base', 'HEAD', remoteRef])).code !== 0
-    const merge = await deps.git(['merge', remoteRef, '--no-edit', '-m', `Sync: merge ${remoteRef} into ${deps.device}`, ...(unrelated ? ['--allow-unrelated-histories'] : [])])
+    const merge = await deps.git(['merge', remoteRef, '--no-edit', '-m', `同步：将 ${remoteRef} 合并到 ${deps.device}`, ...(unrelated ? ['--allow-unrelated-histories'] : [])])
     if (merge.code === 0) return
 
     const conflicted = (await must(['diff', '--name-only', '--diff-filter=U'])).stdout.split('\n').map((s) => s.trim()).filter(Boolean)
@@ -278,7 +278,7 @@ async function saveConflictCopy(deps: SyncDeps, text: string): Promise<string | 
     const doc = sanitizeDoc(parseDocText(text))
     const id = uid(12)
     doc.meta = { ...doc.meta, id, starred: false }
-    doc.nodes[doc.root].text = `${doc.nodes[doc.root].text} (conflict copy)`
+    doc.nodes[doc.root].text = `${doc.nodes[doc.root].text}（冲突副本）`
     doc.meta.title = doc.nodes[doc.root].text
     await deps.writeMap(id, serializeDoc(doc, () => undefined))
     return id

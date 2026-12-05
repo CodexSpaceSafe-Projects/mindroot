@@ -173,7 +173,7 @@ describe('Obsidian canvas', () => {
   it('a group whose members are not siblings is ignored, and a canvas with no cards is rejected', () => {
     const d = fromObsidianCanvas(canvas([node('a', 'R', 0, 0), node('b', 'K', 0, 200), node('c', 'KK', 0, 400), { id: 'g', type: 'group', x: -10, y: 190, width: 300, height: 400 }], [{ id: 'e1', fromNode: 'a', toNode: 'b' }, { id: 'e2', fromNode: 'b', toNode: 'c' }]))
     expect(d.groups).toBeUndefined()
-    expect(() => fromObsidianCanvas('{"nodes":[],"edges":[]}')).toThrow(/canvas|empty/i)
-    expect(() => fromObsidianCanvas('nope')).toThrow(/canvas/i)
+    expect(() => fromObsidianCanvas('{"nodes":[],"edges":[]}')).toThrow(/没有可导入的卡片/)
+    expect(() => fromObsidianCanvas('nope')).toThrow(/Obsidian 画布/)
   })
 })

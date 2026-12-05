@@ -1,31 +1,34 @@
-import { detectArch, detectOs, LATEST_RELEASE_API, releaseVersion, type Arch, type Os, type PlatformHints } from '../core/download'
+import { detectArch, detectOs, LATEST_RELEASE_API, REPO_URL, parseInstallerRelease, type Arch, type InstallerRelease, type Os, type PlatformHints } from '../core/download'
 
-declare const __APP_VERSION__: string
-/** The version of this build (from package.json). */
-export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'
-
-const CACHE_KEY = 'mr.release'
+const CACHE_KEY = `mr.release.assets:${REPO_URL}`
 
 /**
- * The version of the newest published release. The web version can be newer or older than the last release,
- * so the page asks GitHub. If GitHub does not answer in time (offline, rate limit), the version of this build is used.
- * The answer is kept for the browser tab, so the page asks one time only.
+ * The newest verified release and its installers. Cache the published asset names within this tab
+ * so the landing page and the app can use the same links even if a later request fails.
  */
-export async function latestReleaseVersion(timeoutMs = 4000): Promise<string> {
+export async function latestInstallerRelease(timeoutMs = 4000): Promise<InstallerRelease | null> {
   try {
     const cached = sessionStorage.getItem(CACHE_KEY)
-    if (cached) return cached
-  } catch { /* storage is blocked: ask each time */ }
+    if (cached) {
+      const release = parseInstallerRelease(JSON.parse(cached))
+      if (release) return release
+    }
+  } catch { /* storage is blocked or invalid: ask GitHub */ }
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), timeoutMs)
   try {
     const res = await fetch(LATEST_RELEASE_API, { signal: stop.signal, headers: { Accept: 'application/vnd.github+json' } })
-    const version = res.ok ? releaseVersion(await res.json()) : null
-    if (!version) return APP_VERSION
-    try { sessionStorage.setItem(CACHE_KEY, version) } catch { /* not kept */ }
-    return version
+    const release = res.ok ? parseInstallerRelease(await res.json()) : null
+    if (!release) return null
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+        tag_name: `v${release.version}`,
+        assets: release.installers.map(({ file }) => ({ name: file })),
+      }))
+    } catch { /* not kept */ }
+    return release
   } catch {
-    return APP_VERSION
+    return null
   } finally {
     clearTimeout(timer)
   }

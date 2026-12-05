@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, CornerDownLeft, Loader2, Search, X } from 'lucide-react'
-import { modKey } from '../io/env'
+import { isMac, modKey } from '../io/env'
 import {
   addChild, addSibling, deleteSelection, duplicateSelection, setConnectFrom, startEdit, toggleCollapse, useDoc,
 } from '../state/doc'
@@ -34,6 +34,7 @@ export function Modal({ onClose, children, width = 520, top = '12vh', label }: {
   }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return
       if (e.key === 'Escape') {
         e.stopPropagation()
         onClose()
@@ -54,6 +55,7 @@ export function Modal({ onClose, children, width = 520, top = '12vh', label }: {
         style={{ top, width: `min(${width}px, calc(100vw - 24px))`, transform: 'translateX(-50%)', background: 'var(--panel-solid)', boxShadow: 'var(--shadow-lg)' }}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
           // Tab and Shift+Tab go round inside the dialog instead of leaving it
           if (e.key !== 'Tab' || !dialogRef.current) return
           const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null)
@@ -85,7 +87,7 @@ export function Toasts() {
               {t.action.label}
             </button>
           )}
-          <button className="btn icon" style={{ width: 26, height: 26 }} aria-label="Dismiss" onClick={() => dismissToast(t.id)}>
+          <button className="btn icon" style={{ width: 26, height: 26 }} aria-label="关闭通知" onClick={() => dismissToast(t.id)}>
             <X size={14} />
           </button>
         </div>
@@ -127,25 +129,27 @@ function PaletteInner() {
   }, [i, list])
 
   return (
-    <Modal onClose={close} label="Command palette" width={560}>
+    <Modal onClose={close} label="命令面板" width={560}>
       <div className="flex items-center gap-3 border-b border-line px-4">
         <Search size={17} className="text-muted" />
         <input
           autoFocus
           className="h-12 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
-          placeholder="Type a command, or ? for the shortcut list"
+          aria-label="搜索命令"
+          placeholder="输入命令，或输入 ? 查找快捷键"
           value={q}
           onChange={(e) => { setQ(e.target.value); setI(0) }}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return
             if (e.key === 'ArrowDown') { e.preventDefault(); setI((v) => Math.min(list.length - 1, v + 1)) }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setI((v) => Math.max(0, v - 1)) }
             else if (e.key === 'Enter') { e.preventDefault(); run(i) }
           }}
         />
-        <kbd>esc</kbd>
+        <kbd>Esc</kbd>
       </div>
       <div ref={listRef} className="max-h-[52vh] overflow-y-auto p-2">
-        {list.length === 0 && <div className="px-3 py-8 text-center text-[13px] text-muted">No matching commands</div>}
+        {list.length === 0 && <div className="px-3 py-8 text-center text-[13px] text-muted">没有匹配的命令</div>}
         {list.map((c, idx) => (
           <button
             key={c.id}
@@ -189,20 +193,22 @@ export function SearchBar() {
       <input
         ref={ref}
         className="h-8 flex-1 bg-transparent px-2 text-[14px] outline-none placeholder:text-muted"
-        placeholder="Find in this map…"
+        aria-label="在此导图中查找"
+        placeholder="在此导图中查找…"
         value={query}
         onChange={(e) => runSearch(e.target.value)}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
           if (e.key === 'Enter') { e.preventDefault(); stepSearch(e.shiftKey ? -1 : 1) }
           else if (e.key === 'Escape') { e.preventDefault(); close() }
         }}
       />
       <span className="min-w-14 text-right text-[12px] tabular-nums text-muted">
-        {query.trim() ? (hits.length ? `${index + 1} / ${hits.length}` : 'No results') : ''}
+        {query.trim() ? (hits.length ? `${index + 1} / ${hits.length}` : '没有结果') : ''}
       </span>
-      <button className="btn icon" aria-label="Previous result" disabled={!hits.length} onClick={() => stepSearch(-1)}><ChevronUp size={16} /></button>
-      <button className="btn icon" aria-label="Next result" disabled={!hits.length} onClick={() => stepSearch(1)}><ChevronDown size={16} /></button>
-      <button className="btn icon" aria-label="Close search" onClick={close}><X size={16} /></button>
+      <button className="btn icon" aria-label="上一个结果" disabled={!hits.length} onClick={() => stepSearch(-1)}><ChevronUp size={16} /></button>
+      <button className="btn icon" aria-label="下一个结果" disabled={!hits.length} onClick={() => stepSearch(1)}><ChevronDown size={16} /></button>
+      <button className="btn icon" aria-label="关闭查找" onClick={close}><X size={16} /></button>
     </div>
   )
 }
@@ -263,23 +269,23 @@ export function ContextMenu({ state, onClose }: { state: ContextState | null; on
     >
       {node ? (
         <>
-          {item('Edit text', () => startEdit(node.id), { hint: 'F2' })}
-          {item('Add child', () => addChild(node.id), { hint: 'Tab' })}
-          {item('Add sibling', () => addSibling(), { hint: '↵' })}
+          {item('编辑文字', () => startEdit(node.id), { hint: 'F2' })}
+          {item('添加子节点', () => addChild(node.id), { hint: 'Tab' })}
+          {item('添加同级节点', () => addSibling(), { hint: '↵' })}
           {sep('a')}
-          {item(node.collapsed ? 'Expand' : 'Collapse', () => toggleCollapse([node.id]), { hint: 'Space', disabled: !node.children.length })}
-          {item('Duplicate', duplicateSelection, { hint: `${modKey} D` })}
-          {item('Link to another node…', () => setConnectFrom(node.id))}
+          {item(node.collapsed ? '展开' : '折叠', () => toggleCollapse([node.id]), { hint: '空格', disabled: !node.children.length })}
+          {item('创建副本', duplicateSelection, { hint: `${modKey} D` })}
+          {item('连线到另一个节点…', () => setConnectFrom(node.id))}
           {sep('b')}
-          {item('Delete', deleteSelection, { hint: 'Del', danger: true, disabled: node.id === doc.root })}
+          {item('删除', deleteSelection, { hint: 'Del', danger: true, disabled: node.id === doc.root })}
         </>
       ) : (
         <>
-          {item('Fit map to screen', () => fitCurrent(), { hint: `${modKey} 0` })}
-          {item('Expand all', () => expandToLevel(null))}
-          {item('Collapse to level 1', () => expandToLevel(1))}
+          {item('使导图适应屏幕', () => fitCurrent(), { hint: `${modKey} 0` })}
+          {item('展开全部', () => expandToLevel(null))}
+          {item('折叠至第 1 层', () => expandToLevel(1))}
           {sep('c')}
-          {item('Export…', () => ui.setExport(true), { hint: `${modKey} E` })}
+          {item('导出…', () => ui.setExport(true), { hint: `${modKey} E` })}
         </>
       )}
     </div>
@@ -288,23 +294,25 @@ export function ContextMenu({ state, onClose }: { state: ContextState | null; on
 
 // ---------------- shortcuts ----------------
 
+const altKey = isMac ? '⌥' : 'Alt'
+
 const SHORTCUTS: [string, [string, string][]][] = [
-  ['Build', [
-    ['Add child', 'Tab'], ['Add sibling', '↵'], ['Add sibling above', '⇧ ↵'], ['Edit text', 'F2 / double-click'],
-    ['While typing: new sibling', '↵'], ['While typing: new child', 'Tab'], ['While typing: newline', '⇧ ↵'], ['Finish typing', 'Esc'],
-    ['Delete', 'Del'], ['Duplicate', `${modKey} D`], ['Collapse / expand', 'Space or the ⊖ button'],
+  ['创建与编辑', [
+    ['添加子节点', 'Tab'], ['添加同级节点', '↵'], ['在上方添加同级节点', '⇧ ↵'], ['编辑文字', 'F2 或双击'],
+    ['编辑时新建同级节点', '↵'], ['编辑时新建子节点', 'Tab'], ['编辑时换行', '⇧ ↵'], ['结束编辑', 'Esc'],
+    ['删除', 'Del'], ['创建副本', `${modKey} D`], ['折叠或展开', '空格或 ⊖ 按钮'],
   ]],
-  ['Move around', [
-    ['Select neighbour', '← ↑ → ↓'], ['Extend selection', '⇧ + arrows'], ['Select all', `${modKey} A`], ['Move among siblings', '⌥ ↑ ↓'],
-    ['Indent / outdent', '⌥ → ←'], ['Go to central idea', 'Home'],
+  ['选择与移动', [
+    ['选择相邻节点', '← ↑ → ↓'], ['扩展选区', '⇧ + 方向键'], ['全选', `${modKey} A`], ['在同级节点中移动', `${altKey} ↑ ↓`],
+    ['增加或减少缩进', `${altKey} → ←`], ['跳转到中心主题', 'Home'],
   ]],
-  ['Canvas', [
-    ['Pan', 'Drag background / two-finger scroll'], ['Zoom', `Scroll wheel / pinch / ${modKey} + −`], ['Fit to screen', `${modKey} 0`],
-    ['Actual size', `${modKey} 1`], ['Select several', 'Shift-drag / ⇧-click'], ['Re-parent', 'Drag a node onto another'],
+  ['画布', [
+    ['平移', '拖动背景或双指滑动'], ['缩放', `滚轮、双指捏合或 ${modKey} + −`], ['适应屏幕', `${modKey} 0`],
+    ['实际大小', `${modKey} 1`], ['选择多个节点', '按住 ⇧ 拖动或点击'], ['更改父节点', '将节点拖到另一节点上'],
   ]],
-  ['Everywhere', [
-    ['Command palette', `${modKey} K`], ['Find', `${modKey} F`], ['Undo / redo', `${modKey} Z / ${modKey} ⇧ Z`], ['Copy / cut / paste', `${modKey} C X V`],
-    ['Export', `${modKey} E`], ['Side panel', `${modKey} I`], ['Save now', `${modKey} S`], ['This sheet', '?'],
+  ['通用操作', [
+    ['命令面板', `${modKey} K`], ['查找', `${modKey} F`], ['撤销或重做', `${modKey} Z / ${modKey} ⇧ Z`], ['复制、剪切或粘贴', `${modKey} C X V`],
+    ['导出', `${modKey} E`], ['侧边栏', `${modKey} I`], ['立即保存', `${modKey} S`], ['快捷键列表', '?'],
   ]],
 ]
 
@@ -312,10 +320,10 @@ export function HelpDialog() {
   const open = useUi((s) => s.helpOpen)
   if (!open) return null
   return (
-    <Modal onClose={() => ui.setHelp(false)} label="Keyboard shortcuts" width={760} top="7vh">
+    <Modal onClose={() => ui.setHelp(false)} label="键盘快捷键" width={760} top="7vh">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <h2 className="text-[15px] font-semibold">Keyboard shortcuts</h2>
-        <button className="btn icon" aria-label="Close" onClick={() => ui.setHelp(false)}><X size={16} /></button>
+        <h2 className="text-[15px] font-semibold">键盘快捷键</h2>
+        <button className="btn icon" aria-label="关闭" onClick={() => ui.setHelp(false)}><X size={16} /></button>
       </div>
       <div className="grid max-h-[72vh] gap-x-8 gap-y-5 overflow-y-auto p-5 sm:grid-cols-2">
         {SHORTCUTS.map(([title, rows]) => (
@@ -333,7 +341,7 @@ export function HelpDialog() {
         ))}
       </div>
       <div className="border-t border-line px-5 py-2.5 text-[12.5px] text-muted">
-        To open this list again, press <kbd>?</kbd> on the map, or press <kbd>{modKey} K</kbd> and type <b>help</b>.
+        在导图中按 <kbd>?</kbd> 可以再次查看此列表，也可以按 <kbd>{modKey} K</kbd> 后输入<b>帮助</b>。
       </div>
     </Modal>
   )
@@ -400,21 +408,24 @@ function PromptForm({ req }: { req: NonNullable<ReturnType<typeof useUi.getState
         {req.multiline ? (
           <textarea {...field} data-prose rows={7} style={{ resize: 'vertical', minHeight: 120, paddingTop: 8, paddingBottom: 8, height: 'auto' }}
             onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send() } }} />
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send() }
+            }} />
         ) : (
           <input {...field} onChange={(e) => setValue(e.target.value)} />
         )}
         {error && <p role="alert" className="mt-2.5 text-[12.5px]" style={{ color: 'var(--danger)' }}>{error}</p>}
         <div className="mt-4 flex items-center justify-end gap-2">
-          {req.multiline && !busy && <span className="mr-auto text-[12px] text-muted"><kbd>{modKey}</kbd> <kbd>Enter</kbd> to send</span>}
+          {req.multiline && !busy && <span className="mr-auto text-[12px] text-muted">按 <kbd>{modKey}</kbd> + <kbd>Enter</kbd> 发送</span>}
           {busy && (
             <span className="mr-auto flex min-w-0 items-center gap-2 text-[12.5px] text-muted" role="status" aria-live="polite">
               <Loader2 size={14} className="shrink-0 animate-spin text-accent" />
-              <span className="truncate">{status || 'Working…'}</span>
-              <span className="shrink-0 tabular-nums">{seconds} s</span>
+              <span className="truncate">{status || '处理中…'}</span>
+              <span className="shrink-0 tabular-nums">{seconds} 秒</span>
             </span>
           )}
-          <button type="button" className="btn bordered" onClick={cancel}>Cancel</button>
+          <button type="button" className="btn bordered" onClick={cancel}>取消</button>
           <button type="submit" className="btn primary" disabled={busy || !value.trim()}>
             {req.confirmLabel}
           </button>
@@ -433,7 +444,7 @@ export function ConfirmDialog() {
         <h2 className="text-[15px] font-semibold">{req.title}</h2>
         {req.body && <p className="mt-1.5 text-[13px] text-muted">{req.body}</p>}
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" className="btn bordered" onClick={() => req.resolve(false)}>Cancel</button>
+          <button type="button" className="btn bordered" onClick={() => req.resolve(false)}>取消</button>
           <button autoFocus type="submit" className={`btn ${req.danger ? '' : 'primary'}`} style={req.danger ? { background: 'var(--danger)', color: '#fff' } : undefined}>{req.confirmLabel}</button>
         </div>
       </form>

@@ -81,7 +81,7 @@ pub fn adopt_legacy(root: &Path, legacy: &Path) -> CmdResult<()> {
     if has_data(root) || !has_data(legacy) {
         return Ok(());
     }
-    let err = |e: std::io::Error| format!("Could not copy the data of the old app from {}: {e}", legacy.display());
+    let err = |e: std::io::Error| format!("无法从 {} 复制旧版应用的数据：{e}", legacy.display());
     fs::create_dir_all(root).map_err(err)?;
     for name in ["plugins", "cache", "maps"] {
         if legacy.join(name).is_dir() {
@@ -141,7 +141,7 @@ pub fn validate_id(id: &str) -> CmdResult<()> {
     let ok = !id.is_empty()
         && id.len() <= 64
         && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    if ok { Ok(()) } else { Err(format!("invalid id: {id:?}")) }
+    if ok { Ok(()) } else { Err(format!("无效的 ID： {id:?}")) }
 }
 
 /// Plugin ids look like `mindroot.sync`.
@@ -151,7 +151,7 @@ pub fn validate_plugin_id(id: &str) -> CmdResult<()> {
         && !id.starts_with('.')
         && !id.contains("..")
         && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
-    if ok { Ok(()) } else { Err(format!("invalid plugin id: {id:?}")) }
+    if ok { Ok(()) } else { Err(format!("无效的插件 ID： {id:?}")) }
 }
 
 /// `<64 hex>.<png|jpg|webp|gif>`
@@ -159,7 +159,7 @@ pub fn validate_asset_name(name: &str) -> CmdResult<()> {
     let ok = name.split_once('.').is_some_and(|(h, ext)| {
         h.len() == 64 && h.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')) && (matches!(ext, "png" | "jpg" | "webp" | "gif") || is_attachment_ext(ext))
     });
-    if ok { Ok(()) } else { Err(format!("invalid asset name: {name:?}")) }
+    if ok { Ok(()) } else { Err(format!("无效的资源名称： {name:?}")) }
 }
 
 /// Attachment files: a short lower-case alphanumeric extension. `tmp` is reserved for atomic writes.
@@ -184,10 +184,10 @@ pub fn validate_map_text(text: &str) -> CmdResult<()> {
         if line.trim().is_empty() {
             continue;
         }
-        serde_json::from_str::<Value>(line).map_err(|e| format!("refusing to save: line {} is not valid JSON ({e})", i + 1))?;
+        serde_json::from_str::<Value>(line).map_err(|e| format!("无法保存，第 {} 行的 JSON 格式无效（{e}）", i + 1))?;
         lines += 1;
     }
-    if lines == 0 { Err("refusing to save an empty map".into()) } else { Ok(()) }
+    if lines == 0 { Err("无法保存空导图".into()) } else { Ok(()) }
 }
 
 // ---------- pure helpers (unit-tested) ----------
@@ -305,8 +305,8 @@ pub fn asset_exists<R: Runtime>(app: AppHandle<R>, name: String) -> CmdResult<bo
 /// Raw body = file bytes, `name` header = asset name.
 #[tauri::command]
 pub fn save_asset<R: Runtime>(app: AppHandle<R>, request: Request<'_>) -> CmdResult<()> {
-    let InvokeBody::Raw(bytes) = request.body() else { return Err("expected a raw body".into()) };
-    let name = request.headers().get("name").and_then(|v| v.to_str().ok()).ok_or("missing name header")?;
+    let InvokeBody::Raw(bytes) = request.body() else { return Err("请求正文必须为原始字节".into()) };
+    let name = request.headers().get("name").and_then(|v| v.to_str().ok()).ok_or("缺少 name 请求头")?;
     validate_asset_name(name)?;
     let path = paths(&app)?.assets().join(name);
     if path.exists() {
@@ -325,8 +325,8 @@ pub fn load_asset<R: Runtime>(app: AppHandle<R>, name: String) -> CmdResult<Resp
 /// `path` header (URI-encoded) so big binaries are not serialised as JSON number arrays.
 #[tauri::command]
 pub fn save_bytes(request: Request<'_>) -> CmdResult<()> {
-    let InvokeBody::Raw(bytes) = request.body() else { return Err("expected a raw body".into()) };
-    let encoded = request.headers().get("path").and_then(|v| v.to_str().ok()).ok_or("missing path header")?;
+    let InvokeBody::Raw(bytes) = request.body() else { return Err("请求正文必须为原始字节".into()) };
+    let encoded = request.headers().get("path").and_then(|v| v.to_str().ok()).ok_or("缺少 path 请求头")?;
     atomic_write(Path::new(&percent_decode(encoded)?), bytes)
 }
 
@@ -381,7 +381,7 @@ pub fn device_name() -> String {
         .and_then(|o| String::from_utf8(o.stdout).ok())
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "this device".into())
+        .unwrap_or_else(|| "此设备".into())
 }
 
 #[cfg(test)]

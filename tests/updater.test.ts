@@ -58,7 +58,7 @@ describe('updater', () => {
     const s = u.store.getState().state
     expect(s.kind).toBe('error')
     if (s.kind === 'error') {
-      expect(s.message).toMatch(/connect|reach|internet/i)
+      expect(s.message).toContain('请检查网络连接')
       expect(s.message).not.toMatch(/https?:\/\//) // no raw addresses or stack text
     }
     fail = false
@@ -69,10 +69,10 @@ describe('updater', () => {
   it('a bad signature or a missing release file get their own messages', async () => {
     const sig = make(async () => { throw new Error('the signature could not be verified') })
     await sig.check()
-    expect(JSON.stringify(sig.store.getState().state)).toMatch(/verified|signature/i)
+    expect(sig.store.getState().state).toMatchObject({ kind: 'error', message: expect.stringContaining('更新包验证失败') })
     const nf = make(async () => { throw new Error('Could not fetch a valid release JSON from the remote') })
     await nf.check()
-    expect(JSON.stringify(nf.store.getState().state)).toMatch(/could not find|not available|no update information/i)
+    expect(nf.store.getState().state).toMatchObject({ kind: 'error', message: expect.stringContaining('找不到更新信息') })
   })
 
   it('a failed install keeps the update available so the user can try again', async () => {

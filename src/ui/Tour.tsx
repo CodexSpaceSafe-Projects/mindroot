@@ -38,22 +38,22 @@ export function Tour() {
   const at = steps.indexOf(step)
   const text: Record<TourStep, ReactNode> = {
     child: touch
-      ? <>Tap <b>Child</b> below to add your first idea.</>
-      : <>Press <kbd>Tab</kbd> to add your first idea.</>,
+      ? <>点击下方的<b>子节点</b>，添加第一个想法。</>
+      : <>按 <kbd>Tab</kbd> 添加第一个想法。</>,
     sibling: touch
-      ? <>Type a name. Then tap <b>Sibling</b> for the next idea.</>
-      : <>Type a name. Then press <kbd>Enter</kbd> for the next idea.</>,
-    palette: <>Press <kbd>{modKey} K</kbd> to see all commands.</>,
+      ? <>为想法命名，再点击<b>同级节点</b>添加下一个想法。</>
+      : <>为想法命名，再按 <kbd>Enter</kbd> 添加下一个想法。</>,
+    palette: <>按 <kbd>{modKey} K</kbd> 查看所有命令。</>,
     done: touch
-      ? <>That is all you need. Select an idea to change its colour, notes and more.</>
-      : <>That is all you need. For the shortcut list, press <kbd>?</kbd> or press <kbd>{modKey} K</kbd> and type <b>help</b>.</>,
+      ? <>选中一个想法即可更改颜色、编辑笔记和调整其他设置。</>
+      : <>按 <kbd>?</kbd> 查看快捷键列表，也可以按 <kbd>{modKey} K</kbd> 搜索<b>快捷键</b>。</>,
   }
   return (
     <div
       data-tour={step}
       role="status"
       aria-live="polite"
-      aria-label="Quick tour"
+      aria-label="快速入门"
       className="glass rise absolute left-1/2 top-[68px] z-20 flex w-max max-w-[min(540px,calc(100vw-24px))] -translate-x-1/2 items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2.5 text-[13.5px]"
       style={{ background: 'var(--panel-solid)', boxShadow: 'var(--shadow-lg)' }}
     >
@@ -62,15 +62,15 @@ export function Tour() {
           <span key={s} className="h-1.5 rounded-full transition-all" style={{ width: i === at ? 14 : 6, background: i <= at ? 'var(--accent)' : 'var(--line)' }} />
         ))}
       </span>
-      <span className="sr-only">Step {at + 1} of {steps.length}.</span>
+      <span className="sr-only">第 {at + 1} 步，共 {steps.length} 步。</span>
       <span className="min-w-0 leading-relaxed" style={{ textWrap: 'balance' }}>{text[step]}</span>
       {step === 'done' ? (
         <span className="flex shrink-0 items-center gap-1.5">
-          {!touch && <button className="btn bordered" style={{ height: 28 }} onClick={() => { endTour(); ui.setHelp(true) }}>Shortcuts</button>}
-          <button className="btn primary" style={{ height: 28 }} onClick={endTour}>Got it</button>
+          {!touch && <button className="btn bordered" style={{ height: 28 }} onClick={() => { endTour(); ui.setHelp(true) }}>快捷键</button>}
+          <button className="btn primary" style={{ height: 28 }} onClick={endTour}>知道了</button>
         </span>
       ) : (
-        <button className="btn icon shrink-0" style={{ width: 28, height: 28 }} aria-label="Skip the tour" title="Skip the tour" onClick={endTour}><X size={14} /></button>
+        <button className="btn icon shrink-0" style={{ width: 28, height: 28 }} aria-label="跳过引导" title="跳过引导" onClick={endTour}><X size={14} /></button>
       )}
     </div>
   )

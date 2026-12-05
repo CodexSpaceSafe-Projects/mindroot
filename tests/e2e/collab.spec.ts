@@ -6,22 +6,22 @@ const SECRET = 'e2e-relay-secret-0123456789abcdef'
 
 async function openSettingsTab(page: Page) {
   await page.keyboard.press('Control+,')
-  await page.getByRole('button', { name: /^Live collaboration/ }).click()
+  await page.getByRole('button', { name: '实时协作' }).click()
 }
 
 async function configure(page: Page, name: string, secret = SECRET) {
   await openSettingsTab(page)
-  await page.getByLabel('Relay server address').fill(SERVER)
-  await page.getByLabel('Your name').fill(name)
-  await page.getByLabel('Shared secret').fill(secret)
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText('Secret saved.')).toBeVisible()
+  await page.getByLabel('中继服务器地址').fill(SERVER)
+  await page.getByLabel('你的昵称', { exact: true }).fill(name)
+  await page.getByLabel('共享密钥').fill(secret)
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByText('密钥已保存。')).toBeVisible()
   await page.keyboard.press('Escape')
 }
 
 async function runCommand(page: Page, text: string) {
   await page.keyboard.press('Control+k')
-  await page.getByPlaceholder(/command/i).fill(text)
+  await page.getByRole('textbox', { name: '搜索命令' }).fill(text)
   await page.keyboard.press('Enter')
 }
 
@@ -46,17 +46,17 @@ async function startSession(ctxA: BrowserContext, ctxB: BrowserContext) {
   }
   await newMap(a, '# Shared plan\n- Alpha\n- Beta')
   await configure(a, 'Ann')
-  await runCommand(a, 'Share this map live')
+  await runCommand(a, '实时共享此思维导图')
   await expect(status(a)).toHaveAttribute('data-collab-status', 'live')
   const invite = await a.evaluate(() => navigator.clipboard.readText())
   expect(invite.startsWith('mindroot-invite:')).toBe(true)
 
   await openApp(b)
   await openSettingsTab(b)
-  await b.getByLabel('Your name').fill('Ben')
-  await b.getByLabel('Invite').fill(invite)
-  await b.getByRole('button', { name: 'Join', exact: true }).click()
-  await expect(b.getByText('Joined. The map is open.')).toBeVisible()
+  await b.getByLabel('你的昵称', { exact: true }).fill('Ben')
+  await b.getByLabel('邀请', { exact: true }).fill(invite)
+  await b.getByRole('button', { name: '加入', exact: true }).click()
+  await expect(b.getByText('已加入并打开思维导图。')).toBeVisible()
   await b.keyboard.press('Escape')
   await expect(node(b, 'Alpha')).toBeVisible()
   await expect(status(b)).toHaveAttribute('data-collab-status', 'live')
@@ -85,7 +85,7 @@ test.describe('live collaboration (two browsers and the relay)', () => {
     // presence: A selects a node, B sees A's name next to it
     await node(a, 'Beta by Ben').click()
     await expect(b.locator('[data-peer="Ann"]')).toBeVisible({ timeout: 4000 })
-    await expect(status(b)).toContainText('1 other')
+    await expect(status(b)).toContainText('另有 1 人在线')
     await shoot(b, 'collab')
 
     // undo on B removes only B's own edit
@@ -137,7 +137,7 @@ test.describe('live collaboration (two browsers and the relay)', () => {
     const a = await ctxA.newPage()
     await newMap(a, '# Private\n- One')
     await configure(a, 'Ann')
-    await runCommand(a, 'Share this map live')
+    await runCommand(a, '实时共享此思维导图')
     await expect(status(a)).toHaveAttribute('data-collab-status', 'live')
     const invite = await a.evaluate(() => navigator.clipboard.readText())
 
@@ -150,11 +150,11 @@ test.describe('live collaboration (two browsers and the relay)', () => {
     const c = await ctxC.newPage()
     await openApp(c)
     await openSettingsTab(c)
-    await c.getByLabel('Invite').fill(forged)
-    await c.getByRole('button', { name: 'Join', exact: true }).click()
-    await expect(c.getByText(/did not accept this invite/)).toBeVisible({ timeout: 20_000 })
+    await c.getByLabel('邀请', { exact: true }).fill(forged)
+    await c.getByRole('button', { name: '加入', exact: true }).click()
+    await expect(c.getByText(/服务器拒绝了此邀请/)).toBeVisible({ timeout: 20_000 })
     await c.keyboard.press('Escape')
-    await expect(c.getByRole('button', { name: /Open Private/ })).toHaveCount(0)
+    await expect(c.getByRole('button', { name: '打开“Private”' })).toHaveCount(0)
     await ctxA.close()
     await ctxC.close()
   })
@@ -169,10 +169,10 @@ test.describe('live collaboration (two browsers and the relay)', () => {
     // B can use the map it was invited to ...
     await expect(status(b)).toHaveAttribute('data-collab-status', 'live')
     // ... but has no secret and no server of its own, so it cannot share another map
-    await b.getByRole('button', { name: 'All maps' }).click()
+    await b.getByRole('button', { name: '全部导图' }).click()
     await newMap(b, '# Ben private\n- X')
-    await runCommand(b, 'Share this map live')
-    await expect(b.getByText(/Set the server address and the secret first/)).toBeVisible()
+    await runCommand(b, '实时共享此思维导图')
+    await expect(b.getByText(/填写服务器地址和密钥/)).toBeVisible()
     await ctxA.close()
     await ctxB.close()
   })
@@ -187,11 +187,11 @@ test.describe('live collaboration (two browsers and the relay)', () => {
     const other = 'mindroot-invite:' + Buffer.from(JSON.stringify(body)).toString('base64url')
 
     await openSettingsTab(b)
-    await b.getByLabel('Invite').fill(other)
-    await b.getByRole('button', { name: 'Join', exact: true }).click()
-    await expect(b.getByRole('dialog', { name: /Replace how this map is shared/ })).toBeVisible()
-    await b.getByRole('button', { name: 'Cancel' }).click()
-    await expect(b.getByText(/Cancelled. Nothing was changed./)).toBeVisible()
+    await b.getByLabel('邀请', { exact: true }).fill(other)
+    await b.getByRole('button', { name: '加入', exact: true }).click()
+    await expect(b.getByRole('dialog', { name: /更改此思维导图的共享连接/ })).toBeVisible()
+    await b.getByRole('button', { name: '取消' }).click()
+    await expect(b.getByText(/操作已取消/)).toBeVisible()
     await b.keyboard.press('Escape')
     // still connected to the original server
     await expect(status(b)).toHaveAttribute('data-collab-status', 'live')

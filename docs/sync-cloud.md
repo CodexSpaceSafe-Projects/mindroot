@@ -1,57 +1,57 @@
-# Cloud sync
+# 云同步
 
-Cloud sync keeps your maps in step on every device: a phone, a tablet, a computer, the browser. It is **optional and off by default**. Without it, Mindroot needs no account and nothing leaves your device.
+云同步让手机、平板、电脑和浏览器上的导图保持一致。它是**可选功能，默认关闭**。关闭时无需 Mindroot 账号，导图保存在设备上。
 
-- It works offline. Every device keeps a full copy and you edit as usual. When the connection is back, the changes merge idea by idea.
-- It uses the same merge as [Git sync](sync.md), so two devices that edit different ideas never clash.
-- A vault uses **one** sync: Git sync or Cloud sync. Turning one on turns the other off.
-- Cloud sync is a hosted service with a free plan and a paid plan. The app, and Git sync, stay free.
+- 支持离线使用。每台设备都保留完整副本，可以照常编辑。重新联网后，应用按节点合并修改。
+- 使用与 [Git 同步](sync.md)相同的合并算法。在两台设备上编辑不同的节点时不会发生冲突。
+- 一个资料库每次只能启用一种同步方式。启用 Git 同步或云同步时会关闭另一种。
+- 云同步是托管服务，提供免费和付费套餐。Mindroot 应用及 Git 同步仍免费。
 
-## What the server can see
+## 服务器可访问的数据
 
-**The server stores your maps as they are, and it can read them.** This allows version history and the export. It also means you must trust the service with your maps. If that is not acceptable, use [Git sync](sync.md) with your own repository, or do not sync. The Cloud sync panel in the app says this too.
+**服务器会按原样保存导图，并可以读取其内容。** 这使版本历史和导出功能成为可能。请仅在愿意把导图交给服务保管时启用，应用中的云同步面板也会说明这一点。你也可以使用自己的仓库进行 [Git 同步](sync.md)，或只在本地保存。
 
-What is stored for an account:
+每个账号存储以下数据。
 
-| Data | Why | How long |
+| 数据 | 用途 | 保留时间 |
 |---|---|---|
-| Your email address | Sign-in links, the account | Until you delete the account |
-| Every map (text), the last 30 versions or 90 days of each | The maps, and version history | A deleted map is removed from the server at once; a small marker (no text) stays 90 days so other devices learn of the delete |
-| Your images | The maps that use them | While a map uses them, and until you delete the account |
-| Sessions (a hash of a random token, the device name, the last time used) | To stay signed in | 90 days after the last use |
-| Passkeys (the public key only) | Sign in without email | Until you remove them |
-| For the paid plan: a Stripe customer id | Billing. Card details are only ever seen by Stripe | Until you delete the account |
+| 电子邮箱 | 发送登录链接和标识账号 | 直至删除账号 |
+| 导图文本，以及每张导图最近 30 个版本或 90 天的版本 | 保存导图和版本历史 | 删除导图后，服务器会立即删除导图内容。保留不含文本的删除标记 90 天，以便通知其他设备。 |
+| 图片 | 供引用图片的导图使用 | 在导图仍引用图片、且账号未删除时保留 |
+| 会话（随机令牌的哈希、设备名称和最后使用时间） | 保持登录状态 | 最后一次使用后 90 天 |
+| 通行密钥（仅公钥） | 无需电子邮件即可登录 | 直至移除通行密钥 |
+| 付费套餐的 Stripe 客户 ID | 计费。银行卡信息只由 Stripe 处理。 | 直至删除账号 |
 
-No analytics, no advertising, and no third party gets your maps. Account deletion removes everything within 30 days. The protocol offers an export of all your maps (a zip) first; see [sync-protocol.md](sync-protocol.md).
+云同步服务没有访问统计或广告，也不会向第三方提供导图。删除账号后，所有数据将在 30 天内清除。删除前可以通过[同步协议](sync-protocol.md)将全部导图导出为 ZIP 文件。
 
-## Using it
+## 使用方法
 
-1. **Settings → Cloud sync.** Enter your email and press **Send sign-in link**. No password.
-2. Open the link from the email in the same browser. In the desktop app, copy the link and paste it into the panel.
-3. If you did **not** ask for the link on this device, the app tells you which account the link belongs to and asks before it signs in. A link someone else made would copy your maps to their account.
-4. Maps sync on start, every few minutes, about 30 seconds after you stop editing, when you close the app, and on **Sync now**.
-5. On the web, add a **passkey** (Passkeys section): then **Sign in with a passkey** needs no email, only your fingerprint, face or screen lock.
+1. 打开「设置 → 云同步」，输入电子邮箱并单击「发送登录链接」。无需密码。
+2. 在同一个浏览器中打开邮件里的链接。若使用桌面应用，将链接复制并粘贴到面板中。
+3. 如果链接并非在此设备上申请，应用会显示它对应的账号，并在登录前要求确认。使用他人申请的链接会将你的导图同步到对方的账号。
+4. 应用会在启动时、每隔几分钟、停止编辑约 30 秒后、关闭应用时，以及单击「立即同步」时同步导图。
+5. 网页版可在「通行密钥」区添加通行密钥。此后可选择「使用通行密钥登录」，通过指纹、人脸识别或锁屏验证登录。
 
-Good to know:
+使用时请留意以下情况。
 
-- If one device deletes a map that another device edited, the map **stays** (the edit wins).
-- A map that cannot sync (over 5 MB, or the plan is full) is listed in the panel with the reason; every other map still syncs.
-- Signing out keeps the maps on the device and on the server.
-- Changing the server address (Advanced) signs the device out: a sign-in belongs to one server. Only do it if your organisation runs its own Mindroot server.
+- 如果一台设备删除导图，另一台设备对它做了编辑，修改后的导图会保留。
+- 无法同步的导图会在面板中列出原因，例如导图超过 5 MB 或套餐额度已满。其余导图仍可同步。
+- 退出登录后，设备和服务器上的导图都会保留。
+- 「高级选项：使用其他服务器」中的服务器地址更改后，当前设备会退出，因为会话仅对一个服务器有效。只有在所在组织运行自己的 Mindroot 服务器时才应修改。
 
-## Plans
+## 订阅套餐
 
-| | Free | Paid |
+| 项目 | 免费 | 付费 |
 |---|---|---|
-| Storage (all versions of all maps, and images) | 100 MB | 5 GB |
-| Maps | 200 | 20,000 |
-| One map | 5 MB | 5 MB |
-| One image | 10 MB | 10 MB |
+| 存储空间（全部导图版本及图片） | 100 MB | 5 GB |
+| 导图数量 | 200 | 20,000 |
+| 单张导图 | 5 MB | 5 MB |
+| 单张图片 | 10 MB | 10 MB |
 
-Over a limit you can still read, export and delete; you cannot add until you are back under it. If the paid plan ends, nothing is deleted. On the paid plan, **Manage plan** opens the payment page (Stripe) to change the card, see invoices or cancel.
+超出限额后，仍可读取、导出和删除内容。低于限额后才可继续添加。付费套餐终止后，已有数据仍会保留。付费用户可通过「管理套餐」打开 Stripe 付款页面，更换银行卡、查看账单或取消订阅。
 
-## How it works
+## 工作原理
 
-Every map is stored with a **revision number**. A save says which revision it started from. If the server has a newer one it answers with its text, and the app merges and saves again. The text a device last agreed on (the *base*) is kept in the browser database of the device and is never synced. The details are in [sync-protocol.md](sync-protocol.md).
+每张导图都带有一个**修订号**。保存时，应用会告诉服务器从哪个修订版本开始编辑。若服务器有较新版本，就返回该版本的文本，由应用合并后再次保存。设备最后一次与服务器确认一致的文本称为*基准版本*，保存在设备的浏览器数据库中，不参与同步。详见[同步协议](sync-protocol.md)。
 
-Desktop and mobile apps cannot open network connections from the web view, so they use one Rust command (`cloud_request`) that sends the request and returns the answer. It only sends a few headers and follows no redirects.
+桌面和移动应用通过 Rust 命令 `cloud_request` 发送请求并获取回复。该命令只发送少数请求头，且不跟随重定向。

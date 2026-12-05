@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import publishedIndex from '../plugins/index.json'
 import { compareVersions, entryState, parseIndex } from '../src/plugins/gallery'
 
 const entry = (over: Record<string, unknown> = {}) => ({
@@ -30,10 +31,19 @@ describe('gallery index', () => {
     expect(r.entries[0].name).toBe('Hello')
   })
 
+  it('localizes matching Mindroot entries while keeping unrelated metadata', () => {
+    const [sample] = publishedIndex.plugins
+    const upstream = { ...sample, name: 'Word count', description: 'Counts words.' }
+    const remote = (plugin: typeof upstream) => parseIndex(JSON.stringify({ plugins: [plugin] })).entries[0]
+    expect(remote(upstream)).toEqual(sample)
+    const other = { ...upstream, sha256: 'b'.repeat(64) }
+    expect(remote(other)).toEqual(other)
+  })
+
   it('a broken or foreign document is an error the user can read', () => {
-    expect(() => parseIndex('not json')).toThrow(/gallery/i)
-    expect(() => parseIndex('{"nope":1}')).toThrow(/gallery/i)
-    expect(() => parseIndex('[]')).toThrow(/gallery/i)
+    expect(() => parseIndex('not json')).toThrow(/插件库列表/)
+    expect(() => parseIndex('{"nope":1}')).toThrow(/插件库列表/)
+    expect(() => parseIndex('[]')).toThrow(/插件库列表/)
   })
 })
 

@@ -12,14 +12,14 @@ export async function fromXmind(bytes: Uint8Array): Promise<MapDoc> {
   try {
     files = unzipSync(bytes, { filter: (f) => f.name === 'content.json' || f.name === 'content.xml' })
   } catch {
-    throw new Error('This is not an XMind file (it is not a zip archive)')
+    throw new Error('无法识别为 XMind 文件，ZIP 压缩包格式无效')
   }
   let root: OutNode | null = null
   if (files['content.json']) root = fromJson(text(files['content.json']))
   else if (files['content.xml']) root = fromXml(text(files['content.xml']))
-  else throw new Error('This is not an XMind file (no content.json or content.xml inside)')
-  if (!root) throw new Error('This XMind file has no map on its first sheet')
-  return buildOutlineDoc([root], 'Imported XMind map').doc
+  else throw new Error('无法识别为 XMind 文件，缺少 content.json 或 content.xml')
+  if (!root) throw new Error('此 XMind 文件的第一张工作表没有导图')
+  return buildOutlineDoc([root], '导入的 XMind 导图').doc
 }
 
 interface JTopic {
@@ -35,7 +35,7 @@ function fromJson(src: string): OutNode | null {
   try {
     sheets = JSON.parse(src)
   } catch {
-    throw new Error('This XMind file is damaged (content.json is not valid JSON)')
+    throw new Error('此 XMind 文件已损坏，content.json 的 JSON 格式无效')
   }
   const top = Array.isArray(sheets) ? sheets.find((s) => s?.rootTopic)?.rootTopic : undefined
   if (!top) return null

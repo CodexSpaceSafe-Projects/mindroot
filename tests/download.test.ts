@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectArch, detectOs, downloads, installSteps, primaryDownload, releaseVersion } from '../src/core/download'
+import { detectArch, detectOs, downloads, installSteps, primaryDownload, parseInstallerRelease } from '../src/core/download'
 
 const UA = {
   macSafari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
@@ -54,7 +54,7 @@ describe('downloads', () => {
       'Mindroot_0.3.0_aarch64.dmg', 'Mindroot_0.3.0_x64.dmg', 'Mindroot_0.3.0_x64-setup.exe', 'Mindroot_0.3.0_x64_en-US.msi',
       'Mindroot_0.3.0_amd64.AppImage', 'Mindroot_0.3.0_amd64.deb', 'Mindroot-0.3.0-1.x86_64.rpm',
     ])
-    expect(list[0].url).toBe('https://github.com/falhad/mindroot/releases/download/v0.3.0/Mindroot_0.3.0_aarch64.dmg')
+    expect(list[0].url).toBe('https://github.com/CodexSpaceSafe-Projects/mindroot/releases/download/v0.3.0/Mindroot_0.3.0_aarch64.dmg')
   })
 
   it('offers the installer that fits the computer', () => {
@@ -73,30 +73,53 @@ describe('downloads', () => {
   })
 })
 
-describe('releaseVersion', () => {
-  const assets = (version: string) => downloads(version).map((d) => ({ name: d.file }))
+describe('parseInstallerRelease', () => {
+  const assets = (version: string, msiLocale?: 'en-US' | 'zh-CN') => downloads(version, msiLocale).map((d) => ({ name: d.file }))
 
   it('reads the version of a published release', () => {
-    expect(releaseVersion({ tag_name: 'v0.4.1', assets: [...assets('0.4.1'), { name: 'latest.json' }] })).toBe('0.4.1')
+    expect(parseInstallerRelease({ tag_name: 'v0.4.1', assets: [...assets('0.4.1'), { name: 'latest.json' }] })).toEqual({
+      version: '0.4.1',
+      installers: downloads('0.4.1'),
+    })
+  })
+
+  it('accepts and prefers the Simplified Chinese MSI when available', () => {
+    const localized = assets('0.4.1', 'zh-CN')
+    const mixed = [...localized, { name: 'Mindroot_0.4.1_x64_en-US.msi' }]
+    for (const installers of [localized, mixed]) {
+      expect(parseInstallerRelease({ tag_name: 'v0.4.1', assets: installers })?.installers).toEqual(downloads('0.4.1', 'zh-CN'))
+    }
+    expect(downloads('0.4.1', 'zh-CN').find((d) => d.id === 'win-msi')?.url).toBe(
+      'https://github.com/CodexSpaceSafe-Projects/mindroot/releases/download/v0.4.1/Mindroot_0.4.1_x64_zh-CN.msi',
+    )
+  })
+
+  it('accepts a macOS-only release and only lists confirmed installers', () => {
+    const macOS = assets('0.4.1').slice(0, 2)
+    const release = parseInstallerRelease({ tag_name: 'v0.4.1', assets: [...macOS, { name: 'latest.json' }] })
+    expect(release?.version).toBe('0.4.1')
+    expect(release?.installers.map(({ file }) => file)).toEqual(macOS.map(({ name }) => name))
+    expect(primaryDownload(release!.installers, 'windows', 'x64')).toBeNull()
   })
 
   it('refuses a release that the page cannot link to', () => {
-    expect(releaseVersion({ tag_name: 'v0.4.1', draft: true, assets: assets('0.4.1') })).toBeNull()
-    expect(releaseVersion({ tag_name: 'v0.4.1', prerelease: true, assets: assets('0.4.1') })).toBeNull()
-    expect(releaseVersion({ tag_name: 'nightly', assets: assets('0.4.1') })).toBeNull()
-    expect(releaseVersion({ tag_name: 'v0.4.1', assets: assets('0.4.1').slice(1) })).toBeNull() // a build is missing
-    expect(releaseVersion({ tag_name: 'v0.4.1' })).toBeNull()
-    expect(releaseVersion({ message: 'API rate limit exceeded' })).toBeNull()
-    expect(releaseVersion(null)).toBeNull()
-    expect(releaseVersion('v0.4.1')).toBeNull()
+    expect(parseInstallerRelease({ tag_name: 'v0.4.1', draft: true, assets: assets('0.4.1') })).toBeNull()
+    expect(parseInstallerRelease({ tag_name: 'v0.4.1', prerelease: true, assets: assets('0.4.1') })).toBeNull()
+    expect(parseInstallerRelease({ tag_name: 'nightly', assets: assets('0.4.1') })).toBeNull()
+    expect(parseInstallerRelease({ tag_name: '0.4.1', assets: assets('0.4.1') })).toBeNull()
+    expect(parseInstallerRelease({ tag_name: 'v0.4.1', assets: assets('0.4.1').slice(1) })).toBeNull() // a build is missing
+    expect(parseInstallerRelease({ tag_name: 'v0.4.1' })).toBeNull()
+    expect(parseInstallerRelease({ message: 'API rate limit exceeded' })).toBeNull()
+    expect(parseInstallerRelease(null)).toBeNull()
+    expect(parseInstallerRelease('v0.4.1')).toBeNull()
   })
 })
 
 describe('installSteps', () => {
   it('tells how to pass the warning for an unsigned app on each system', () => {
     expect(installSteps('mac').some((s) => s.code === 'xattr -dr com.apple.quarantine /Applications/Mindroot.app')).toBe(true)
-    expect(installSteps('mac').some((s) => s.text.includes('Open Anyway'))).toBe(true)
-    expect(installSteps('windows').some((s) => s.text.includes('Run anyway'))).toBe(true)
+    expect(installSteps('mac').some((s) => s.text.includes('仍要打开'))).toBe(true)
+    expect(installSteps('windows').some((s) => s.text.includes('仍要运行'))).toBe(true)
     expect(installSteps('linux').some((s) => s.code?.startsWith('chmod +x'))).toBe(true)
   })
 })

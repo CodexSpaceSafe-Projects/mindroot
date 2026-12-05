@@ -132,7 +132,7 @@ pub fn check_args(args: &[String]) -> CmdResult<()> {
     if ok {
         Ok(())
     } else {
-        Err(format!("git call not allowed: {}", args.first().map(String::as_str).unwrap_or("(empty)")))
+        Err(format!("不支持此 Git 调用：{}", args.first().map(String::as_str).unwrap_or("（空）")))
     }
 }
 
@@ -154,7 +154,7 @@ pub fn run_git(cwd: &Path, args: &[String]) -> CmdResult<GitOut> {
     let path = std::env::var("PATH").unwrap_or_default();
     cmd.env("PATH", format!("/opt/homebrew/bin:/usr/local/bin:/usr/bin:{path}"));
 
-    let mut child = cmd.spawn().map_err(|e| format!("could not start git: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| format!("无法启动 Git：{e}"))?;
     let mut out = child.stdout.take().unwrap();
     let mut err = child.stderr.take().unwrap();
     let t_out = std::thread::spawn(move || {
@@ -174,7 +174,7 @@ pub fn run_git(cwd: &Path, args: &[String]) -> CmdResult<GitOut> {
             None if start.elapsed() > TIMEOUT => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(format!("git {} timed out after {}s", args[0], TIMEOUT.as_secs()));
+                return Err(format!("Git 命令 {} 在 {} 秒后超时", args[0], TIMEOUT.as_secs()));
             }
             None => std::thread::sleep(Duration::from_millis(25)),
         }
@@ -227,7 +227,7 @@ pub fn ensure_repo(vault: &Path, branch: &str) -> CmdResult<()> {
 #[tauri::command]
 pub async fn git_ensure_repo<R: Runtime>(app: AppHandle<R>, branch: String) -> CmdResult<()> {
     if !valid_branch(&branch) {
-        return Err("invalid branch name".into());
+        return Err("无效的分支名称".into());
     }
     let vault = paths(&app)?.vault();
     tauri::async_runtime::spawn_blocking(move || ensure_repo(&vault, &branch)).await.map_err(|e| e.to_string())?

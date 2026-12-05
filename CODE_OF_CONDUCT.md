@@ -1,18 +1,16 @@
-# Code of Conduct
+# 社区行为准则
 
-This project follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+本项目遵循[贡献者公约 2.1 版](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)。
 
-In short:
+- 尊重彼此。对意见和代码提出具体批评，避免人身攻击。
+- 相信他人的善意。有疑问时请先询问。
+- 禁止骚扰、侮辱或任何形式的歧视。
+- 围绕项目主题开展讨论。
 
-- Be respectful. Criticise ideas and code, not people.
-- Assume good intent. Ask before you conclude.
-- No harassment, no insults, no discrimination of any kind.
-- Keep discussions on the subject of the project.
+这些要求适用于议题、拉取请求、讨论区及其他项目空间。
 
-This applies to issues, pull requests, discussions and all other project spaces.
+## 举报问题
 
-## Report a problem
+请私下向维护者举报不当行为。你可以创建[私密安全报告](https://github.com/falhad/mindroot/security/advisories/new)，并注明这是行为举报，也可直接联系 [@falhad](https://github.com/falhad)。举报内容将予以保密。
 
-Report unacceptable behaviour to the maintainer in private: open a [private security advisory](https://github.com/falhad/mindroot/security/advisories/new) and mark it as a conduct report, or contact [@falhad](https://github.com/falhad) directly. Reports stay confidential.
-
-The maintainer can remove comments, commits and contributions that do not follow this Code of Conduct, and can block a person who repeats the behaviour.
+维护者可以删除违反本准则的评论、提交和其他贡献，也可以封禁多次违规的账号。

@@ -1,59 +1,59 @@
-# AI assistant
+# AI 助手
 
-A built-in plugin that works with the model you choose. It is on by default and does nothing until you add an API key.
+AI 助手是内置插件。它支持你选择的模型，默认启用，并在添加 API 密钥后开始工作。
 
-## Make a new map from a topic or a text
+## 根据主题或文本生成导图
 
-On the dashboard, press **Generate with AI** (or ⌘K → "AI: New map from a topic or text" in the editor). Type a topic ("Plan a product launch for a mobile app"), or paste notes, an article or a transcript. Press **Make the map** (or ⌘ Enter).
+在导图库中单击「用 AI 生成」（或在编辑器中按 `⌘K` 后选择「AI：根据主题或文本新建思维导图」）。输入主题，例如「为一款手机应用策划产品发布」，也可以粘贴笔记、文章或逐字稿。单击「生成思维导图」，也可按 `⌘ Enter`。
 
-- A short topic gives a map from what the model knows. A longer text gives a map of what the text says.
-- The map has a title, 4 to 7 main branches and a few ideas under each one. It opens in the editor, and it is a normal map: change it as you like.
-- If the model gives an answer that is not usable, or the network fails, the dialog stays open with a message and your text is kept. No map is made.
-- While the model works, the dialog shows a spinner, the step ("Asking gpt-4o-mini for the map…", "Reading the answer…", "Building the map (42 ideas)…") and the seconds since the start.
-- If you press Cancel while the model is working, its answer is dropped.
+- 只提供简短主题时，模型会根据已有知识生成导图。提供较长文本时，模型会整理原文内容。
+- 导图包含标题、4 至 7 个主要分支，以及各分支下的若干节点。导图会在编辑器中打开，可以照常编辑。
+- 如果模型返回的内容无法使用或网络请求失败，对话框会保留原文并显示提示，应用不会创建导图。
+- 生成期间，对话框会显示进度图标、当前步骤（例如「正在请求 gpt-4o-mini 生成思维导图…」「正在读取回复…」「正在创建思维导图（42 个节点）…」）和已用秒数。
+- 在模型工作期间单击「取消」，应用会丢弃回复。
 
-Only the text you typed or pasted is sent (at most 12,000 characters). No map and no other data goes with it. The answer is limited to 150 ideas of 200 characters, 5 levels deep.
+请求只包含输入或粘贴的文本，最多 12,000 个字符。新导图默认使用简体中文，也可以在输入中明确指定其他输出语言。回复最多包含 150 个节点，每个节点最多 200 个字符，深度最多 5 层。
 
-## Commands for the open map (⌘K → "AI: …")
+## 当前导图中的命令（按 ⌘K 搜索「AI：」）
 
-| Command | What it does |
+| 命令 | 用途 |
 |---|---|
-| **Expand this idea** | Adds 3 to 7 child ideas. |
-| **Find what is missing under this idea** | Adds 3 to 6 child ideas, tagged `#ai-gap`, for topics that are not covered. |
-| **Summarize this branch into notes** | Writes a short Markdown summary into the idea's notes. |
-| **Rewrite this idea's text** | Replaces the text with a clearer, shorter version. |
+| **扩展此节点** | 添加 3 至 7 个子节点。 |
+| **查找此节点下的缺漏** | 为尚未涵盖的主题添加 3 至 6 个子节点，并附上 `#ai-gap` 标签。 |
+| **将此分支总结到笔记** | 在节点的笔记中写入简短的 Markdown 摘要。 |
+| **改写此节点的文本** | 将节点文字替换为更简洁清晰的表述。 |
 
-While a command works, a chip in the top bar shows a spinner, the step ("AI: asking gpt-4o-mini") and the seconds since the start. Point at the chip to see the task ("Expanding “Launch”"). You can continue to work on the map in the meantime.
+执行命令时，顶栏的状态标签会显示进度图标、当前步骤（例如「AI：正在请求 gpt-4o-mini」）和已用秒数。将鼠标悬停在标签上，可查看当前任务，例如「正在扩展『发布』」。期间可以继续编辑导图。
 
-Each command is **one undo step**. If the model answers with something that is not usable (not JSON, empty, a network error), nothing in the map changes and you get a message. If you close the map or delete the idea while the model is thinking, the answer is dropped.
+每个命令对应**一次撤销操作**。模型返回无效 JSON、空内容或网络错误时，导图不会更改，应用会显示提示。若在模型工作时关闭导图或删除节点，应用会丢弃回复。
 
-## Set up (Settings → AI assistant)
+## 设置（设置 → AI 助手）
 
-1. Pick a service: OpenRouter, OpenAI, Anthropic, or **Custom address** (for example a 9router or a local server).
-2. Check the **format** (OpenAI-compatible or Anthropic-compatible), the **model name** and the **API address**.
-3. Paste your **API key** and press Save key. It goes to the secret store of the app (see below), never into the vault or the plugin settings, and never into Git. (In the browser build it lives for the tab only.)
-4. Press **Test connection**.
+1. 选择 OpenRouter、OpenAI、Anthropic 或「自定义地址」，例如 9router 或本地服务器。
+2. 核对请求格式（兼容 OpenAI 或 Anthropic）、模型名称和 API 地址。
+3. 粘贴 API 密钥并单击「保存密钥」。密钥会写入应用的密钥存储，见下文。资料库、插件设置和 Git 都不会保存密钥。网页版的密钥仅在当前标签页有效。
+4. 单击「测试连接」。
 
-| Format | Request |
+| 格式 | 请求 |
 |---|---|
-| OpenAI-compatible | `POST {address}/chat/completions` with `Authorization: Bearer <key>` |
-| Anthropic-compatible | `POST {address}/v1/messages` with `x-api-key` and `anthropic-version: 2023-06-01` (an address that already ends in `/v1` is not doubled) |
+| 兼容 OpenAI | `POST {address}/chat/completions`，使用 `Authorization: Bearer <key>` |
+| 兼容 Anthropic | `POST {address}/v1/messages`，使用 `x-api-key` 和 `anthropic-version: 2023-06-01`。地址已以 `/v1` 结尾时，不会再附加一次。 |
 
-The requests are sent by the app's Rust side (the web view never talks to the network), https only, with a time limit you can set.
+桌面应用由 Rust 层发送请求。应用的 WebView 不直接访问网络。请求仅支持 HTTPS，超时时间可配置。
 
-## Where the key is kept
+## 密钥存放位置
 
-Settings → General → **Secret keys** has two choices:
+在「设置 → 常规 → 密钥」中有两个选项。
 
-| Choice | What it is | Password dialog |
+| 选项 | 存储方式 | 是否要求密码 |
 |---|---|---|
-| **App file** (default on macOS) | `secrets.json` in the app data folder. Only your user account can read it. It is not encrypted. | Never |
-| **System keychain** (default on Windows and Linux) | The keychain of the operating system. This is the stronger choice. | On macOS, after each update of Mindroot, because the app is not signed by Apple yet |
+| **应用文件**（macOS 默认） | 写入应用数据目录下的 `secrets.json`。文件未经加密，仅当前用户账户可读。 | 否 |
+| **系统钥匙串**（Windows 和 Linux 默认） | 保存在操作系统的钥匙串中，保护更强。 | Mindroot 尚未获得 Apple 签名，macOS 每次更新应用后会要求输入密码。 |
 
-A change of the choice moves the saved keys. A key that an older version saved in the keychain moves to the file the first time the app reads it; macOS asks for your password that one last time.
+切换选项时会迁移已保存的密钥。如果旧版本已将密钥存入钥匙串，应用首次读取时会将它迁移到文件中，macOS 会为此最后要求一次密码。
 
-## What is sent
+## 发送给模型的数据
 
-For the four commands on the open map: only the **selected idea and what is under it** (up to 200 ideas, longer texts cut) plus the titles of the ideas above it as the path. Not the rest of the map, not your other maps, not your notes outside that branch. The model is asked to answer in the same language as the map (Persian works).
+在当前导图中执行这四个命令时，请求仅包含所选节点及其下方的内容（最多 200 个节点，过长的文字会截断），以及上级节点标题组成的层级路径。请求不包括导图的其余内容、其他导图或分支以外的笔记。模型默认使用简体中文，如果导图明确使用其他语言，则沿用该语言，例如波斯语。
 
-The model's answer is only ever read as JSON `{ "items": [...] }` or `{ "text": "..." }`, limited to 12 ideas of 200 characters, or 8,000 characters of text. For a new map it is `{ "title": "...", "children": [...] }` with the limits above.
+应用只按 JSON 读取回复，即 `{ "items": [...] }` 或 `{ "text": "..." }`。回复最多包含 12 个节点，每个最多 200 个字符，或最多 8,000 个字符的文本。新建导图时使用 `{ "title": "...", "children": [...] }`，并遵守上文所列限制。

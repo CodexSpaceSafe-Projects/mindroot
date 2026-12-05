@@ -1,58 +1,58 @@
-# Feature guide
+# 功能指南
 
-How to use the features added after the first release. Everything works in the desktop app. In the browser build the parts that need files or the system (Git history, attachments on disk, quick capture, installing plugins, updates) are marked.
+本页介绍首个发行版之后加入的功能。桌面应用支持全部功能。Git 历史、磁盘附件、快速记录、插件安装和更新等功能需要访问文件或操作系统，网页版的限制会在下文标明。
 
-## First use and help
+## 初次使用和帮助
 
-| Feature | How |
+| 功能 | 用法 |
 |---|---|
-| **Quick tour** | The first map you open shows a short tour: add an idea (`Tab`), add the next one (`Enter`), open the command palette (`⌘K`). Each step moves on when you do it. The ✕ button skips it. To see it again: ⌘K → "Show the quick tour". On a phone, the tour uses the **Child** and **Sibling** buttons. |
-| **Shortcut list** | Press `?` on the map. Or press ⌘K and type `?`, `help` or `shortcut`. |
-| **Download the desktop app** (web version) | The **Download** button on the maps page, or ⌘K → "Download the desktop app". The dialog offers the installer for your system (macOS Apple Silicon or Intel, Windows, Linux), lists the other files, and shows the install steps for an unsigned app. It asks GitHub for the newest release; if GitHub does not answer, it uses the version of the web build. A phone or a tablet does not show the button. |
+| **快速入门** | 首次打开导图时会显示引导，依次介绍如何添加子节点（`Tab`）、添加同级节点（`Enter`）和打开命令面板（`⌘K`）。完成操作后自动进入下一步，也可按 ✕ 跳过。要再次查看，按 `⌘K` 后选择「查看快速入门」。手机上的引导使用「子节点」和「同级节点」按钮。 |
+| **快捷键列表** | 在导图中按 `?`，或按 `⌘K` 后输入 `?`、「帮助」或「快捷键」。 |
+| **下载桌面应用**（网页版） | 单击导图库中的「下载」，或按 `⌘K` 后选择「下载桌面应用」。对话框会推荐当前系统的安装包（macOS Apple Silicon 或 Intel、Windows 或 Linux），也会列出其他包并说明如何安装未签名的应用。它向 GitHub 查询最新发行版，查询失败时使用网页版的构建版本。手机和平板上不显示此按钮。 |
 
-## Structure
+## 导图结构
 
-| Feature | How |
+| 功能 | 用法 |
 |---|---|
-| **Tags** | Select an idea, add tags in the side panel. The `#` button in the header filters the map: matching ideas stay, their parents fade a little, everything else dims. |
-| **Labelled links** | Link two ideas (⌘K → "Link to another node…"). Double-click the line to give it a label. In the panel: arrow (→ ↔ none) and line style. |
-| **Groups** | Select sibling ideas, ⌘K → "Group selected siblings". A dashed boundary surrounds them and their branches. |
-| **Summary bracket** | Select two or more neighbouring siblings, ⌘K → "Add summary bracket". Edit its label in the panel. |
-| **Floating ideas** | Double-click empty canvas. `Shift`+double-click makes a sticky note. Drag a floating branch onto an idea to attach it. "Make selection a floating branch" detaches one. |
-| **Notes** | Tick "Markdown" above the notes to write headings, lists, code (highlighted) and `$math$`. Preview is sanitized, so notes cannot run scripts. |
-| **Files** | "Files" in the panel: up to 25 MB each, stored in the vault by content and synced with it. Safe types (documents, images, audio, video) open with your default app; other types are only shown in the file manager. |
-| **Tasks** | "Track as task" and a due date. The **Tasks** page (maps page, left list) shows every task from every map: overdue, today, next 7 days, later, no date, done. Tick one there and the map changes. |
-| **Map links** | "Map link" in the panel links an idea to another map or to one idea in it. Click the arrow badge to follow it. "Linked from" shows what links here. Links use map ids, so renaming a map does not break them and they sync. |
+| **标签** | 选择节点后，在侧边栏中添加标签。顶栏的 `#` 按钮可筛选导图。匹配的节点正常显示，祖先节点略微变淡，其余部分会明显变暗。 |
+| **带标签的连线** | 按 `⌘K` 后选择「连线到另一个节点…」，连接两个节点。双击连线以添加标签。可在侧边栏设置箭头（→、↔ 或无箭头）和线条样式。 |
+| **分组** | 选中同级节点，按 `⌘K` 后选择「为选中的同级节点添加分组边界」。所选节点及各自的分支将由虚线边框围起。 |
+| **概要括号** | 选中两个或更多相邻的同级节点，按 `⌘K` 后选择「为选中的同级节点添加概要括号」。可在侧边栏编辑标签。 |
+| **浮动节点** | 双击空白画布可创建浮动节点，按住 `Shift` 双击可创建便签。把浮动分支拖到节点上即可连接。选择「将选中的节点变为浮动分支」可断开连接。 |
+| **笔记** | 勾选笔记上方的「Markdown」后，可使用标题、列表、带高亮的代码和 `$math$` 公式。预览会经过清理，防止脚本运行。 |
+| **附件** | 在侧边栏的「附件」区添加附件，每个文件最大 25 MB。附件按内容存入资料库并随之同步。文档、图片、音频和视频等支持的文件类型可用默认应用打开。其他类型只会在文件管理器中显示。 |
+| **任务** | 启用「设为任务」并添加截止日期。导图库左侧的「任务」页面按「已逾期」「今天」「未来 7 天」「以后」「无截止日期」和「已完成」汇总各张导图中的任务。可直接在此勾选完成，导图会同步更新。 |
+| **导图链接** | 通过侧边栏的「导图链接」把节点链接到另一张导图或其中一个节点。单击箭头图标可跳转，「反向链接」会显示指向当前导图的链接。链接使用导图 ID，可以同步，也不会因重命名而失效。 |
 
-## Views
+## 视图
 
-| Feature | How |
+| 功能 | 用法 |
 |---|---|
-| **Focus** | Select a branch, `⌘.`. Only it is shown, with a breadcrumb. `Esc` leaves. Edits still change the real map. |
-| **Outline** | `⌘⇧O`. Type to edit, `Enter` new idea, `Tab`/`⇧Tab` indent, `⌥↑/↓` move, `Backspace` on an empty leaf deletes. It stays in step with the map and handles thousands of ideas. |
-| **Presentation** | `F5` shows one idea at a time, `⇧F5` one branch at a time. Arrows, `Space`, `Esc`, `F` for full screen. |
-| **Compare** | ⌘K → "Compare with another map…". Two panes with synced pan and zoom. Added, removed, changed and moved ideas are outlined. |
-| **Map customisation** | Side panel → Map: eight own colours, font, direction (right to left mirrors the whole layout). |
+| **专注** | 选择分支后按 `⌘.`，界面只显示所选分支和层级路径。按 `Esc` 退出。此时的编辑仍会修改原导图。 |
+| **大纲** | 按 `⌘⇧O` 打开。输入文字即可编辑，按 `Enter` 添加节点，按 `Tab` 或 `⇧Tab` 增减缩进，按 `⌥↑/↓` 移动节点，在空白叶节点上按 `Backspace` 可删除。大纲与导图同步，支持数千个节点。 |
+| **演示** | 用 `F5` 逐节点演示，或用 `⇧F5` 逐分支演示。可使用方向键、`Space` 和 `Esc` 操作，按 `F` 全屏。 |
+| **比较** | 按 `⌘K` 后选择「与另一个导图比较…」。两个窗格同步平移和缩放，对新增、移除、修改和移动过的节点标出边框。 |
+| **导图自定义** | 在侧边栏中选择「导图」，可自定义八种颜色、字体和排版方向。从右到左的方向会将整个布局镜像。 |
 
-## Library
+## 导图库
 
-| Feature | How |
+| 功能 | 用法 |
 |---|---|
-| **Templates** | ⌘K → "Save this map as a template". Your templates show first on the maps page and sync with the vault. |
-| **Quick capture** (desktop) | Settings → General → Quick capture. Default shortcut `Alt+Shift+Space` works anywhere. Type, `Enter`. The thought is added to the map named "Inbox" (made on first use; change the name in Settings). |
-| **Cloud sync** | Settings → Cloud sync. Sign in with an email link or a passkey and the same maps are on every device, also offline: changes merge when you reconnect. Free plan and paid plan. The server can read the maps. [sync-cloud.md](sync-cloud.md) |
-| **History** (desktop, needs Git sync) | ⌘K → "History of this map…". See [sync.md](sync.md#map-history). |
+| **模板** | 按 `⌘K` 后选择「将此导图另存为模板」。自定义模板会优先显示在导图库中，并随资料库同步。 |
+| **快速记录**（桌面版） | 前往「设置 → 常规 → 快速记录」。在任意应用中按默认快捷键 `Alt+Shift+Space`，输入内容后按 `Enter`。内容会添加到「收件箱」导图中，该导图在首次使用时创建，名称可在设置中更改。 |
+| **云同步** | 前往「设置 → 云同步」，使用邮件链接或通行密钥登录。各设备都能离线访问同一批导图，重新联网后自动合并修改。提供免费和付费方案，服务器可以读取导图。见[云同步指南](sync-cloud.md)。 |
+| **历史记录**（桌面版，需要 Git 同步） | 按 `⌘K` 后选择「查看此导图的历史记录…」。见[导图历史记录](sync.md#map-history)。 |
 
-## Import and export
+## 导入和导出
 
-Import accepts `.json`, Markdown, `.mm` (FreeMind/Freeplane), `.opml`, `.xmind`, `.canvas` (Obsidian) and anything a plugin adds. In an Obsidian canvas the arrows give the tree; an arrow that would give a card a second parent or close a loop becomes a cross-link.
+应用支持导入 `.json`、Markdown、`.mm`（FreeMind/Freeplane）、`.opml`、`.xmind`、`.canvas`（Obsidian），以及插件添加的格式。Obsidian Canvas 中的箭头会转换成树形关系。如果箭头会让卡片拥有第二个父节点或形成循环，就会转换成交叉连线。
 
-Export adds **OPML**, a **web page** (one file: pan, zoom, fold, notes and links; no internet needed) and **PDF (vector)**.
+导出还支持 **OPML**、**网页**（单个文件，支持平移、缩放、折叠、笔记和链接，可离线打开）和 **PDF（矢量）**。
 
-**PDF note.** A PDF viewer's built-in fonts cannot draw Persian, Arabic, CJK or emoji. For a map that contains such text, "PDF (vector)" uses the image-based PDF instead (the picture is drawn by the browser engine, which can shape those scripts). Use "PDF (image)" to choose that yourself.
+**PDF 字体支持。** PDF 阅读器的内置字体无法渲染波斯语、阿拉伯语、中日韩文字或表情符号。导图包含这些文字时，选择「PDF（矢量）」也会生成图像版 PDF，由浏览器引擎负责排版和绘制。也可以直接选择「PDF（图片）」。
 
-## Known limits
+## 已知限制
 
-- In the mind-map layout, siblings on opposite sides of the central idea share one boundary box when you group them.
-- Floating ideas are not part of presentations and are not laid out against the main map, so they can overlap it.
-- The web-page export folds branches in place (no re-layout), and shows notes as plain text.
+- 使用思维导图布局时，如果将分布在中心节点两侧的同级节点分组，它们会共用同一个边框。
+- 浮动节点不参与演示，也不会与主图一起排版，因此可能和主图重叠。
+- 在导出的网页中，折叠分支后不会重新布局。笔记以纯文本显示。

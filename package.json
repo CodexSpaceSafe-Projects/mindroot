@@ -2,7 +2,7 @@
   "name": "mindroot",
   "private": true,
   "version": "0.3.0",
-  "description": "A fast, keyboard-first, local-first mind-mapping app for the desktop, with Git sync, plugins and live collaboration.",
+  "description": "一款本地优先、支持快捷键操作的思维导图工具，提供 Git 同步、插件和实时协作功能。",
   "author": "Farhad (https://github.com/falhad)",
   "homepage": "https://mindroot.app",
   "repository": {

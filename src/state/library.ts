@@ -41,7 +41,7 @@ export async function refreshLibrary() {
     void rebuildDerived(items)
     void refreshDigests(items)
   } catch (e) {
-    toast(`Could not read your maps: ${e instanceof Error ? e.message : e}`, 'error')
+    toast(`无法读取导图：${e instanceof Error ? e.message : e}`, 'error')
   } finally {
     set({ loading: false })
   }
@@ -79,7 +79,7 @@ async function persistNew(doc: MapDoc): Promise<MapDoc> {
 
 export async function createMap(templateId = 'blank'): Promise<string> {
   const t = TEMPLATES.find((x) => x.id === templateId) ?? TEMPLATES[0]
-  const doc = t.id === 'blank' ? createDoc('Central idea') : docFromTemplate(t)
+  const doc = t.id === 'blank' ? createDoc() : docFromTemplate(t)
   if (t.id === 'blank') doc.themeId = t.themeId
   await persistNew(doc)
   void refreshLibrary()
@@ -105,7 +105,7 @@ export async function createFromOutline(outline: { text: string; notes?: string;
     return node
   }
   const root = clean(outline, 0)
-  if (!root || !root.text) throw new Error('A new map needs a central idea with text')
+  if (!root || !root.text) throw new Error('新导图的中心主题需要填写文字')
   const { doc } = buildOutlineDoc([root])
   await persistNew(doc)
   void refreshLibrary()
@@ -120,7 +120,7 @@ export async function importFile(file: File): Promise<string | null> {
     void refreshLibrary()
     return doc.meta.id
   } catch (e) {
-    toast(`Could not import ${file.name}: ${e instanceof Error ? e.message : e}`, 'error')
+    toast(`无法导入「${file.name}」：${e instanceof Error ? e.message : e}`, 'error')
     return null
   }
 }
@@ -148,15 +148,15 @@ export async function duplicateMap(id: string) {
   const doc = await store.load(id)
   if (!doc) return
   doc.meta = { ...doc.meta, id: uid(12), createdAt: Date.now(), updatedAt: Date.now(), starred: false, trashedAt: null }
-  doc.nodes[doc.root].text = `${plainTitle(doc)} copy`
+  doc.nodes[doc.root].text = `${plainTitle(doc)}（副本）`
   await persistNew(doc)
   void refreshLibrary()
-  toast('Map duplicated', 'success')
+  toast('已创建导图副本', 'success')
 }
 
 export async function trashMap(id: string) {
   await mutate(id, (d) => void (d.meta.trashedAt = Date.now()))
-  toast('Moved to trash', 'info', { label: 'Undo', run: () => void restoreMap(id) })
+  toast('已移至回收站', 'info', { label: '撤销', run: () => void restoreMap(id) })
 }
 export const restoreMap = (id: string) => mutate(id, (d) => void (d.meta.trashedAt = null))
 
@@ -180,7 +180,7 @@ export function visibleItems(s: LibraryState): MapMeta[] {
   const by: Record<Sort, (a: MapMeta, b: MapMeta) => number> = {
     updated: (a, b) => b.updatedAt - a.updatedAt,
     created: (a, b) => b.createdAt - a.createdAt,
-    title: (a, b) => a.title.localeCompare(b.title),
+    title: (a, b) => a.title.localeCompare(b.title, 'zh-CN'),
   }
   return [...list].sort(by[s.sort])
 }

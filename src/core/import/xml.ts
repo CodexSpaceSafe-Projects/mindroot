@@ -1,7 +1,7 @@
 /** Parse XML text or throw a readable error naming the expected format. */
 export function parseXml(text: string, what: string): Document {
   const doc = new DOMParser().parseFromString(text, 'application/xml')
-  if (doc.getElementsByTagName('parsererror').length) throw new Error(`This is not a valid ${what} file (the XML is damaged)`)
+  if (doc.getElementsByTagName('parsererror').length) throw new Error(`无法读取 ${what} 文件，XML 格式已损坏`)
   return doc
 }
 

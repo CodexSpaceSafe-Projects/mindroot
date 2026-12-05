@@ -89,12 +89,12 @@ export function serializeDoc(doc: MapDoc, imageRef: (src: string) => string | un
 /** Parse a map file of either version into a raw doc (feed it to `sanitizeDoc`). */
 export function parseDocText(text: string): RawDoc {
   const lines = text.split('\n').filter((l) => l.trim())
-  if (!lines.length) throw new Error('Empty map file')
+  if (!lines.length) throw new Error('导图文件为空')
   let first: RawDoc
   try {
     first = JSON.parse(lines[0])
   } catch {
-    throw new Error('Map file is not valid JSON')
+    throw new Error('导图文件的 JSON 格式无效')
   }
   if (first.t !== 'map') return first // version 1: a single JSON document
   const doc: RawDoc = { nodes: {}, relations: [], groups: [], summaries: [] }
@@ -110,7 +110,7 @@ export function parseDocText(text: string): RawDoc {
     try {
       rec = JSON.parse(lines[i])
     } catch {
-      throw new Error(`Map file line ${i + 1} is not valid JSON`)
+      throw new Error(`导图文件第 ${i + 1} 行的 JSON 格式无效`)
     }
     const { t, ...rest } = rec
     if (t === 'node' && typeof rest.id === 'string') doc.nodes[rest.id] = rest

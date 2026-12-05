@@ -57,7 +57,7 @@ export function pickFile(accept: string, multiple = false): Promise<File[]> {
 }
 
 export function safeFileName(s: string): string {
-  return (s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim() || 'Mindroot map').slice(0, 80)
+  return (s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim() || 'Mindroot 导图').slice(0, 80)
 }
 
 /** Open a URL in the system browser (Tauri) or a new tab. Only http(s)/mailto are allowed. */
@@ -77,7 +77,7 @@ export async function readImage(file: Blob, max = 1024): Promise<{ src: string; 
     const img = await new Promise<HTMLImageElement>((res, rej) => {
       const i = new Image()
       i.onload = () => res(i)
-      i.onerror = () => rej(new Error('Could not read this image'))
+      i.onerror = () => rej(new Error('无法读取这张图片'))
       i.src = url
     })
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))

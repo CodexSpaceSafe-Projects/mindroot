@@ -23,3 +23,20 @@ test('double-click a node edits its text; it does not create a new floating node
   await expect(node(page, 'Beta')).toHaveCount(0) // renamed, not duplicated
   expect(await page.locator('[data-node-id]').count()).toBe(before)
 })
+
+test('the dashboard keeps Chinese input open while choosing an IME candidate', async ({ page }) => {
+  await newMap(page, '# 项目计划\n- 第一阶段')
+  await page.getByRole('button', { name: '全部导图' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+
+  const map = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: '打开“项目计划”' }) })
+  await map.getByRole('button', { name: '更多操作' }).click()
+  await map.getByRole('menuitem', { name: '重命名' }).click()
+  const input = map.getByRole('textbox', { name: '导图名称' })
+  await input.fill('项目进度')
+  await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+  await expect(input).toBeFocused()
+
+  await input.press('Enter')
+  await expect(page.getByRole('button', { name: '打开“项目进度”' })).toBeVisible()
+})

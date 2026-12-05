@@ -1,7 +1,7 @@
 [package]
 name = "mindroot"
 version = "0.3.0"
-description = "Mindroot — a fast, beautiful mind-mapping app"
+description = "Mindroot，一款轻快易用的思维导图工具"
 edition = "2021"
 license = "MIT"
 rust-version = "1.80"

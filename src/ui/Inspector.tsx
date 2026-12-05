@@ -8,11 +8,11 @@ import { openExternal, pickFile, readImage } from '../io/files'
 import { commit, floatSelection, groupSelection, primary, setConnectFrom, summarizeSelection, useDoc } from '../state/doc'
 import { toast, useUi } from '../state/ui'
 import { BGS, EDGES, LAYOUTS, setBg, setDirection, setEdge, setFont, setLayout, setMapTheme } from './commands'
-import { FONT_CHOICES } from '../core/measure'
+import { FONT_CHOICES, PLACEHOLDER } from '../core/measure'
 import type { FontId } from '../core/types'
 import { AttachmentList } from './AttachmentList'
 import { Backlinks, MapLinkFields, TaskFields } from './LinkPanels'
-import { EMOJIS, NodeIcon, lucideIcons } from './icons'
+import { EMOJIS, NodeIcon, lucideIconNames, lucideIcons } from './icons'
 import { NotesView } from './NotesView'
 
 const Section = ({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) => (
@@ -35,15 +35,15 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const active = tab === 'node' && node ? 'node' : 'map'
 
   return (
-    <aside className="glass rise absolute bottom-3 right-3 top-14 z-20 flex w-[min(328px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl" aria-label="Inspector" style={{ background: 'var(--panel)' }}>
+    <aside className="glass rise absolute bottom-3 right-3 top-14 z-20 flex w-[min(328px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl" aria-label="侧边栏" style={{ background: 'var(--panel)' }}>
       <div className="flex items-center gap-2 border-b border-line p-2">
         <div className="seg flex-1">
           <button className={active === 'node' ? 'on' : ''} style={{ flex: 1 }} disabled={!node} onClick={() => setTab('node')}>
-            {selection.length > 1 ? `${selection.length} nodes` : 'Node'}
+            {selection.length > 1 ? `${selection.length} 个节点` : '节点'}
           </button>
-          <button className={active === 'map' ? 'on' : ''} style={{ flex: 1 }} onClick={() => setTab('map')}>Map</button>
+          <button className={active === 'map' ? 'on' : ''} style={{ flex: 1 }} onClick={() => setTab('map')}>导图</button>
         </div>
-        <button className="btn icon" aria-label="Close panel" onClick={onClose}><X size={16} /></button>
+        <button className="btn icon" aria-label="关闭侧边栏" onClick={onClose}><X size={16} /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">{active === 'node' && node ? <NodePanel node={node} /> : <MapPanel />}</div>
     </aside>
@@ -65,18 +65,18 @@ function ArrangeLists({ nodeId }: { nodeId: string }) {
     <ul className="mt-3 space-y-1.5">
       {groups.map((g) => (
         <li key={g.id} className="flex items-center gap-1.5">
-          <span className="text-[12px] text-muted">Group</span>
-          <input className="field" style={{ height: 28, flex: 1, minWidth: 0 }} dir="auto" placeholder="Label" aria-label="Group label" value={g.label ?? ''}
+          <span className="text-[12px] text-muted">分组</span>
+          <input className="field" style={{ height: 28, flex: 1, minWidth: 0 }} dir="auto" placeholder="标签" aria-label="分组标签" value={g.label ?? ''}
             onChange={(e) => commit((d) => T.setGroupLabel(d, g.id, e.target.value), { coalesce: `grp:${g.id}` })} />
-          <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="Remove group" onClick={() => commit((d) => T.ungroup(d, g.id))}><X size={13} /></button>
+          <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="取消分组" onClick={() => commit((d) => T.ungroup(d, g.id))}><X size={13} /></button>
         </li>
       ))}
       {sums.map((s) => (
         <li key={s.id} className="flex items-center gap-1.5">
-          <span className="text-[12px] text-muted">Bracket</span>
-          <input className="field" style={{ height: 28, flex: 1, minWidth: 0 }} dir="auto" placeholder="Label" aria-label="Bracket label" value={s.label}
+          <span className="text-[12px] text-muted">概要括号</span>
+          <input className="field" style={{ height: 28, flex: 1, minWidth: 0 }} dir="auto" placeholder="标签" aria-label="概要括号标签" value={s.label}
             onChange={(e) => commit((d) => T.setSummaryLabel(d, s.id, e.target.value), { coalesce: `sum:${s.id}` })} />
-          <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="Remove bracket" onClick={() => commit((d) => T.removeSummary(d, s.id))}><X size={13} /></button>
+          <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="移除概要括号" onClick={() => commit((d) => T.removeSummary(d, s.id))}><X size={13} /></button>
         </li>
       ))}
     </ul>
@@ -89,18 +89,18 @@ function ArrangeLists({ nodeId }: { nodeId: string }) {
 function TagEditor({ ids, tags }: { ids: string[]; tags: string[] }) {
   const [v, setV] = useState('')
   const add = (raw: string) => {
-    const parts = raw.split(/[,،]/).map(normalizeTag).filter(Boolean)
+    const parts = raw.split(/[,，،]/).map(normalizeTag).filter(Boolean)
     if (!parts.length) return
     commit((d) => setNodeTags(d, ids, [...new Set([...tags, ...parts])]))
     setV('')
   }
   return (
     <div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tags">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="标签">
         {tags.map((t) => (
           <span key={t} data-tag={t} className="inline-flex items-center gap-1 rounded-full bg-hover px-2 py-0.5 text-[12px]" dir="auto">
             #{t}
-            <button className="grid h-4 w-4 place-items-center rounded-full hover:bg-line" aria-label={`Remove tag ${t}`} onClick={() => commit((d) => setNodeTags(d, ids, tags.filter((x) => x !== t)))}>
+            <button className="grid h-4 w-4 place-items-center rounded-full hover:bg-line" aria-label={`移除标签 ${t}`} onClick={() => commit((d) => setNodeTags(d, ids, tags.filter((x) => x !== t)))}>
               <X size={11} />
             </button>
           </span>
@@ -109,13 +109,17 @@ function TagEditor({ ids, tags }: { ids: string[]; tags: string[] }) {
       <input
         className="field mt-2"
         dir="auto"
-        placeholder="Add a tag, press Enter"
-        aria-label="Add tag"
+        placeholder="输入标签后按 Enter"
+        aria-label="添加标签"
         value={v}
         spellCheck={false}
-        onChange={(e) => (/[,،]$/.test(e.target.value) ? add(e.target.value) : setV(e.target.value))}
+        onChange={(e) => {
+          const value = e.target.value
+          if (!(e.nativeEvent as InputEvent).isComposing && /[,，،]$/.test(value)) add(value)
+          else setV(value)
+        }}
         onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return
           if (e.key === 'Enter') { e.preventDefault(); add(v) }
           else if (e.key === 'Backspace' && !v && tags.length) commit((d) => setNodeTags(d, ids, tags.slice(0, -1)))
         }}
@@ -135,7 +139,7 @@ function NodePanel({ node }: { node: MindNode }) {
   const palette = dark ? theme.dark : theme.light
   const depth = T.depthOf(doc, node.id)
   const SHAPES: { id: ShapeKind | undefined; label: string }[] = [
-    { id: undefined, label: 'Auto' }, { id: 'pill', label: 'Pill' }, { id: 'rounded', label: 'Round' }, { id: 'rect', label: 'Box' }, { id: 'plain', label: 'Text' },
+    { id: undefined, label: '自动' }, { id: 'pill', label: '胶囊' }, { id: 'rounded', label: '圆角' }, { id: 'rect', label: '方框' }, { id: 'plain', label: '纯文本' },
   ]
   const [iconOpen, setIconOpen] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -147,7 +151,7 @@ function NodePanel({ node }: { node: MindNode }) {
       const img = await readImage(file)
       commit((d) => T.setNodeImage(d, node.id, img))
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not add the image', 'error')
+      toast(e instanceof Error ? e.message : '无法添加图片', 'error')
     }
   }
   const done = node.checklist?.filter((c) => c.done).length ?? 0
@@ -156,11 +160,11 @@ function NodePanel({ node }: { node: MindNode }) {
 
   return (
     <>
-      <Section title="Colour">
+      <Section title="颜色">
         <div className="flex flex-wrap items-center gap-2">
           <button
-            title="Automatic"
-            aria-label="Automatic colour"
+            title="自动"
+            aria-label="自动颜色"
             onClick={() => commit((d) => T.setNodeColor(d, selection, undefined))}
             className="grid h-6 w-6 place-items-center rounded-full border border-dashed border-[var(--line-strong)] text-muted"
             style={{ outline: !node.color ? '2px solid var(--accent)' : undefined, outlineOffset: 2 }}
@@ -170,22 +174,22 @@ function NodePanel({ node }: { node: MindNode }) {
           {palette.map((c, i) => (
             <button
               key={i}
-              aria-label={`Colour ${i + 1}`}
+              aria-label={`颜色 ${i + 1}`}
               onClick={() => commit((d) => T.setNodeColor(d, selection, String(i)))}
               className="h-6 w-6 rounded-full"
               style={{ background: c, outline: node.color === String(i) ? `2px solid ${c}` : undefined, outlineOffset: 2, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.12)' }}
             />
           ))}
-          <label className="relative grid h-6 w-6 cursor-pointer place-items-center overflow-hidden rounded-full" title="Custom colour"
+          <label className="relative grid h-6 w-6 cursor-pointer place-items-center overflow-hidden rounded-full" title="自定义颜色"
             style={{ background: 'conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)', outline: node.color?.startsWith('#') ? '2px solid var(--ink)' : undefined, outlineOffset: 2 }}>
-            <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={node.color?.startsWith('#') ? node.color : '#0d9488'}
+            <input type="color" aria-label="自定义颜色" className="absolute inset-0 cursor-pointer opacity-0" value={node.color?.startsWith('#') ? node.color : '#0d9488'}
               onChange={(e) => commit((d) => T.setNodeColor(d, selection, e.target.value), { coalesce: 'color' })} />
           </label>
         </div>
-        {depth > 0 && <p className="mt-2 text-[11.5px] text-muted">Applies to this branch. Children inherit it unless they set their own.</p>}
+        {depth > 0 && <p className="mt-2 text-[11.5px] text-muted">颜色应用于此分支。子节点默认继承颜色，也可单独设置。</p>}
       </Section>
 
-      <Section title="Shape">
+      <Section title="形状">
         <div className="seg w-full">
           {SHAPES.map((s) => (
             <button key={s.label} style={{ flex: 1, padding: 0 }} className={node.shape === s.id ? 'on' : ''} onClick={() => commit((d) => T.setNodeShape(d, selection, s.id))}>
@@ -196,20 +200,20 @@ function NodePanel({ node }: { node: MindNode }) {
       </Section>
 
       <Section
-        title="Icon"
-        right={node.icon ? <button className="text-[12px] text-muted hover:text-ink" onClick={() => commit((d) => T.setNodeIcon(d, selection, undefined))}>Remove</button> : null}
+        title="图标"
+        right={node.icon ? <button className="text-[12px] text-muted hover:text-ink" onClick={() => commit((d) => T.setNodeIcon(d, selection, undefined))}>移除</button> : null}
       >
         <button className="btn bordered w-full justify-between" onClick={() => setIconOpen((v) => !v)} aria-expanded={iconOpen}>
           <span className="flex items-center gap-2">
             {node.icon ? <NodeIcon icon={node.icon} size={16} /> : <Smile size={16} className="text-muted" />}
-            {node.icon ? 'Change icon' : 'Add an icon'}
+            {node.icon ? '更换图标' : '添加图标'}
           </span>
         </button>
         {iconOpen && (
           <div className="rise mt-2 rounded-xl border border-line bg-solid p-2">
             <div className="grid grid-cols-8 gap-1">
               {Object.keys(lucideIcons).map((k) => (
-                <button key={k} title={k} className={`btn icon ${node.icon === `lucide:${k}` ? 'on' : ''}`} style={{ width: '100%' }}
+                <button key={k} title={lucideIconNames[k]} aria-label={lucideIconNames[k]} className={`btn icon ${node.icon === `lucide:${k}` ? 'on' : ''}`} style={{ width: '100%' }}
                   onClick={() => commit((d) => T.setNodeIcon(d, selection, `lucide:${k}`))}>
                   <NodeIcon icon={`lucide:${k}`} size={16} />
                 </button>
@@ -228,32 +232,32 @@ function NodePanel({ node }: { node: MindNode }) {
         )}
       </Section>
 
-      <Section title="Arrange">
+      <Section title="整理">
         <div className="flex flex-wrap gap-1.5">
-          <button className="btn bordered" onClick={() => groupSelection() || toast('Select nodes that share the same parent to group them')}>Group</button>
-          <button className="btn bordered" onClick={() => summarizeSelection() || toast('Select two or more neighbouring siblings for a bracket')}>Bracket</button>
-          <button className="btn bordered" disabled={node.id === doc.root || !node.parentId} onClick={() => floatSelection()}>Float</button>
+          <button className="btn bordered" onClick={() => groupSelection() || toast('请选择父节点相同的节点进行分组')}>分组</button>
+          <button className="btn bordered" onClick={() => summarizeSelection() || toast('请选择至少两个相邻的同级节点以添加概要括号')}>概要括号</button>
+          <button className="btn bordered" disabled={node.id === doc.root || !node.parentId} onClick={() => floatSelection()}>浮动</button>
         </div>
         <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[13px]">
           <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={!!node.sticky}
             onChange={(e) => commit((d) => { for (const id of selection) { if (e.target.checked) d.nodes[id].sticky = true; else delete d.nodes[id].sticky } })} />
-          Sticky note (no connector line)
+          便签（无连接线）
         </label>
         <ArrangeLists nodeId={node.id} />
       </Section>
 
-      <Section title="Task">
+      <Section title="任务">
         <TaskFields node={node} ids={selection} />
       </Section>
 
-      <Section title="Tags">
+      <Section title="标签">
         <TagEditor ids={selection} tags={node.tags ?? []} />
       </Section>
 
       <Section
-        title="Notes"
+        title="笔记"
         right={
-          <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-muted" title="Headings, lists, **bold**, `code`, links and $math$">
+          <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-muted" title="支持标题、列表、**粗体**、`代码`、链接和 $公式$">
             <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--accent)]" checked={node.notesFmt === 'md'}
               onChange={(e) => { setPreview(false); commit((d) => { if (e.target.checked) d.nodes[node.id].notesFmt = 'md'; else delete d.nodes[node.id].notesFmt }) }} />
             Markdown
@@ -262,8 +266,8 @@ function NodePanel({ node }: { node: MindNode }) {
       >
         {node.notesFmt === 'md' && (
           <div className="seg mb-2">
-            <button className={!preview ? 'on' : ''} style={{ flex: 1 }} onClick={() => setPreview(false)}>Write</button>
-            <button className={preview ? 'on' : ''} style={{ flex: 1 }} onClick={() => setPreview(true)}>Preview</button>
+            <button className={!preview ? 'on' : ''} style={{ flex: 1 }} onClick={() => setPreview(false)}>编辑</button>
+            <button className={preview ? 'on' : ''} style={{ flex: 1 }} onClick={() => setPreview(true)}>预览</button>
           </div>
         )}
         {node.notesFmt === 'md' && preview ? (
@@ -275,32 +279,32 @@ function NodePanel({ node }: { node: MindNode }) {
             rows={4}
             dir="auto"
             style={{ resize: 'vertical', minHeight: 84 }}
-            placeholder={node.notesFmt === 'md' ? '## Heading, - list, `code`, $x^2$ …' : 'Write details, context, links…'}
+            placeholder={node.notesFmt === 'md' ? '## 标题、- 列表、`代码`、$x^2$ …' : '记录详情、背景信息或链接…'}
             value={node.notes ?? ''}
             onChange={(e) => commit((d) => void (d.nodes[node.id].notes = e.target.value || undefined), { coalesce: `notes:${node.id}` })}
           />
         )}
       </Section>
 
-      <Section title="Files" right={node.attachments?.length ? <span className="text-[12px] tabular-nums text-muted">{node.attachments.length}</span> : null}>
+      <Section title="附件" right={node.attachments?.length ? <span className="text-[12px] tabular-nums text-muted">{node.attachments.length}</span> : null}>
         <AttachmentList nodeId={node.id} items={node.attachments ?? []} />
       </Section>
 
-      <Section title="Map link">
+      <Section title="导图链接">
         <MapLinkFields node={node} />
-        <div className="label mb-1.5 mt-3.5">Linked from</div>
+        <div className="label mb-1.5 mt-3.5">反向链接</div>
         <Backlinks nodeId={node.id} />
       </Section>
 
-      <Section title="Link" right={node.link ? <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="Open link" onClick={() => void openExternal(node.link!)}><ExternalLink size={14} /></button> : null}>
+      <Section title="外部链接" right={node.link ? <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="打开链接" onClick={() => void openExternal(node.link!)}><ExternalLink size={14} /></button> : null}>
         <div className="relative">
           <Link2 size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-          <input className="field" style={{ paddingLeft: 30 }} placeholder="https://…" value={node.link ?? ''} spellCheck={false}
+          <input className="field" style={{ paddingLeft: 30 }} aria-label="外部链接网址" placeholder="https://…" value={node.link ?? ''} spellCheck={false}
             onChange={(e) => commit((d) => void (d.nodes[node.id].link = e.target.value.trim() || undefined), { coalesce: `link:${node.id}` })} />
         </div>
       </Section>
 
-      <Section title="Image" right={node.image ? <button className="text-[12px] text-muted hover:text-ink" onClick={() => commit((d) => T.setNodeImage(d, node.id, undefined))}>Remove</button> : null}>
+      <Section title="图片" right={node.image ? <button className="text-[12px] text-muted hover:text-ink" onClick={() => commit((d) => T.setNodeImage(d, node.id, undefined))}>移除</button> : null}>
         {node.image ? (
           <img src={node.image.src} alt="" className="max-h-40 w-full rounded-lg border border-line object-contain" />
         ) : (
@@ -308,13 +312,13 @@ function NodePanel({ node }: { node: MindNode }) {
             onClick={async () => attachImage((await pickFile('image/*'))[0])}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); void attachImage(e.dataTransfer.files[0]) }}>
-            <ImagePlus size={15} /> Add image
+            <ImagePlus size={15} /> 添加图片
           </button>
         )}
-        <p className="mt-1.5 text-[11.5px] text-muted">You can also paste an image or drop one onto the map.</p>
+        <p className="mt-1.5 text-[11.5px] text-muted">也可以粘贴图片，或直接拖入导图。</p>
       </Section>
 
-      <Section title="Checklist" right={total ? <span className="text-[12px] tabular-nums text-muted">{done}/{total}</span> : null}>
+      <Section title="检查清单" right={total ? <span className="text-[12px] tabular-nums text-muted">{done}/{total}</span> : null}>
         {total > 0 && (
           <div className="mb-2.5 h-1.5 overflow-hidden rounded-full bg-hover">
             <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${(done / total) * 100}%` }} />
@@ -323,12 +327,12 @@ function NodePanel({ node }: { node: MindNode }) {
         <ul className="space-y-1">
           {node.checklist?.map((c) => (
             <li key={c.id} className="group flex items-center gap-2">
-              <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={c.done}
+              <input type="checkbox" aria-label={c.text || '完成清单项'} className="h-4 w-4 accent-[var(--accent)]" checked={c.done}
                 onChange={() => commit((d) => { const it = d.nodes[node.id].checklist?.find((x) => x.id === c.id); if (it) it.done = !it.done })} />
-              <input className="flex-1 bg-transparent py-1 text-[13px] outline-none" style={{ textDecoration: c.done ? 'line-through' : undefined, opacity: c.done ? 0.55 : 1 }}
+              <input aria-label="清单项文字" className="flex-1 bg-transparent py-1 text-[13px] outline-none" style={{ textDecoration: c.done ? 'line-through' : undefined, opacity: c.done ? 0.55 : 1 }}
                 value={c.text}
                 onChange={(e) => commit((d) => { const it = d.nodes[node.id].checklist?.find((x) => x.id === c.id); if (it) it.text = e.target.value }, { coalesce: `check:${c.id}` })} />
-              <button className="btn icon opacity-0 group-hover:opacity-100 focus-visible:opacity-100" style={{ width: 24, height: 24 }} aria-label="Remove item"
+              <button className="btn icon opacity-0 group-hover:opacity-100 focus-visible:opacity-100" style={{ width: 24, height: 24 }} aria-label="移除清单项"
                 onClick={() => commit((d) => { const n = d.nodes[node.id]; n.checklist = n.checklist?.filter((x) => x.id !== c.id); if (!n.checklist?.length) delete n.checklist })}>
                 <Trash2 size={13} />
               </button>
@@ -336,14 +340,14 @@ function NodePanel({ node }: { node: MindNode }) {
           ))}
         </ul>
         <form className="mt-2 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); if (newItem.trim()) { commit((d) => void T.addChecklistItem(d, node.id, newItem.trim())); setNewItem('') } }}>
-          <input className="field" placeholder="Add an item…" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
-          <button className="btn icon bordered" type="submit" aria-label="Add item" disabled={!newItem.trim()}><Plus size={15} /></button>
+          <input className="field" placeholder="添加清单项…" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
+          <button className="btn icon bordered" type="submit" aria-label="添加清单项" disabled={!newItem.trim()}><Plus size={15} /></button>
         </form>
       </Section>
 
-      <Section title="Links between nodes" right={<button className="text-[12px] text-accent hover:underline" onClick={() => { setConnectFrom(node.id); toast('Click the node to link to · Esc to cancel') }}>Link to…</button>}>
+      <Section title="节点连线" right={<button className="text-[12px] text-accent hover:underline" onClick={() => { setConnectFrom(node.id); toast('点击要连接的节点，按 Esc 取消') }}>连线到…</button>}>
         {related.length === 0 ? (
-          <p className="text-[12px] text-muted">Draw a dashed line between ideas that are related but not parent and child.</p>
+          <p className="text-[12px] text-muted">用虚线连接有联系的非父子节点。</p>
         ) : (
           <ul className="space-y-1">
             {related.map((r) => {
@@ -351,19 +355,19 @@ function NodePanel({ node }: { node: MindNode }) {
               return (
                 <Fragment key={r.id}>
                 <li className="flex items-center gap-2 text-[13px]">
-                  <span className="flex-1 truncate">{r.from === node.id ? '→' : '←'} {other?.text || 'New idea'}</span>
-                  <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="Remove link" onClick={() => commit((d) => T.removeRelation(d, r.id))}><X size={13} /></button>
+                  <span className="flex-1 truncate">{r.from === node.id ? '→' : '←'} {other?.text || PLACEHOLDER}</span>
+                  <button className="btn icon" style={{ width: 24, height: 24 }} aria-label="移除连线" onClick={() => commit((d) => T.removeRelation(d, r.id))}><X size={13} /></button>
                 </li>
                 <li className="-mt-0.5 mb-2 flex items-center gap-1.5 pl-5">
-                  <input className="field" style={{ height: 28, flex: 1, minWidth: 0 }} dir="auto" placeholder="Label" aria-label="Link label" value={r.label ?? ''}
+                  <input className="field" style={{ height: 28, flex: 1, minWidth: 0 }} dir="auto" placeholder="标签" aria-label="连线标签" value={r.label ?? ''}
                     onChange={(e) => commit((d) => T.updateRelation(d, r.id, { label: e.target.value }), { coalesce: `rel:${r.id}` })} />
-                  <select className="field" style={{ height: 28, width: 62, padding: '0 4px' }} aria-label="Arrow" value={r.arrow ?? 'end'}
+                  <select className="field" style={{ height: 28, width: 62, padding: '0 4px' }} aria-label="箭头" value={r.arrow ?? 'end'}
                     onChange={(e) => commit((d) => T.updateRelation(d, r.id, { arrow: e.target.value as Relation['arrow'] }))}>
-                    <option value="end">→</option><option value="both">↔</option><option value="none">—</option>
+                    <option value="end" aria-label="单向箭头">→</option><option value="both" aria-label="双向箭头">↔</option><option value="none" aria-label="无箭头">—</option>
                   </select>
-                  <select className="field" style={{ height: 28, width: 62, padding: '0 4px' }} aria-label="Line style" value={r.dash ?? 'dashed'}
+                  <select className="field" style={{ height: 28, width: 62, padding: '0 4px' }} aria-label="线型" value={r.dash ?? 'dashed'}
                     onChange={(e) => commit((d) => T.updateRelation(d, r.id, { dash: e.target.value as Relation['dash'] }))}>
-                    <option value="dashed">- -</option><option value="solid">——</option><option value="dotted">···</option>
+                    <option value="dashed" aria-label="虚线">- -</option><option value="solid" aria-label="实线">——</option><option value="dotted" aria-label="点线">···</option>
                   </select>
                 </li>
                 </Fragment>
@@ -392,25 +396,25 @@ function MapPanel() {
   const dark = useUi((s) => s.dark)
   return (
     <>
-      <Section title="Layout">
+      <Section title="布局">
         <div className="grid grid-cols-3 gap-1.5">
           {LAYOUTS.map((l) => (
             <button key={l.id} onClick={() => setLayout(l.id)} title={l.name}
               className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-[11px] transition-colors ${doc.layout === l.id ? 'border-accent bg-active text-accent' : 'border-line hover:bg-hover'}`}>
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={layoutGlyph[l.id]} /></svg>
-              {l.name.replace(/ \(.*\)/, '')}
+              {l.shortName}
             </button>
           ))}
         </div>
       </Section>
-      <Section title="Lines">
+      <Section title="连线">
         <div className="seg w-full">
           {EDGES.map((e) => (
             <button key={e.id} style={{ flex: 1 }} className={doc.edge === e.id ? 'on' : ''} onClick={() => setEdge(e.id)}>{e.name}</button>
           ))}
         </div>
       </Section>
-      <Section title="Colour theme">
+      <Section title="配色">
         <div className="grid grid-cols-2 gap-1.5">
           {THEMES.map((t) => (
             <button key={t.id} onClick={() => setMapTheme(t.id)}
@@ -426,49 +430,49 @@ function MapPanel() {
         </div>
       </Section>
       <Section
-        title="Custom colours"
-        right={doc.customTheme ? <button className="text-[12px] text-muted hover:text-ink" onClick={() => commit((d) => void delete d.customTheme)}>Reset</button> : null}
+        title="自定义颜色"
+        right={doc.customTheme ? <button className="text-[12px] text-muted hover:text-ink" onClick={() => commit((d) => void delete d.customTheme)}>重置</button> : null}
       >
         {doc.customTheme ? (
-          <div className="grid grid-cols-8 gap-1.5" role="group" aria-label="Custom palette">
+          <div className="grid grid-cols-8 gap-1.5" role="group" aria-label="自定义调色板">
             {doc.customTheme.map((c, i) => (
-              <input key={i} type="color" aria-label={`Colour ${i + 1}`} value={c} className="h-7 w-full cursor-pointer rounded-md border border-line bg-transparent p-0"
+              <input key={i} type="color" aria-label={`颜色 ${i + 1}`} value={c} className="h-7 w-full cursor-pointer rounded-md border border-line bg-transparent p-0"
                 onChange={(e) => commit((d) => void (d.customTheme && (d.customTheme[i] = e.target.value)), { coalesce: `palette:${i}` })} />
             ))}
           </div>
         ) : (
-          <button className="btn bordered w-full" onClick={() => commit((d) => void (d.customTheme = [...resolveTheme(d).light]))}>Edit the eight colours</button>
+          <button className="btn bordered w-full" onClick={() => commit((d) => void (d.customTheme = [...resolveTheme(d).light]))}>编辑八种颜色</button>
         )}
-        <p className="mt-1.5 text-[11.5px] text-muted">The first two colours colour the central idea.</p>
+        <p className="mt-1.5 text-[11.5px] text-muted">前两种颜色用于中心主题。</p>
       </Section>
-      <Section title="Font">
-        <select className="field" aria-label="Map font" value={doc.font ?? 'inter'} onChange={(e) => setFont(e.target.value as FontId)}>
+      <Section title="字体">
+        <select className="field" aria-label="导图字体" value={doc.font ?? 'inter'} onChange={(e) => setFont(e.target.value as FontId)}>
           {FONT_CHOICES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
       </Section>
-      <Section title="Direction">
-        <div className="seg w-full" role="group" aria-label="Map direction">
-          <button style={{ flex: 1 }} className={doc.dir !== 'rtl' ? 'on' : ''} onClick={() => setDirection('ltr')}>Left to right</button>
-          <button style={{ flex: 1 }} className={doc.dir === 'rtl' ? 'on' : ''} onClick={() => setDirection('rtl')}>Right to left</button>
+      <Section title="方向">
+        <div className="seg w-full" role="group" aria-label="导图方向">
+          <button style={{ flex: 1 }} className={doc.dir !== 'rtl' ? 'on' : ''} onClick={() => setDirection('ltr')}>从左到右</button>
+          <button style={{ flex: 1 }} className={doc.dir === 'rtl' ? 'on' : ''} onClick={() => setDirection('rtl')}>从右到左</button>
         </div>
-        <p className="mt-1.5 text-[11.5px] text-muted">Right to left mirrors the whole map, for Persian, Arabic and Hebrew.</p>
+        <p className="mt-1.5 text-[11.5px] text-muted">从右到左会镜像整个导图，适合书写波斯语、阿拉伯语和希伯来语。</p>
       </Section>
-      <Section title="Background">
+      <Section title="背景">
         <div className="seg w-full">
           {BGS.map((b) => (
             <button key={b.id} style={{ flex: 1 }} className={doc.bg === b.id ? 'on' : ''} onClick={() => setBg(b.id)}>{b.name}</button>
           ))}
         </div>
       </Section>
-      <Section title="Linked from">
+      <Section title="反向链接">
         <Backlinks />
       </Section>
-      <Section title="About this map">
+      <Section title="关于此导图">
         <dl className="grid grid-cols-2 gap-y-1 text-[12.5px]">
-          <dt className="text-muted">Ideas</dt><dd className="text-right tabular-nums">{Object.keys(doc.nodes).length}</dd>
-          <dt className="text-muted">Links</dt><dd className="text-right tabular-nums">{doc.relations.length}</dd>
-          <dt className="text-muted">Created</dt><dd className="text-right">{new Date(doc.meta.createdAt).toLocaleDateString()}</dd>
-          <dt className="text-muted">Edited</dt><dd className="text-right">{new Date(doc.meta.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</dd>
+          <dt className="text-muted">节点</dt><dd className="text-right tabular-nums">{Object.keys(doc.nodes).length}</dd>
+          <dt className="text-muted">连线</dt><dd className="text-right tabular-nums">{doc.relations.length}</dd>
+          <dt className="text-muted">创建时间</dt><dd className="text-right">{new Date(doc.meta.createdAt).toLocaleDateString('zh-CN')}</dd>
+          <dt className="text-muted">编辑时间</dt><dd className="text-right">{new Date(doc.meta.updatedAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })}</dd>
         </dl>
       </Section>
     </>

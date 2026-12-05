@@ -35,8 +35,8 @@ export function downloadName(a: Pick<Attachment, 'name' | 'asset'>): string {
 
 /** Store a file in the vault (named by its SHA-256, so the same file is kept once) and describe it. */
 export async function addAttachment(file: File, io: AssetIO = assetIO): Promise<Attachment> {
-  if (file.size === 0) throw new Error(`"${file.name}" is empty`)
-  if (file.size > MAX_ATTACHMENT) throw new Error(`"${file.name}" is larger than 25 MB`)
+  if (file.size === 0) throw new Error(`文件「${file.name}」为空`)
+  if (file.size > MAX_ATTACHMENT) throw new Error(`文件「${file.name}」超过 25 MB`)
   const bytes = new Uint8Array(await file.arrayBuffer())
   const asset = `${await sha256Hex(bytes)}.${attachmentExt(file.name)}`
   if (!(await io.exists(asset))) await io.save(asset, bytes)

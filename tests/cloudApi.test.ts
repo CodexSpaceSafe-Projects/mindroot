@@ -48,7 +48,7 @@ describe('CloudApi errors', () => {
     const { http } = stub(json(401, { error: 'unauthorized', message: 'Sign in to continue.' }))
     const err = await new CloudApi(http).changes(0).catch((e) => e)
     expect(err).toBeInstanceOf(CloudError)
-    expect(err).toMatchObject({ code: 'unauthorized', status: 401, message: 'Sign in to continue.' })
+    expect(err).toMatchObject({ code: 'unauthorized', status: 401, message: '请登录后继续。' })
   })
 
   it('network_failure_throws_network_error', async () => {
@@ -77,7 +77,7 @@ describe('CloudApi errors', () => {
     const { http } = stub({ status: 502, headers: {}, body: enc('<html>Bad gateway</html>') })
     const err = await new CloudApi(http).changes(0).catch((e) => e)
     expect(err).toMatchObject({ code: 'server', status: 502 })
-    expect(err.message).toMatch(/server/i)
+    expect(err.message).toContain('同步服务器')
   })
 })
 
@@ -176,7 +176,7 @@ describe('CloudApi sign-in calls', () => {
   it('requestLink passes the words of a refusal on', async () => {
     const { http } = stub(json(429, { error: 'rate_limited', message: 'Too many requests. Wait a minute and try again.' }))
     const err = await new CloudApi(http).requestLink('a@example.com').catch((e) => e)
-    expect(err).toMatchObject({ code: 'rate_limited', message: 'Too many requests. Wait a minute and try again.' })
+    expect(err).toMatchObject({ code: 'rate_limited', message: '请求过于频繁，请等待一分钟后重试。' })
   })
 
   it('verifyLink returns the session token (native) or null (web cookie) and the user', async () => {
@@ -259,7 +259,7 @@ describe('CloudApi billing calls', () => {
 
   it('a payment service that is down is a server problem with the words of the server', async () => {
     const down = stub(json(502, { error: 'upstream', message: 'The payment service did not answer. Try again in a moment.' }))
-    await expect(new CloudApi(down.http).billingCheckout()).rejects.toMatchObject({ code: 'server', message: 'The payment service did not answer. Try again in a moment.' })
+    await expect(new CloudApi(down.http).billingCheckout()).rejects.toMatchObject({ code: 'server', message: '支付服务未响应，请稍后重试。' })
   })
 
   it('an address that is not http(s) is never handed back', async () => {

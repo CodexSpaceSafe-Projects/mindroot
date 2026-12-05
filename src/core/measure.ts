@@ -1,21 +1,24 @@
 import type { FontId, MindNode } from './types'
 
-export const FONT_FAMILY =
-  '"Inter Variable", "Vazirmatn Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif'
+const CJK_SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC"'
+const CJK_SERIF = '"Songti SC", SimSun, "Noto Serif CJK SC", "Noto Serif SC"'
+const SANS_FALLBACK = `${CJK_SANS}, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif`
 
-/** Font stacks for the per-map font setting. All of them end in a Persian-capable face, so mixed text still renders. */
+export const FONT_FAMILY = `"Inter Variable", "Vazirmatn Variable", Inter, ${SANS_FALLBACK}`
+
+/** Font stacks for each map, including fallbacks for Chinese and Persian text. */
 const STACKS: Record<FontId, string> = {
   inter: FONT_FAMILY,
-  vazirmatn: '"Vazirmatn Variable", "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif',
-  serif: 'Georgia, "Times New Roman", "Vazirmatn Variable", "Noto Naskh Arabic", serif',
-  mono: 'ui-monospace, "SF Mono", Menlo, Consolas, "Vazirmatn Variable", "Noto Sans Arabic", monospace',
+  vazirmatn: `"Vazirmatn Variable", "Inter Variable", Inter, ${SANS_FALLBACK}`,
+  serif: `Georgia, "Times New Roman", "Vazirmatn Variable", "Noto Naskh Arabic", ${CJK_SERIF}, serif`,
+  mono: `ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", "Vazirmatn Variable", "Noto Sans Arabic", ${CJK_SANS}, monospace`,
 }
 
 export const FONT_CHOICES: { id: FontId; name: string }[] = [
-  { id: 'inter', name: 'Inter (default)' },
-  { id: 'vazirmatn', name: 'Vazirmatn (Persian first)' },
-  { id: 'serif', name: 'Serif' },
-  { id: 'mono', name: 'Monospace' },
+  { id: 'inter', name: 'Inter（默认）' },
+  { id: 'vazirmatn', name: 'Vazirmatn（波斯语优先）' },
+  { id: 'serif', name: '衬线字体' },
+  { id: 'mono', name: '等宽字体' },
 ]
 
 export function fontStack(id?: FontId): string {
@@ -79,20 +82,18 @@ export function wrapText(text: string, font: string, maxWidth: number): Wrapped 
     }
     let line = ''
     for (const word of para.match(/\S+\s*|\s+/g) ?? []) {
-      const tryLine = line + word
-      if (textWidth(tryLine.trimEnd(), font) <= maxWidth || line === '') {
-        line = tryLine
-        // a single word wider than the box: hard-break by characters
-        while (textWidth(line.trimEnd(), font) > maxWidth && [...line].length > 1) {
-          const chars = [...line]
-          let cut = chars.length - 1
-          while (cut > 1 && textWidth(chars.slice(0, cut).join(''), font) > maxWidth) cut--
-          lines.push(chars.slice(0, cut).join(''))
-          line = chars.slice(cut).join('')
-        }
-      } else {
+      if (line && textWidth((line + word).trimEnd(), font) > maxWidth) {
         lines.push(line.trimEnd())
-        line = word
+        line = ''
+      }
+      line += word
+      // Text without spaces can still wrap after a preceding word.
+      while (textWidth(line.trimEnd(), font) > maxWidth && [...line].length > 1) {
+        const chars = [...line]
+        let cut = chars.length - 1
+        while (cut > 1 && textWidth(chars.slice(0, cut).join(''), font) > maxWidth) cut--
+        lines.push(chars.slice(0, cut).join(''))
+        line = chars.slice(cut).join('')
       }
     }
     lines.push(line.trimEnd())
@@ -104,7 +105,7 @@ export function wrapText(text: string, font: string, maxWidth: number): Wrapped 
   return res
 }
 
-export const PLACEHOLDER = 'New idea'
+export const PLACEHOLDER = '新想法'
 
 export interface NodeMetrics {
   w: number

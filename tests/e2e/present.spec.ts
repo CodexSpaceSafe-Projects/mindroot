@@ -22,13 +22,13 @@ test('present one idea at a time: reveal with arrows, go back, Escape restores e
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('presentation-controls')).toHaveCount(0)
   await expect(hidden).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Toggle side panel' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '切换侧边栏' })).toBeVisible()
 })
 
 test('presenting by branch shows a whole branch per step', async ({ page }) => {
   await newMap(page, '# Root\n- A\n  - A1\n  - A2\n- B')
   await page.keyboard.press('Control+k')
-  await page.getByPlaceholder(/command/i).fill('one branch at a time')
+  await page.getByRole('textbox', { name: '搜索命令' }).fill('逐个分支')
   await page.keyboard.press('Enter')
   await expect(page.getByText('1 / 3')).toBeVisible()
   await page.keyboard.press('ArrowRight')

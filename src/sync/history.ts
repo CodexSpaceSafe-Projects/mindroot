@@ -21,7 +21,7 @@ const SHA = /^[0-9a-f]{40}$/
 const FIELD = '\u001f'
 
 const mapPath = (mapId: string) => {
-  if (!MAP_ID.test(mapId)) throw new Error('Not a map id')
+  if (!MAP_ID.test(mapId)) throw new Error('思维导图 ID 无效')
   return `maps/${mapId}.jsonl`
 }
 
@@ -31,7 +31,7 @@ export async function listVersions(git: GitFn, mapId: string): Promise<Version[]
   if (out.code !== 0) {
     // a fresh repository has no commits: that is "no history", not an error
     if (/does not have any commits|bad default revision|unknown revision/i.test(out.stderr)) return []
-    throw new Error(out.stderr.trim() || 'Could not read the history')
+    throw new Error(out.stderr.trim() || '无法读取版本历史')
   }
   const versions: Version[] = []
   for (const line of out.stdout.split('\n')) {
@@ -44,8 +44,8 @@ export async function listVersions(git: GitFn, mapId: string): Promise<Version[]
 
 /** The text of the map file as it was in that commit. */
 export async function loadVersionText(git: GitFn, mapId: string, sha: string): Promise<string> {
-  if (!SHA.test(sha)) throw new Error('Not a commit id')
+  if (!SHA.test(sha)) throw new Error('提交 ID 无效')
   const out = await git(['show', `${sha}:${mapPath(mapId)}`])
-  if (out.code !== 0) throw new Error(out.stderr.trim() || 'That version could not be read')
+  if (out.code !== 0) throw new Error(out.stderr.trim() || '无法读取该版本')
   return out.stdout
 }

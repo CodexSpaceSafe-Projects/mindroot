@@ -162,7 +162,7 @@ describe('installed plugin loader', () => {
     expect(validateManifest({ id: 'ok.id', name: 'x', version: '1', main: 'sub/dir.js' })).toMatch(/main/)
     expect(validateManifest({ id: 'ok.id', name: 'x', version: '1', api: 99 })).toMatch(/API/)
     expect(validateManifest({ id: 'ok.id', name: 'x', version: '1', permissions: ['native', 'root'] })).toMatchObject({ permissions: ['native'] })
-    expect(validateManifest(null)).toMatch(/object/)
+    expect(validateManifest(null)).toMatch(/对象/)
   })
 
   const files = (entries: Record<string, { manifest: unknown; code?: string }>): PluginFiles => ({
@@ -193,7 +193,7 @@ describe('installed plugin loader', () => {
     expect(by['no.activate']).toMatch(/default/)
     expect(by['bad.syntax']).toMatch(/syntax/)
     expect(by['no.file']).toMatch(/not found/)
-    expect(by['mindroot.sync']).toMatch(/already used/)
+    expect(by['mindroot.sync']).toMatch(/已被其他插件使用/)
     expect(found.find((f) => f.error?.includes('badmanifest'))).toBeTruthy()
     expect(found.every((f) => f.builtin === false)).toBe(true)
   })
@@ -242,7 +242,17 @@ describe('read access to the open map', () => {
     await startPlugins([{ builtin: true, plugin: { manifest: manifest('example.word-count'), activate: (c) => example.activate(c) } }])
     const chip = useRegistry.getState().status.find((s) => s.id === 'example.word-count:chip')
     expect(chip).toBeTruthy()
-    expect(useRegistry.getState().commands.some((c) => c.id === 'example.word-count:copy')).toBe(true)
+    const copy = useRegistry.getState().commands.find((c) => c.id === 'example.word-count:copy')!
+    expect(copy.title).toBe('复制词数统计')
+    commit((d) => setText(d, d.root, '北京上海'))
+    const writeText = vi.fn()
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    try {
+      copy.run()
+      expect(writeText).toHaveBeenCalledWith('3 个词，2 个节点')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

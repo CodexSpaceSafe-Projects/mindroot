@@ -45,14 +45,14 @@ export function webTransport(baseUrl: string, auth: WebAuth = {}): CloudHttp {
 
 /** The answer of `cloud_request`: 4 bytes (big endian) = length N, N bytes of JSON `{status, headers}`, then the body. */
 export function decodeFrame(raw: Uint8Array): HttpRes {
-  if (raw.length < 4) throw new CloudError('server', 'The sync helper answered with a damaged message.')
+  if (raw.length < 4) throw new CloudError('server', '同步组件返回的数据已损坏。')
   const n = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint32(0)
-  if (4 + n > raw.length) throw new CloudError('server', 'The sync helper answered with a damaged message.')
+  if (4 + n > raw.length) throw new CloudError('server', '同步组件返回的数据已损坏。')
   let head: { status: number; headers: Record<string, string> }
   try {
     head = JSON.parse(decoder.decode(raw.subarray(4, 4 + n)))
   } catch {
-    throw new CloudError('server', 'The sync helper answered with a damaged message.')
+    throw new CloudError('server', '同步组件返回的数据已损坏。')
   }
   return { status: head.status, headers: head.headers ?? {}, body: raw.slice(4 + n) }
 }
@@ -74,8 +74,8 @@ export function tauriTransport(baseUrl: string, bearer: string): CloudHttp {
         return decodeFrame(new Uint8Array(answer))
       } catch (e) {
         if (e instanceof CloudError) throw e
-        // Rust sends plain words ("Could not connect to the server", "Only https:// ...")
-        throw new CloudError('network', typeof e === 'string' ? e : 'Cannot reach the sync server.')
+        // The desktop command can return a user-facing error as a plain string.
+        throw new CloudError('network', typeof e === 'string' ? e : '无法连接同步服务器。')
       }
     },
   }

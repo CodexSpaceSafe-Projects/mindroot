@@ -21,19 +21,19 @@ const current = () => Object.fromEntries(Object.entries(files).map(([f, h]) => [
 const [cmd, arg] = process.argv.slice(2)
 
 if (!cmd) {
-  console.table(current())
+  for (const [f, v] of Object.entries(current())) console.log(`${f}  ${v}`)
 } else if (cmd === 'check') {
   const want = (arg ?? '').replace(/^v/, '')
-  if (!SEMVER.test(want)) fail(`"${arg}" is not a version like v1.2.3`)
+  if (!SEMVER.test(want)) fail(`“${arg}”的版本格式无效，应使用 v1.2.3 这样的格式`)
   const bad = Object.entries(current()).filter(([, v]) => v !== want)
-  if (bad.length) fail(`Version mismatch. The tag says ${want}, but:\n${bad.map(([f, v]) => `  ${f} is ${v}`).join('\n')}\nRun: node scripts/version.mjs set ${want}`)
-  console.log(`OK: all files are at ${want}`)
+  if (bad.length) fail(`标签的版本为 ${want}，以下文件的版本与之不符：\n${bad.map(([f, v]) => `  ${f} 当前为 ${v}`).join('\n')}\n运行 node scripts/version.mjs set ${want} 统一版本`)
+  console.log(`检查通过，所有文件的版本均为 ${want}`)
 } else if (cmd === 'set') {
   const v = (arg ?? '').replace(/^v/, '')
-  if (!SEMVER.test(v)) fail(`"${arg}" is not a version like 1.2.3`)
+  if (!SEMVER.test(v)) fail(`“${arg}”的版本格式无效，应使用 1.2.3 这样的格式`)
   for (const [f, h] of Object.entries(files)) writeFileSync(f, h.write(readFileSync(f, 'utf8'), v))
-  console.log(`Set ${v} in ${Object.keys(files).join(', ')}.\nNext: cargo check --manifest-path src-tauri/Cargo.toml   (refreshes Cargo.lock)`)
-} else fail('usage: version.mjs [check <tag> | set <version>]')
+  console.log(`已将 ${Object.keys(files).join('、')} 中的版本设为 ${v}。\n运行 cargo check --manifest-path src-tauri/Cargo.toml 更新 Cargo.lock。`)
+} else fail('用法：version.mjs [check <tag> | set <version>]')
 
 function fail(msg) {
   console.error(msg)
