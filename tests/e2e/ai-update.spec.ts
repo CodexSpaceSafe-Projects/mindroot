@@ -8,6 +8,7 @@ const UPDATE = /AI：.*更新.*导图/
 type Operation =
   | { type: 'create'; parentId: string; text: string; reason: string }
   | { type: 'update'; id: string; text: string; reason: string }
+  | { type: 'update_note'; id: string; notes: string | null; reason: string }
   | { type: 'delete'; id: string; reason: string }
 
 interface ModelRequest {
@@ -91,6 +92,39 @@ test('editor AI actions are available from the toolbar, shortcut, and node conte
   await dialog.getByRole('button', { name: '取消', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(requests).toHaveLength(0)
+})
+
+test('the existing AI update dialog previews and applies edits to the checked node note', async ({ page }) => {
+  let operations: Operation[] = []
+  const requests = await stubModel(page, () => operations)
+  await newMap(page, '# 项目\n- 发布\n  > 原定星期五上线\n  - 旧提醒\n    > 原提醒\n- 其他\n  > 分支外笔记')
+  operations = [
+    { type: 'update_note', id: await nodeId(page, '发布'), notes: '新版星期四上线', reason: '发布日期提前' },
+    { type: 'update_note', id: await nodeId(page, '旧提醒'), notes: null, reason: '用户要求清空旧提醒' },
+  ]
+  await node(page, '发布').click()
+  await toolbarAi(page).click()
+  await aiMenu(page).getByRole('menuitem', { name: UPDATE }).click()
+  const dialog = updateDialog(page)
+  const include = dialog.getByRole('checkbox', { name: '包含节点笔记' })
+  await expect(include).not.toBeChecked()
+  await include.check()
+  await dialog.getByRole('textbox', { name: '新内容' }).fill('更新发布笔记为星期四，并清空旧提醒的笔记。')
+  await dialog.getByRole('button', { name: '分析变更', exact: true }).click()
+  await expect(dialog.getByRole('checkbox', { name: '更新笔记：发布' })).toBeChecked()
+  await expect(dialog.getByRole('checkbox', { name: '清空笔记：旧提醒' })).not.toBeChecked()
+  await expect(dialog).toContainText('原定星期五上线')
+  await expect(dialog).toContainText('新版星期四上线')
+  expect(requests).toHaveLength(1)
+  expect(requests[0].messages[1].content).toContain('原定星期五上线')
+  expect(requests[0].messages[1].content).not.toContain('分支外笔记')
+  await dialog.getByRole('button', { name: '应用选中的变更' }).click()
+  await expect(dialog).toHaveCount(0)
+  await node(page, '发布').getByRole('button', { name: '打开笔记' }).click()
+  const card = page.getByRole('dialog', { name: '“发布”的笔记' })
+  await expect(card).toContainText('新版星期四上线')
+  await page.keyboard.press('Escape')
+  await expect(node(page, '旧提醒').getByRole('button', { name: '打开笔记' })).toBeVisible()
 })
 
 test('AI analyzes only the current branch and applies the checked changes as one undo step', async ({ page }) => {

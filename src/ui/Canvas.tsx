@@ -15,6 +15,7 @@ import { followMapLink } from '../state/links'
 import { usePresent } from '../state/present'
 import { GroupBoxes, SummaryBraces } from './GroupView'
 import { NodeView } from './NodeView'
+import { AddNoteButton, NoteCard } from './NoteCard'
 import { useTweenedBoxes } from './useTween'
 
 type Drop = { kind: 'into'; id: string } | { kind: 'before' | 'after'; id: string }
@@ -98,9 +99,12 @@ interface Props {
   doc: MapDoc
   layout: LayoutResult
   onContext: (e: { x: number; y: number; nodeId: string | null }) => void
+  noteId: string | null
+  onOpenNote: (id: string) => void
+  onCloseNote: () => void
 }
 
-export function Canvas({ doc, layout, onContext }: Props) {
+export function Canvas({ doc, layout, onContext, noteId, onOpenNote, onCloseNote }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const view = useView()
   const dark = useUi((s) => s.dark)
@@ -185,6 +189,7 @@ export function Canvas({ doc, layout, onContext }: Props) {
 
   const onPointerDown = (e: React.PointerEvent) => {
     const el = ref.current!
+    if ((e.target as HTMLElement).closest('[data-badge="notes"]') && e.button === 0) return
     if (!(e.target as HTMLElement).closest('.node-edit')) el.focus({ preventScroll: true })
     // Leave the contextmenu event targeted at the node under the pointer.
     if (e.button === 2) return
@@ -338,6 +343,10 @@ export function Canvas({ doc, layout, onContext }: Props) {
     const nodeEl = t.closest('[data-node-id]') as HTMLElement | null
     if (bd && nodeEl) {
       const n = doc.nodes[nodeEl.dataset.nodeId!]
+      if (bd.dataset.badge === 'notes') {
+        onOpenNote(n.id)
+        return
+      }
       select([n.id])
       if (bd.dataset.badge === 'maplink' && n.mapLink) followMapLink(n.mapLink)
       else if (bd.dataset.badge === 'link' && n.link && (e.metaKey || e.ctrlKey)) void openExternal(n.link)
@@ -413,7 +422,25 @@ export function Canvas({ doc, layout, onContext }: Props) {
           }
         : {}
 
-  return (
+  const selected = selection.length === 1 ? doc.nodes[selection[0]] : null
+  const noteNode = noteId && layout.boxes[noteId] ? doc.nodes[noteId] : null
+  const addNoteNode = !noteNode && !selected?.notes?.trim() && !panning && !drag && !editingId ? selected : null
+  const noteTarget = !presentActive && !connectFrom ? noteNode ?? addNoteNode : null
+  const noteBox = noteTarget && layout.boxes[noteTarget.id] ? renderBox(noteTarget.id) : null
+  const noteAnchor = noteBox && {
+    x: view.x + noteBox.x * view.k,
+    y: view.y + noteBox.y * view.k,
+    w: noteBox.w * view.k,
+    h: noteBox.h * view.k,
+  }
+  const noteArea = {
+    left: 12 + (view.w >= 900 ? view.insetLeft : 0),
+    right: view.w - 12 - (view.w >= 900 ? view.insetRight : 0),
+    top: 66,
+    bottom: view.h - 64,
+  }
+
+  const canvas = (
     <div
       ref={ref}
       className={`canvas${panning ? ' panning' : ''}${connectFrom ? ' connecting' : ''}`}
@@ -533,5 +560,14 @@ export function Canvas({ doc, layout, onContext }: Props) {
         />
       )}
     </div>
+  )
+
+  return (
+    <>
+      {canvas}
+      {noteAnchor && (noteNode
+        ? <NoteCard key={noteNode.id} node={noteNode} anchor={noteAnchor} area={noteArea} canvas={ref} onClose={onCloseNote} />
+        : addNoteNode && <AddNoteButton anchor={noteAnchor} area={noteArea} onClick={() => onOpenNote(addNoteNode.id)} />)}
+    </>
   )
 }

@@ -10,7 +10,7 @@ import { isMacDesktop, modKey } from '../io/env'
 import { readImage } from '../io/files'
 import { store } from '../io/storage'
 import {
-  addChild, addSibling, closeDoc, commit, layoutNow, openDoc, redo, setConnectFrom, undo, useDoc, useRenderDoc,
+  addChild, addSibling, closeDoc, commit, layoutNow, openDoc, redo, select, setConnectFrom, undo, useDoc, useRenderDoc,
 } from '../state/doc'
 import { flushSave } from '../state/persist'
 import { refreshLibrary, useLibrary } from '../state/library'
@@ -150,7 +150,19 @@ function Workspace({ restore }: { restore: { x: number; y: number; k: number } |
   const editingId = useDoc((s) => s.editingId)
   const [menu, setMenu] = useState<ContextState | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
+  const [noteId, setNoteId] = useState<string | null>(null)
+  const closeNote = useCallback(() => setNoteId(null), [])
+  const openNote = useCallback((id: string) => {
+    const state = useDoc.getState()
+    if (!state.layout?.boxes[id] || state.connectFrom || usePresent.getState().active) return
+    select([id])
+    setNoteId(id)
+  }, [])
   const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (noteId && (presenting || connectFrom || !layout.boxes[noteId])) closeNote()
+  }, [noteId, presenting, connectFrom, layout, closeNote])
 
   // keep the node being edited on screen
   useEffect(() => {
@@ -179,7 +191,7 @@ function Workspace({ restore }: { restore: { x: number; y: number; k: number } |
 
   return (
     <div ref={wrapRef} className="relative h-full overflow-hidden" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
-      <Canvas doc={doc} layout={layout} onContext={setMenu} />
+      <Canvas doc={doc} layout={layout} onContext={setMenu} noteId={noteId} onOpenNote={openNote} onCloseNote={closeNote} />
       {!presenting && (
         <>
           <TopBar aiMenu={aiMenu} />
@@ -201,7 +213,7 @@ function Workspace({ restore }: { restore: { x: number; y: number; k: number } |
       )}
       {outlineOpen && <Outline />}
       {inspectorOpen && !presenting && <Inspector onClose={() => ui.setInspector(false)} />}
-      <ContextMenu state={menu} onClose={closeMenu} />
+      <ContextMenu state={menu} onClose={closeMenu} onOpenNote={openNote} />
       <Palette />
       <ExportDialog />
       <ComparePicker />

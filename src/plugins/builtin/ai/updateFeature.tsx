@@ -45,11 +45,11 @@ export async function openUpdateMap(ctx: PluginContext) {
       branch,
       model: config.model,
       endpoint,
-      async onAnalyze(scope, text, signal) {
+      async onAnalyze(scope, text, includeNotes, signal) {
         const doc = currentMap(ctx, mapId)
         const rootId = scope === 'branch' ? branch?.id : doc.root
         if (!rootId) throw new Error('请选择有效的分支。')
-        const snapshot = captureUpdateScope(doc, { kind: scope, rootId })
+        const snapshot = captureUpdateScope(doc, { kind: scope, rootId }, includeNotes)
         const messages = updateMessages(snapshot, text)
         const current = await loadAiProfile(ctx)
         if (signal.aborted) throw new DOMException('已取消', 'AbortError')

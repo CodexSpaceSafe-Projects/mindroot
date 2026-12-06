@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader2 } from 'lucide-react'
 import { Modal } from '../../../ui/Overlays'
+import { NoteBody } from '../../../ui/NoteFields'
 import { MAX_SOURCE_CHARS } from './prompts'
 import { updateSelectionError, type UpdateChange, type UpdatePlan } from './update'
 
@@ -10,13 +11,14 @@ export interface UpdateMapDialogProps {
   branch: { id: string; text: string } | null
   model: string
   endpoint: string
-  onAnalyze(scope: 'branch' | 'map', source: string, signal: AbortSignal): Promise<UpdatePlan>
+  onAnalyze(scope: 'branch' | 'map', source: string, includeNotes: boolean, signal: AbortSignal): Promise<UpdatePlan>
   onApply(plan: UpdatePlan, checkedKeys: ReadonlySet<string>): void
   onClose(): void
 }
 
 const TITLE = 'AI 更新导图'
 const CHANGE_LABELS = { create: '新增', update: '更新', delete: '删除' }
+const removesContent = (change: UpdateChange) => change.kind === 'delete' || (change.kind === 'update_note' && change.notes === null)
 const nodeName = (text: string) => text.trim() || '未命名节点'
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
 
@@ -24,6 +26,7 @@ export function UpdateMapDialog({ mapTitle, branch, model, endpoint, onAnalyze, 
   const id = useId()
   const [source, setSource] = useState('')
   const [scope, setScope] = useState<'branch' | 'map'>(branch ? 'branch' : 'map')
+  const [includeNotes, setIncludeNotes] = useState(false)
   const [plan, setPlan] = useState<UpdatePlan | null>(null)
   const [checkedKeys, setCheckedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [analyzing, setAnalyzing] = useState(false)
@@ -59,10 +62,10 @@ export function UpdateMapDialog({ mapTitle, branch, model, endpoint, onAnalyze, 
     resetPreview()
     setAnalyzing(true)
     try {
-      const result = await onAnalyze(scope, text, pending.signal)
+      const result = await onAnalyze(scope, text, includeNotes, pending.signal)
       if (pending.signal.aborted) return
       setPlan(result)
-      setCheckedKeys(new Set(result.changes.filter((change) => change.kind !== 'delete').map((change) => change.key)))
+      setCheckedKeys(new Set(result.changes.filter((change) => !removesContent(change)).map((change) => change.key)))
     } catch (reason) {
       if (!pending.signal.aborted) setError(errorText(reason))
     } finally {
@@ -147,9 +150,14 @@ export function UpdateMapDialog({ mapTitle, branch, model, endpoint, onAnalyze, 
                 </label>
               </div>
             </fieldset>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[13px]">
+              <input type="checkbox" className="accent-[var(--accent)]" checked={includeNotes}
+                aria-describedby={`${id}-disclosure`} onChange={(e) => { setIncludeNotes(e.target.checked); resetPreview() }} />
+              包含节点笔记
+            </label>
           </fieldset>
           <p id={`${id}-disclosure`} className="text-[12.5px] leading-relaxed text-muted">
-            选择「分析变更」后，新内容和所选范围内的节点文本将发送至你配置的 AI 服务。
+            选择「分析变更」后，新内容和所选范围内的节点文本{includeNotes ? '及笔记' : ''}将发送至你配置的 AI 服务。
             <span className="mt-0.5 block break-all" dir="ltr">{model} · {endpoint}</span>
           </p>
           {plan && (
@@ -157,8 +165,8 @@ export function UpdateMapDialog({ mapTitle, branch, model, endpoint, onAnalyze, 
               <h3 ref={previewHeading} tabIndex={-1} id={`${id}-preview`} className="text-[13.5px] font-semibold">建议的变更</h3>
               {plan.changes.length ? (
                 <>
-                  {plan.changes.some((change) => change.kind === 'delete') && (
-                    <p className="text-[12.5px] text-muted">删除建议默认未选中。勾选前，请核对将删除的节点。</p>
+                  {plan.changes.some(removesContent) && (
+                    <p className="text-[12.5px] text-muted">删除和清空建议需手动勾选，请先核对要移除的内容。</p>
                   )}
                   <ul className="space-y-2.5">
                     {plan.changes.map((change) => (
@@ -207,7 +215,9 @@ function ChangePreview({ change, checked, disabled, onChange }: {
   disabled: boolean
   onChange(checked: boolean): void
 }) {
-  const label = CHANGE_LABELS[change.kind]
+  const label = change.kind === 'update_note'
+    ? change.notes === null ? '清空笔记' : change.before.trim() ? '更新笔记' : '新增笔记'
+    : CHANGE_LABELS[change.kind]
   const subject = nodeName(change.kind === 'update' ? change.before : change.text)
 
   return (
@@ -216,7 +226,7 @@ function ChangePreview({ change, checked, disabled, onChange }: {
         <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" checked={checked} disabled={disabled}
           aria-label={`${label}：${subject}`} onChange={(e) => onChange(e.target.checked)} />
         <span className="min-w-0 break-words">
-          <span className={change.kind === 'delete' ? 'text-danger' : 'text-accent'}>{label}</span>{' · '}<bdi>{subject}</bdi>
+          <span className={removesContent(change) ? 'text-danger' : 'text-accent'}>{label}</span>{' · '}<bdi>{subject}</bdi>
         </span>
       </label>
       <div className="ml-6 mt-2 space-y-1.5 text-[12.5px]">
@@ -232,7 +242,29 @@ function ChangePreview({ change, checked, disabled, onChange }: {
             </div>
           </dl>
         )}
-        {change.kind === 'create' && <p className="break-words text-muted">作为「<bdi>{nodeName(change.parentText)}</bdi>」的子节点新增。</p>}
+        {change.kind === 'update_note' && (
+          <dl className="grid gap-2 sm:grid-cols-2">
+            <div className="min-w-0 rounded-lg bg-hover px-2.5 py-1.5">
+              <dt className="mb-1 text-muted">原笔记</dt>
+              <dd className="max-h-48 overflow-y-auto"><NoteBody text={change.before} markdown={change.markdown} /></dd>
+            </div>
+            <div className="min-w-0 rounded-lg bg-active px-2.5 py-1.5">
+              <dt className="mb-1 text-muted">修改后</dt>
+              <dd className="max-h-48 overflow-y-auto"><NoteBody text={change.notes ?? ''} markdown={change.markdown} /></dd>
+            </div>
+          </dl>
+        )}
+        {change.kind === 'create' && (
+          <>
+            <p className="break-words text-muted">作为「<bdi>{nodeName(change.parentText)}</bdi>」的子节点新增。</p>
+            {change.notes && (
+              <div className="max-h-48 overflow-y-auto rounded-lg bg-active px-2.5 py-1.5">
+                <p className="mb-1 text-muted">笔记</p>
+                <NoteBody text={change.notes} markdown />
+              </div>
+            )}
+          </>
+        )}
         {change.kind === 'delete' && (
           <details open className="text-danger">
             <summary className="cursor-pointer">将删除 {change.affected.length} 个节点</summary>

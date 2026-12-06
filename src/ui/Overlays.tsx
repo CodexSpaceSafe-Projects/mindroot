@@ -28,7 +28,8 @@ export function Modal({ onClose, children, width = 520, top = '12vh', label }: {
         inerted.push(s)
       }
     }
-    const first = el.querySelector<HTMLElement>('[autofocus], input:not([type=hidden]), select, textarea, button, [href]')
+    const first = el.querySelector<HTMLElement>('[data-autofocus]') ??
+      el.querySelector<HTMLElement>('[autofocus], input:not([type=hidden]), select, textarea, button, [href]')
     ;(first ?? el).focus({ preventScroll: true })
     return () => {
       for (const s of inerted) s.inert = false
@@ -225,7 +226,11 @@ export interface ContextState {
   nodeId: string | null
 }
 
-export function ContextMenu({ state, onClose }: { state: ContextState | null; onClose: () => void }) {
+export function ContextMenu({ state, onClose, onOpenNote }: {
+  state: ContextState | null
+  onClose: () => void
+  onOpenNote: (nodeId: string) => void
+}) {
   const container = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const aiMenu = useRef<HTMLDivElement>(null)
@@ -358,6 +363,7 @@ export function ContextMenu({ state, onClose }: { state: ContextState | null; on
         {node ? (
           <>
             {item('编辑文字', () => startEdit(node.id), { hint: 'F2' })}
+            {item(node.notes?.trim() ? '打开笔记' : '添加笔记', () => onOpenNote(node.id))}
             {item('添加子节点', () => addChild(node.id), { hint: 'Tab' })}
             {item('添加同级节点', () => addSibling(), { hint: '↵' })}
             {sep('a')}

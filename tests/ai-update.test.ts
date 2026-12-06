@@ -21,6 +21,7 @@ function fixture() {
 const edit = (id: string, text = '星期四发布') => ({ type: 'update', id, text, reason: '调整日期' })
 const create = (parentId: string, text = '先完成回归测试') => ({ type: 'create', parentId, text, reason: '补充任务' })
 const remove = (id: string) => ({ type: 'delete', id, reason: '原计划明确取消' })
+const note = (id: string, notes: string | null) => ({ type: 'update_note', id, notes, reason: '按新要求更新说明' })
 const all = (plan: UpdatePlan) => new Set(plan.changes.map((change) => change.key))
 const answer = (...operations: object[]) => JSON.stringify({ operations })
 
@@ -46,6 +47,42 @@ describe('AI update planning', () => {
     for (let i = 0; i < MAX_IDEAS; i++) addChild(doc, doc.root, String(i))
     expect(() => captureUpdateScope(doc, { kind: 'map', rootId: doc.root })).toThrow(/超过/)
     expect(() => captureUpdateScope(doc, { kind: 'branch', rootId: doc.root })).toThrow(/超过/)
+  })
+
+  it('includes notes only by request and applies the checked note changes separately from titles', () => {
+    const { doc, branch, change, obsolete, other } = fixture()
+    doc.nodes[change].notes = '# 原说明'
+    doc.nodes[change].notesFmt = 'md'
+    doc.nodes[obsolete].notes = '明确取消的说明'
+    doc.nodes[other].notes = '范围以外的笔记'
+    const scope = { kind: 'branch', rootId: branch } as const
+    const proposal = answer(edit(change), note(change, '# 新说明'), note(obsolete, null), { ...create(branch), notes: '新节点补充详情' })
+    expect(() => parseUpdatePlan(captureUpdateScope(doc, scope), proposal)).toThrow(/无效/)
+
+    const snapshot = captureUpdateScope(doc, scope, true)
+    const context = updateMessages(snapshot, '更新说明并清除取消项')[1].content
+    expect(context).toContain('原说明')
+    expect(context).not.toContain('范围以外的笔记')
+    expect(() => parseUpdatePlan(snapshot, answer(note(other, '不能越出分支')))).toThrow(/无效/)
+    expect(() => parseUpdatePlan(snapshot, answer(note(change, 'x'.repeat(8_001))))).toThrow(/无效/)
+    const plan = parseUpdatePlan(snapshot, proposal)
+    const selected = new Set(plan.changes.filter((c) => c.kind !== 'update').map((c) => c.key))
+    applyUpdatePlan(doc, plan, selected)
+    expect(doc.nodes[change]).toMatchObject({ text: '星期二发布', notes: '# 新说明', notesFmt: 'md' })
+    expect(doc.nodes[obsolete].notes).toBeUndefined()
+    expect(doc.nodes[other].notes).toBe('范围以外的笔记')
+    const created = doc.nodes[doc.nodes[branch].children.at(-1)!]
+    expect(created).toMatchObject({ text: '先完成回归测试', notes: '新节点补充详情', notesFmt: 'md' })
+  })
+
+  it('blocks stale note edits before applying any selected change', () => {
+    const { doc, branch, change, obsolete } = fixture()
+    const snapshot = captureUpdateScope(doc, { kind: 'branch', rootId: branch }, true)
+    const plan = parseUpdatePlan(snapshot, answer(edit(obsolete), note(change, '模型生成的说明')))
+    doc.nodes[change].notes = '用户后来输入的说明'
+    expect(() => applyUpdatePlan(doc, plan, all(plan))).toThrow(/重新分析/)
+    expect(doc.nodes[obsolete].text).toBe('上次计划')
+    expect(doc.nodes[change].notes).toBe('用户后来输入的说明')
   })
 
   it('rejects out-of-scope ids, central-node deletion, redundant edits and unknown fields', () => {

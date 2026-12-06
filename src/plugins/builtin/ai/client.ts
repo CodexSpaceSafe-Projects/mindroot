@@ -180,15 +180,18 @@ export function parseAiJson(text: string): Record<string, unknown> | null {
   return null
 }
 
-/** `items`: up to 12 short, different, non-empty strings. Null when there are none. */
-export function parseItems(obj: Record<string, unknown> | null): string[] | null {
+/** Up to 12 distinct node titles, with optional notes. Also accepts older string-only replies. */
+export function parseItems(obj: Record<string, unknown> | null): { text: string; notes?: string }[] | null {
   const raw = obj && Array.isArray(obj.items) ? obj.items : null
   if (!raw) return null
-  const out: string[] = []
+  const out: { text: string; notes?: string }[] = []
   for (const x of raw) {
-    if (typeof x !== 'string') continue
-    const t = x.trim().slice(0, 200)
-    if (t && !out.includes(t)) out.push(t)
+    const title = typeof x === 'string' ? x : x?.text
+    if (typeof title !== 'string') continue
+    const text = title.trim().slice(0, 200)
+    if (!text || out.some((item) => item.text === text)) continue
+    const notes = typeof x?.notes === 'string' ? x.notes.trim().slice(0, 1_200) : ''
+    out.push(notes ? { text, notes } : { text })
     if (out.length === 12) break
   }
   return out.length ? out : null

@@ -181,7 +181,9 @@ describe('parseAiJson and parseItems', () => {
   })
 
   it('parseItems keeps short non-empty strings, removes duplicates, and caps the list', () => {
-    expect(parseItems({ items: [' one ', 'one', '', 5, 'two', 'x'.repeat(400)] })).toEqual(['one', 'two', 'x'.repeat(200)])
+    expect(parseItems({ items: [' one ', 'one', '', 5, { text: 'two', notes: 'A detail' }, 'x'.repeat(400)] })).toEqual([
+      { text: 'one' }, { text: 'two', notes: 'A detail' }, { text: 'x'.repeat(200) },
+    ])
     expect(parseItems({ items: Array.from({ length: 30 }, (_, i) => `i${i}`) })).toHaveLength(12)
     expect(parseItems({ text: 'x' })).toBeNull()
     expect(parseItems(null)).toBeNull()
@@ -318,13 +320,14 @@ describe('AI plugin in the app', async () => {
     await settle()
     expect(store.useDoc.getState().doc!.nodes[b.topic].text).toBe('Topic, clearer')
 
-    const c = await setup(reply('{"items":["Missing 1","Missing 2"]}'))
+    const c = await setup(reply('{"items":[{"text":"Missing 1","notes":"Why it matters."},"Missing 2"]}'))
     c.run('gaps')
     await settle()
     const doc = store.useDoc.getState().doc!
     const kids = doc.nodes[c.topic].children.map((k) => doc.nodes[k])
     expect(kids.map((k) => k.text)).toEqual(['Missing 1', 'Missing 2'])
     expect(kids.every((k) => k.tags?.includes('ai-gap'))).toBe(true)
+    expect(kids[0]).toMatchObject({ notes: 'Why it matters.', notesFmt: 'md' })
     expect(T.orderedIds(doc)).toHaveLength(5)
   })
 

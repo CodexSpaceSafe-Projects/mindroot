@@ -1,6 +1,6 @@
 [package]
 name = "mindroot"
-version = "0.6.1"
+version = "0.7.0"
 description = "Mindroot，一款轻快易用的思维导图工具"
 edition = "2021"
 license = "MIT"

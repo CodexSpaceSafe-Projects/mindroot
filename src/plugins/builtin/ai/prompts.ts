@@ -32,6 +32,7 @@ export function branchOutline(doc: MapDoc, id: string, limit = MAX_IDEAS): strin
 }
 
 const BASE = '你负责协助制作思维导图。请只返回符合格式的 JSON。默认使用简体中文。为保持现有思维导图的语言一致，如果它明确使用其他语言，请沿用该语言。'
+const WITH_NOTES = '回复格式为 {"items":[{"text":"节点标题","notes":"补充说明"}]}。仅当说明提供了标题之外的有用详情时才添加 notes，可用 Markdown，至多 200 个字符。'
 
 function context(doc: MapDoc, id: string): string {
   const path = pathTo(doc, id)
@@ -40,14 +41,14 @@ function context(doc: MapDoc, id: string): string {
 
 export function expandMessages(doc: MapDoc, id: string): ChatMessage[] {
   return [
-    { role: 'system', content: `${BASE} 为选中的节点建议 3 到 7 个直接子节点。每个节点简短且与现有节点不同，中文最多 20 个字，其他语言最多 8 个词。回复格式为 {"items": ["…", "…"]}.` },
+    { role: 'system', content: `${BASE} 为选中的节点建议 3 到 7 个直接子节点。每个节点简短且与现有节点不同，中文最多 20 个字，其他语言最多 8 个词。${WITH_NOTES}` },
     { role: 'user', content: context(doc, id) },
   ]
 }
 
 export function gapsMessages(doc: MapDoc, id: string): ChatMessage[] {
   return [
-    { role: 'system', content: `${BASE} 找出选中节点下尚未涉及的 3 到 6 个重要主题。每个主题应简短，中文最多 20 个字，其他语言最多 8 个词。回复格式为 {"items": ["…", "…"]}.` },
+    { role: 'system', content: `${BASE} 找出选中节点下尚未涉及的 3 到 6 个重要主题。每个主题应简短，中文最多 20 个字，其他语言最多 8 个词。${WITH_NOTES}` },
     { role: 'user', content: context(doc, id) },
   ]
 }

@@ -15,7 +15,7 @@ import type { FontId } from '../core/types'
 import { AttachmentList } from './AttachmentList'
 import { Backlinks, MapLinkFields, TaskFields } from './LinkPanels'
 import { EMOJIS, NodeIcon, lucideIconNames, lucideIcons } from './icons'
-import { NotesView } from './NotesView'
+import { NoteBody, NoteFormat, NoteInput } from './NoteFields'
 
 const Section = ({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) => (
   <section className="border-b border-line px-4 py-3.5">
@@ -258,13 +258,7 @@ function NodePanel({ node }: { node: MindNode }) {
 
       <Section
         title="笔记"
-        right={
-          <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-muted" title="支持标题、列表、**粗体**、`代码`、链接和 $公式$">
-            <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--accent)]" checked={node.notesFmt === 'md'}
-              onChange={(e) => { setPreview(false); commit((d) => { if (e.target.checked) d.nodes[node.id].notesFmt = 'md'; else delete d.nodes[node.id].notesFmt }) }} />
-            Markdown
-          </label>
-        }
+        right={<NoteFormat node={node} onChange={() => setPreview(false)} />}
       >
         {node.notesFmt === 'md' && (
           <div className="seg mb-2">
@@ -273,17 +267,12 @@ function NodePanel({ node }: { node: MindNode }) {
           </div>
         )}
         {node.notesFmt === 'md' && preview ? (
-          <NotesView md={node.notes ?? ''} />
+          <NoteBody text={node.notes ?? ''} markdown />
         ) : (
-          <textarea
-            className="field"
-            data-prose
+          <NoteInput
+            node={node}
             rows={4}
-            dir="auto"
             style={{ resize: 'vertical', minHeight: 84 }}
-            placeholder={node.notesFmt === 'md' ? '## 标题、- 列表、`代码`、$x^2$ …' : '记录详情、背景信息或链接…'}
-            value={node.notes ?? ''}
-            onChange={(e) => commit((d) => void (d.nodes[node.id].notes = e.target.value || undefined), { coalesce: `notes:${node.id}` })}
           />
         )}
       </Section>

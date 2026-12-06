@@ -80,7 +80,12 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
         {m.badgeW > 0 && (
           <span style={{ width: m.badgeW, flex: 'none', display: 'flex', gap: 2, justifyContent: 'flex-end', alignItems: 'flex-start', height: m.lineH, paddingTop: (m.lineH - 14) / 2 }}>
             {node.notes?.trim() && (
-              <span data-badge="notes" title="有笔记" style={badge}><NotebookText size={13} /></span>
+              <button type="button" data-badge="notes" title="打开笔记" aria-label="打开笔记" aria-haspopup="dialog"
+                className="cursor-pointer rounded hover:bg-hover hover:opacity-100"
+                style={badge}
+                onKeyDown={(e) => { if (['Enter', ' ', 'Tab'].includes(e.key)) e.stopPropagation() }}>
+                <NotebookText size={13} aria-hidden="true" />
+              </button>
             )}
             {node.link && (
               <span data-badge="link" title={node.link} style={badge}><Link2 size={13} /></span>

@@ -6,6 +6,63 @@ async function openPanel(page: import('@playwright/test').Page) {
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click()
 }
 
+test('add, read, and expand a node note from the canvas and keep it after reopening', async ({ page }) => {
+  await newMap(page, '# Root\n- A\n- B')
+  const inspector = page.getByRole('button', { name: '切换侧边栏' })
+  if (await inspector.getAttribute('aria-pressed') === 'true') await inspector.click()
+  await node(page, 'A').click()
+  await page.getByRole('button', { name: '添加笔记', exact: true }).click()
+  const card = page.getByRole('dialog', { name: '“A”的笔记', exact: true })
+  const field = card.getByRole('textbox', { name: '笔记内容' })
+  await expect(field).toBeFocused()
+  await card.getByLabel('Markdown', { exact: true }).check()
+  await field.fill('## 安排\n\n- 先验收')
+  await field.dispatchEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true })
+  await expect(card).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
+  await expect(page.getByText('已保存', { exact: true })).toBeVisible()
+  await page.reload()
+
+  await expect(inspector).toBeVisible()
+  if (await inspector.getAttribute('aria-pressed') === 'true') await inspector.click()
+  await node(page, 'A').getByRole('button', { name: '打开笔记' }).click()
+  await expect(card.getByRole('heading', { name: '安排' })).toBeVisible()
+  await expect(card).toContainText('先验收')
+  await card.getByRole('button', { name: '编辑笔记' }).click()
+  await expect(field).toBeFocused()
+  await field.fill('## 新安排\n\n- 先验收\n- 再发布')
+  await card.getByRole('button', { name: '展开笔记' }).click()
+  await expect(card).toHaveAttribute('aria-modal', 'true')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue(/再发布/)
+  await card.getByRole('button', { name: '完成编辑' }).click()
+  await expect(card.getByRole('heading', { name: '新安排' })).toBeVisible()
+  await card.getByRole('button', { name: '收起笔记' }).click()
+  await expect(card).not.toHaveAttribute('aria-modal', 'true')
+  await page.keyboard.press('Escape')
+  await expect(node(page, 'A').getByRole('button', { name: '打开笔记' })).toBeFocused()
+  await expect(inspector).toHaveAttribute('aria-pressed', 'false')
+
+  const viewport = page.viewportSize()!
+  await page.keyboard.press('Enter')
+  await expect(card.getByRole('heading', { name: '新安排' })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 620 })
+  await expect.poll(async () => {
+    const cardBox = await card.boundingBox()
+    return !!cardBox && cardBox.x >= 0 && cardBox.x + cardBox.width <= 390 &&
+      cardBox.y >= 56 && cardBox.y + cardBox.height <= 620
+  }).toBe(true)
+  await page.setViewportSize(viewport)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('treeitem')).toHaveCount(3)
+
+  await node(page, 'B').click({ button: 'right' })
+  await page.getByRole('menu', { name: '节点菜单' }).getByRole('menuitem', { name: '添加笔记' }).click()
+  await expect(page.getByRole('dialog', { name: '“B”的笔记' }).getByRole('textbox')).toBeFocused()
+  await expect(node(page, 'B').getByRole('button', { name: '打开笔记' })).toHaveCount(0)
+})
+
 test('Markdown notes: write, preview headings, code and math, Persian stays readable', async ({ page }) => {
   await newMap(page, '# Root\n- A\n- B')
   await node(page, 'A').click()

@@ -42,7 +42,8 @@ async function run(ctx: PluginContext, task: Task) {
   try {
     const answer = await chat(cfg, key, messages)
     // the map may have changed or closed while the model was thinking
-    if (ctx.docs.openId() !== mapId || !ctx.docs.current()?.nodes[id]) {
+    const target = ctx.docs.current()?.nodes[id]
+    if (ctx.docs.openId() !== mapId || !target) {
       ctx.ui.toast('AI 处理期间思维导图已更改，本次结果未应用', 'info')
       return
     }
@@ -52,15 +53,22 @@ async function run(ctx: PluginContext, task: Task) {
       const items = parseItems(json)
       if (!items) return ctx.ui.toast('AI 未返回可用的列表，思维导图未更改。', 'error')
       ctx.docs.edit(task === 'expand' ? 'AI：扩展节点' : 'AI：查找缺漏', (d) => {
-        for (const text of items) {
+        for (const { text, notes } of items) {
           const nid = addChild(d, id, text)
           if (task === 'gaps') d.nodes[nid].tags = [normalizeTag('ai-gap')]
+          if (notes) {
+            d.nodes[nid].notes = notes
+            d.nodes[nid].notesFmt = 'md'
+          }
         }
       })
       ctx.ui.toast(`已添加 ${items.length} 个节点，可一次撤销。`, 'success')
     } else {
       const text = parseText(json)
       if (!text) return ctx.ui.toast('AI 未返回可用的内容，思维导图未更改。', 'error')
+      if (task === 'summarize' && (target.notes !== doc.nodes[id].notes || target.notesFmt !== doc.nodes[id].notesFmt)) {
+        return ctx.ui.toast('AI 处理期间笔记已修改，请重新总结。', 'info')
+      }
       ctx.docs.edit(task === 'summarize' ? 'AI：总结分支' : 'AI：改写节点', (d) => {
         if (task === 'summarize') {
           d.nodes[id].notes = text
