@@ -3,12 +3,24 @@ import { resolveColor, withAlpha } from './themes'
 import { isEmbeddedRasterImage } from './images'
 import type { LayoutResult } from './layout'
 import { boundsOf } from './layout'
-import { fontStack, PLACEHOLDER } from './measure'
+import { fontStack, NODE_CODE_FONT, nodeBoldWeight, PLACEHOLDER } from './measure'
+import type { InlineText } from './nodeMarkdown'
 import { DARK, LIGHT, isRtl, makeVisualContext, nodeVisual } from './visual'
 import type { MapDoc } from './types'
 
 export const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+function svgTextRun(run: InlineText, weight: number, pdfSafe = false): string {
+  const attributes = [
+    run.bold ? ` font-weight="${nodeBoldWeight(weight)}"` : '',
+    run.italic ? ' font-style="italic"' : '',
+    run.strike ? ' text-decoration="line-through"' : '',
+    run.code ? ` font-family="${pdfSafe ? 'courier' : esc(NODE_CODE_FONT.replace(/"/g, "'"))}"` : '',
+  ].join('')
+  const text = esc(run.text)
+  return attributes ? `<tspan${attributes}>${text}</tspan>` : text
+}
 
 export interface SvgOptions {
   dark: boolean
@@ -140,8 +152,9 @@ export function renderSvg(doc: MapDoc, layout: LayoutResult, opts: SvgOptions): 
     const lines = n.text === '' ? [PLACEHOLDER] : m.lines
     lines.forEach((line, i) => {
       const rtl = isRtl(line)
+      const text = m.rich ? m.rich.lines[i].map((run) => svgTextRun(run, m.fontWeight, opts.pdfSafe)).join('') : esc(line)
       out.push(
-        `<text x="${cx}" y="${top + i * m.lineH + m.lineH * 0.72}" text-anchor="middle" ${font(m)} fill="${v.text}" ${n.text === '' ? 'opacity="0.55"' : ''}${rtl ? ' direction="rtl" unicode-bidi="plaintext"' : ''} xml:space="preserve">${esc(line)}</text>`,
+        `<text x="${cx}" y="${top + i * m.lineH + m.lineH * 0.72}" text-anchor="middle" ${font(m)} fill="${v.text}" ${n.text === '' ? 'opacity="0.55"' : ''}${rtl ? ' direction="rtl" unicode-bidi="plaintext"' : ''} xml:space="preserve">${text}</text>`,
       )
     })
 

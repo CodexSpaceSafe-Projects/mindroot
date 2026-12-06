@@ -1,4 +1,5 @@
 import { PLACEHOLDER } from '../measure'
+import { nodeMarkdown } from '../nodeMarkdown'
 import type { MapDoc } from '../types'
 
 /**
@@ -17,7 +18,8 @@ export function drawnText(doc: MapDoc): string[] {
   ]
 }
 
-/** True when every drawn character fits the PDF base font, so a vector PDF with real text is possible. */
+/** SVG-to-PDF preserves base-font text, but needs the image path for text decorations. */
 export function canExportVectorPdf(doc: MapDoc): boolean {
-  return drawnText(doc).every((t) => DRAWABLE.test(t))
+  return drawnText(doc).every((t) => DRAWABLE.test(t)) &&
+    !Object.values(doc.nodes).some(({ text }) => text.includes('~') && nodeMarkdown(text)?.some((span) => span.strike))
 }

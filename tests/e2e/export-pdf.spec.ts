@@ -32,3 +32,10 @@ test('a Persian map still exports a PDF through the vector button (it falls back
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
   expect(pdf.toString('latin1')).toContain('/Subtype /Image')
 })
+
+test('PDF uses the image path to preserve a Markdown strikethrough', async ({ page }) => {
+  await newMap(page, '# Release\n- Keep ~~old draft~~')
+  const pdf = await exportPdf(page, /PDF（矢量）/, '导出 .pdf')
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(pdf.toString('latin1')).toContain('/Subtype /Image')
+})

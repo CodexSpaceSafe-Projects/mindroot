@@ -1,7 +1,8 @@
-import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight, Hash, Link2, Minus, NotebookText, SquareCheckBig } from 'lucide-react'
 import { isEmbeddedRasterImage } from '../core/images'
-import { PLACEHOLDER, type NodeMetrics } from '../core/measure'
+import { NODE_CODE_FONT, PLACEHOLDER, nodeBoldWeight, type NodeMetrics } from '../core/measure'
+import type { InlineText } from '../core/nodeMarkdown'
 import type { Box, MindNode } from '../core/types'
 import { isRtl, type NodeVisual } from '../core/visual'
 import { addChild, addSibling, endEdit, setDraft, useDoc } from '../state/doc'
@@ -56,7 +57,7 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
       aria-level={level}
       aria-selected={selected}
       aria-expanded={node.children.length ? !node.collapsed : undefined}
-      aria-label={node.text.replace(/\s+/g, ' ').trim() || PLACEHOLDER}
+      aria-label={(m.rich?.text ?? node.text).replace(/\s+/g, ' ').trim() || PLACEHOLDER}
     >
       <div style={{ display: 'flex', padding: `${m.padY}px ${m.padX}px 0`, height: m.lines.length * m.lineH }}>
         {node.icon && (
@@ -72,7 +73,9 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
           ) : (
             m.lines.map((line, i) => (
               <div key={i} className="node-text" dir={isRtl(line) ? 'rtl' : 'ltr'} style={{ height: m.lineH }}>
-                {line || '​'}
+                {m.rich && line ? m.rich.lines[i].map((run, index) => (
+                  <Fragment key={index}>{styledText(run, m.fontWeight)}</Fragment>
+                )) : line || '​'}
               </div>
             ))
           )}
@@ -126,6 +129,15 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
       )}
     </div>
   )
+}
+
+function styledText(run: InlineText, weight: number): ReactNode {
+  let result: ReactNode = run.text
+  if (run.code) result = <code style={{ fontFamily: NODE_CODE_FONT }}>{result}</code>
+  if (run.bold) result = <strong style={{ fontWeight: nodeBoldWeight(weight) }}>{result}</strong>
+  if (run.italic) result = <em>{result}</em>
+  if (run.strike) result = <del>{result}</del>
+  return result
 }
 
 /**

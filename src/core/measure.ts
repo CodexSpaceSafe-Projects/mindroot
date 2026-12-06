@@ -1,4 +1,5 @@
 import type { FontId, MindNode } from './types'
+import { nodeMarkdown, type InlineText } from './nodeMarkdown'
 
 const CJK_SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC"'
 const CJK_SERIF = '"Songti SC", SimSun, "Noto Serif CJK SC", "Noto Serif SC"'
@@ -13,6 +14,9 @@ const STACKS: Record<FontId, string> = {
   serif: `Georgia, "Times New Roman", "Vazirmatn Variable", "Noto Naskh Arabic", ${CJK_SERIF}, serif`,
   mono: `ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", "Vazirmatn Variable", "Noto Sans Arabic", ${CJK_SANS}, monospace`,
 }
+
+export const NODE_CODE_FONT = STACKS.mono
+export const nodeBoldWeight = (weight: number) => Math.max(700, weight + 100)
 
 export const FONT_CHOICES: { id: FontId; name: string }[] = [
   { id: 'inter', name: 'Inter（默认）' },
@@ -67,42 +71,106 @@ export interface Wrapped {
   width: number
 }
 
-const wrapCache = new Map<string, Wrapped>()
+interface WrappedNode extends Wrapped {
+  rich?: { text: string; lines: InlineText[][] }
+}
+
+const wrapCache = new Map<string, WrappedNode>()
+
+function rememberWrap(key: string, result: WrappedNode): WrappedNode {
+  if (wrapCache.size > 5000) wrapCache.clear()
+  wrapCache.set(key, result)
+  return result
+}
+
+/** Greedy word wrap measured over source offsets, shared by plain and styled text. */
+function wrapRanges(text: string, maxWidth: number, measure: (start: number, end: number) => number) {
+  const ranges: { start: number; end: number }[] = []
+  let paragraphStart = 0
+  for (const para of text.split('\n')) {
+    let line = ''
+    let start = paragraphStart
+    const widthOf = (value: string) => measure(start, start + value.trimEnd().length)
+    const push = (value: string) => ranges.push({ start, end: start + value.length })
+    for (const word of para.match(/\S+\s*|\s+/g) ?? []) {
+      if (line && widthOf(line + word) > maxWidth) {
+        push(line.trimEnd())
+        start += line.length
+        line = ''
+      }
+      line += word
+      // Break over-long words at code point boundaries, including text without spaces.
+      while (widthOf(line) > maxWidth) {
+        let cut = 0
+        for (const character of line) {
+          const next = cut + character.length
+          if (cut && measure(start, start + next) > maxWidth) break
+          cut = next
+        }
+        if (cut === line.length) break
+        push(line.slice(0, cut))
+        start += cut
+        line = line.slice(cut)
+      }
+    }
+    push(line.trimEnd())
+    paragraphStart += para.length + 1
+  }
+  return ranges
+}
 
 /** Greedy word wrap that also breaks over-long words. Explicit "\n" always breaks. */
 export function wrapText(text: string, font: string, maxWidth: number): Wrapped {
   const key = font + '|' + maxWidth + '|' + text
   const hit = wrapCache.get(key)
   if (hit) return hit
-  const lines: string[] = []
-  for (const para of text.split('\n')) {
-    if (para === '') {
-      lines.push('')
-      continue
+  const measure = (start: number, end: number) => textWidth(text.slice(start, end), font)
+  const ranges = wrapRanges(text, maxWidth, measure)
+  return rememberWrap(key, {
+    lines: ranges.map(({ start, end }) => text.slice(start, end)),
+    width: ranges.reduce((width, { start, end }) => Math.max(width, measure(start, end)), 0),
+  })
+}
+
+function wrapNodeMarkdown(raw: string, font: string, maxWidth: number, weight: number, size: number, family: string): WrappedNode {
+  const key = 'markdown|' + font + '|' + maxWidth + '|' + raw
+  const hit = wrapCache.get(key)
+  if (hit) return hit
+  const parsed = nodeMarkdown(raw)
+  if (!parsed) return rememberWrap(key, wrapText(raw, font, maxWidth))
+  let text = ''
+  const spans = parsed.map((run) => {
+    const start = text.length
+    text += run.text
+    const spanFont = `${run.italic ? 'italic ' : ''}${run.bold ? nodeBoldWeight(weight) : weight} ${size}px ${run.code ? NODE_CODE_FONT : family}`
+    return { start, end: text.length, run, font: spanFont }
+  })
+  function slices(start: number, end: number) {
+    const pieces: { run: InlineText; font: string }[] = []
+    let lo = 0
+    let hi = spans.length
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2)
+      if (spans[mid].end <= start) lo = mid + 1
+      else hi = mid
     }
-    let line = ''
-    for (const word of para.match(/\S+\s*|\s+/g) ?? []) {
-      if (line && textWidth((line + word).trimEnd(), font) > maxWidth) {
-        lines.push(line.trimEnd())
-        line = ''
-      }
-      line += word
-      // Text without spaces can still wrap after a preceding word.
-      while (textWidth(line.trimEnd(), font) > maxWidth && [...line].length > 1) {
-        const chars = [...line]
-        let cut = chars.length - 1
-        while (cut > 1 && textWidth(chars.slice(0, cut).join(''), font) > maxWidth) cut--
-        lines.push(chars.slice(0, cut).join(''))
-        line = chars.slice(cut).join('')
-      }
+    for (let i = lo; i < spans.length && spans[i].start < end; i++) {
+      const span = spans[i]
+      pieces.push({
+        run: { ...span.run, text: text.slice(Math.max(start, span.start), Math.min(end, span.end)) },
+        font: span.font,
+      })
     }
-    lines.push(line.trimEnd())
+    return pieces
   }
-  const width = Math.max(0, ...lines.map((l) => textWidth(l, font)))
-  const res = { lines, width }
-  if (wrapCache.size > 5000) wrapCache.clear()
-  wrapCache.set(key, res)
-  return res
+  const measure = (start: number, end: number) =>
+    slices(start, end).reduce((sum, piece) => sum + textWidth(piece.run.text, piece.font), 0)
+  const ranges = wrapRanges(text, maxWidth, measure)
+  return rememberWrap(key, {
+    lines: ranges.map(({ start, end }) => text.slice(start, end)),
+    width: ranges.reduce((width, { start, end }) => Math.max(width, measure(start, end)), 0),
+    rich: { text, lines: ranges.map(({ start, end }) => slices(start, end).map(({ run }) => run)) },
+  })
 }
 
 export const PLACEHOLDER = '新想法'
@@ -111,6 +179,7 @@ export interface NodeMetrics {
   w: number
   h: number
   lines: string[]
+  rich?: WrappedNode['rich']
   font: string
   fontSize: number
   fontWeight: number
@@ -150,7 +219,9 @@ export function measureNode(n: MindNode, depth: number, textOverride?: string, f
   const badgeW = badges ? badges * 18 + 4 : 0
   const raw = textOverride ?? n.text
   const text = raw === '' ? PLACEHOLDER : raw
-  const wrapped = wrapText(text, font, st.maxText)
+  const wrapped: WrappedNode = textOverride === undefined
+    ? wrapNodeMarkdown(text, font, st.maxText, st.weight, st.size, family)
+    : wrapText(text, font, st.maxText)
   let w = Math.max(st.minW, Math.ceil(wrapped.width) + iconW + badgeW + padX * 2 + 2)
   let imgW = 0
   let imgH = 0
@@ -164,5 +235,5 @@ export function measureNode(n: MindNode, depth: number, textOverride?: string, f
     w = Math.max(w, imgW + padX * 2)
   }
   const h = wrapped.lines.length * lineH + st.padY * 2 + (imgH ? imgH + 8 : 0)
-  return { w, h, lines: wrapped.lines, font, fontSize: st.size, fontWeight: st.weight, lineH, padX, padY: st.padY, iconW, badgeW, imgW, imgH, family }
+  return { w, h, lines: wrapped.lines, rich: wrapped.rich, font, fontSize: st.size, fontWeight: st.weight, lineH, padX, padY: st.padY, iconW, badgeW, imgW, imgH, family }
 }

@@ -315,6 +315,10 @@ kbd {
   white-space: pre;
   pointer-events: none;
 }
+.node-text code {
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
 .node-edit {
   display: block;
   width: 100%;

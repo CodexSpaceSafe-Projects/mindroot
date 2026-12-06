@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { produce } from 'immer'
 import { computeLayout, hitTest, navigate } from '../src/core/layout'
-import { wrapText } from '../src/core/measure'
+import { measureNode, wrapText } from '../src/core/measure'
+import { nodeMarkdown } from '../src/core/nodeMarkdown'
 import { docFromOutline, importJson, importMarkdown, parseOutline, sanitizeDoc, toMarkdown, exportJson } from '../src/core/outline'
 import { searchNodes } from '../src/core/search'
 import { renderSvg, renderThumb } from '../src/core/svg'
@@ -27,6 +28,26 @@ it('wraps a long Chinese phrase following a Latin word within the node width', (
   expect(wrapped.lines[0]).toBe('Notes')
   expect(wrapped.lines.slice(1).join('')).toBe('思维导图中的中文内容')
   expect(wrapped.width).toBeLessThanOrEqual(60)
+})
+
+it('keeps supported inline Markdown styles, including across line breaks, while measuring draft syntax literally', () => {
+  const text = '**' + '中文'.repeat(28) + '\n下一行**'
+  const d = T.createDoc(text)
+  const formatted = measureNode(d.nodes[d.root], 1)
+  const draft = measureNode(d.nodes[d.root], 1, text)
+  expect(formatted.rich?.text).toBe('中文'.repeat(28) + '\n下一行')
+  expect(formatted.lines.length).toBeGreaterThan(2)
+  expect(formatted.lines.join('')).toBe('中文'.repeat(28) + '下一行')
+  expect(formatted.rich?.lines.flat().every((run) => run.bold)).toBe(true)
+  expect(draft.rich).toBeUndefined()
+  expect(draft.lines.join('')).toContain('**')
+  expect(nodeMarkdown('snake_case **未闭合')).toBeNull()
+  expect(nodeMarkdown('***重点*** `**原样**` \\* 星号')).toEqual([
+    { text: '重点', italic: true, bold: true },
+    { text: ' ' },
+    { text: '**原样**', code: true },
+    { text: ' * 星号' },
+  ])
 })
 
 describe('tree operations', () => {
@@ -262,6 +283,19 @@ describe('outline & import/export', () => {
 })
 
 describe('svg rendering', () => {
+  it('renders styled node labels in SVG and keeps raw HTML inert', () => {
+    const d = T.createDoc('**<img src=x>** *em* ~~old~~ `x & y`')
+    const drawing = renderSvg(d, computeLayout(d), { dark: false, background: false }).svg
+    const svg = new DOMParser().parseFromString(drawing, 'image/svg+xml')
+    const runs = [...svg.querySelectorAll('tspan')]
+    expect(runs.map((run) => run.textContent)).toEqual(['<img src=x>', 'em', 'old', 'x & y'])
+    expect(runs[0].getAttribute('font-weight')).toBe('800')
+    expect(runs[1].getAttribute('font-style')).toBe('italic')
+    expect(runs[2].getAttribute('text-decoration')).toBe('line-through')
+    expect(runs[3].getAttribute('font-family')).toContain('monospace')
+    expect(svg.querySelector('image, img, parsererror')).toBeNull()
+  })
+
   it('produces well-formed svg with every node text, escaping markup', () => {
     const d = produce(sample(), (x) => {
       x.nodes[byText(x, 'A')].text = 'Fish & <Chips>'

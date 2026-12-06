@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FileImage, FileJson, FileText, FileType2, Globe, List, Loader2, Shapes, X } from 'lucide-react'
+import { canExportVectorPdf } from '../core/export/pdfvector'
 import { buildSvg, exportMap, type ExportFormat } from '../io/exporters'
 import { useDoc } from '../state/doc'
 import { toast, ui, useUi } from '../state/ui'
@@ -95,6 +96,9 @@ function Inner() {
                 style={{ background: transparent ? 'repeating-conic-gradient(var(--hover) 0% 25%, transparent 0% 50%) 50% / 16px 16px' : undefined }}>
                 {preview ? <img src={preview} alt="导出预览" className="max-h-[300px] max-w-full object-contain" /> : <Loader2 className="animate-spin text-muted" />}
               </div>
+              {format === 'pdf' && !canExportVectorPdf(doc) && (
+                <p className="mt-2 text-[12px] text-muted">此导图将以图片 PDF 导出，以保留文字样式。</p>
+              )}
               <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <label className="flex items-center gap-2 text-[13px]">
                   <span className="text-muted">外观</span>

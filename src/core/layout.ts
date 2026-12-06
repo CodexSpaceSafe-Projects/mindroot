@@ -148,7 +148,7 @@ function addGroupsAndSummaries(doc: MapDoc, r: LayoutResult, kids: (id: string) 
     const b = boundsOf(covered.flatMap(subtree))
     const a = r.attach[covered[0]]
     const side: Direction = a === 'radial' || !a ? 'right' : a
-    const m = measureNode({ id: 's', parentId: null, children: [], text: s.label || ' ' }, 2, undefined, fontStack(doc.font))
+    const m = measureNode({ id: 's', parentId: null, children: [], text: '' }, 2, s.label || ' ', fontStack(doc.font))
     const lw = m.w
     const lh = m.h
     let bracket: Box
